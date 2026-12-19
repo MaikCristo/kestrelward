@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>KestrelWard.Deception.Sql</PackageId>
+    <Version>0.2.0</Version>
+    <Description>Backend Postgres compartilhado para o estado de Cyber Deception do KestrelWard (tokens isca + blocklist de IP) entre réplicas, com cache write-through e sincronização em background. Reutiliza o Cloud SQL existente.</Description>
+    <Authors>KestrelWard</Authors>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\KestrelWard.Core\KestrelWard.Core.csproj" />
+  </ItemGroup>
+
+</Project>
