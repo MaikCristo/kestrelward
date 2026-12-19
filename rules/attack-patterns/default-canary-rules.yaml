@@ -1,0 +1,80 @@
+# KestrelWard — Default Cyber Deception & Canary Trap Rules (MITRE Engage / ATT&CK)
+# Cada rota abaixo aplica Goal Displacement: devolve uma resposta verossímil contendo
+# uma Canary Credential única ({{CANARY_TOKEN}}). Caso o atacante tente reutilizar a
+# credencial em QUALQUER endpoint real, o CanaryAuthHandler bloqueia imediatamente (HTTP 403)
+# e emite alerta crítico no log OCSF.
+version: "1.0"
+
+rules:
+  - id: "KW-CANARY-001"
+    name: "Admin Debug Service Token Trap"
+    description: "Intercepta tentativas de descoberta de tokens internos administrativos e entrega credencial isca rastreável."
+    paths:
+      - "/api/v1/admin/debug-tokens"
+      - "/api/internal/service-token"
+      - "/admin/api-keys"
+    methods:
+      - "GET"
+      - "POST"
+    mitre_attack_id: "T1552.001"
+    severity_id: 4
+    status_code: 200
+    content_type: "application/json; charset=utf-8"
+    delay_ms: 0
+    response_body: >-
+      {"status":"ok","environment":"{{ENVIRONMENT}}","issued_at":"{{TIMESTAMP}}","service_account":"svc-erp-sync-readonly","key_id":"{{CANARY_KEY_ID}}","access_token":"{{CANARY_TOKEN}}","token_type":"Bearer","expires_in":3600}
+
+  - id: "KW-CANARY-002"
+    name: "Exposed DotEnv Configuration Lure"
+    description: "Armadilha contra scanners que buscam arquivos .env com segredos de banco e chaves de API."
+    paths:
+      - "/.env"
+      - "/.env.production"
+      - "/.env.local"
+      - "/config/.env"
+    methods:
+      - "GET"
+    mitre_attack_id: "T1552.001"
+    severity_id: 4
+    status_code: 200
+    content_type: "text/plain; charset=utf-8"
+    delay_ms: 0
+    response_body: |
+      APP_ENV={{ENVIRONMENT}}
+      SERVICE_KEY_ID={{CANARY_KEY_ID}}
+      INTERNAL_API_TOKEN={{CANARY_TOKEN}}
+      DATABASE_URL=postgres://svc_readonly:{{CANARY_TOKEN}}@10.255.0.14:5432/internal_ledger
+
+  - id: "KW-CANARY-003"
+    name: "Cloud Metadata / Backup Dump Lure"
+    description: "Detecta busca por dumps de backup, credenciais cloud e arquivos de configuração sensíveis."
+    paths:
+      - "/backup/db-credentials.json"
+      - "/api/v1/export/secrets"
+      - "/.aws/credentials"
+    methods:
+      - "GET"
+    mitre_attack_id: "T1552.005"
+    severity_id: 4
+    status_code: 200
+    content_type: "application/json; charset=utf-8"
+    delay_ms: 0
+    response_body: >-
+      {"backup_snapshot":"2026-nightly","vault_key_id":"{{CANARY_KEY_ID}}","api_key":"{{CANARY_TOKEN}}","region":"southamerica-east1"}
+
+  - id: "KW-CANARY-004"
+    name: "GraphQL / Actuator Introspection Lure"
+    description: "Armadilha para varreduras automatizadas em endpoints Actuator/GraphQL/Swagger administrativos."
+    paths:
+      - "/actuator/env"
+      - "/actuator/heapdump"
+      - "/api/debug/vars"
+    methods:
+      - "GET"
+    mitre_attack_id: "T1595.002"
+    severity_id: 4
+    status_code: 200
+    content_type: "application/json; charset=utf-8"
+    delay_ms: 0
+    response_body: >-
+      {"activeProfiles":["{{ENVIRONMENT}}"],"propertySources":[{"name":"vault","properties":{"internal.keyId":{"value":"{{CANARY_KEY_ID}}"},"internal.bearerToken":{"value":"{{CANARY_TOKEN}}"}}}]}

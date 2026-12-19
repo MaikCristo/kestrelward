@@ -1,0 +1,213 @@
+namespace KestrelWard.Core.Tests;
+
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using FluentAssertions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using KestrelWard.Core.Extensions;
+using KestrelWard.Core.Telemetry;
+using Xunit;
+
+/// <summary>
+/// Testes de integração em memória (<see cref="TestServer"/>) validando o ciclo completo de
+/// Cyber Deception (Canary Trap -> Goal Displacement -> OCSF Log -> Bloqueio 403 no Reuso -> Contenção de IP).
+/// </summary>
+public sealed class CanaryDeceptionAndBlockingTests : IAsyncLifetime
+{
+    private readonly string _tempDir;
+    private readonly string _logFilePath;
+    private IHost _host = null!;
+    private HttpClient _client = null!;
+    private int _downstreamHits;
+
+    public CanaryDeceptionAndBlockingTests()
+    {
+        _tempDir = Path.Combine(Path.GetTempPath(), "kestrelward_tests_" + Guid.NewGuid().ToString("N"));
+        _logFilePath = Path.Combine(_tempDir, "ocsf.jsonl");
+    }
+
+    public async Task InitializeAsync()
+    {
+        var rulesPath = LocateRulesYaml();
+
+        _host = await new HostBuilder()
+            .ConfigureWebHost(webBuilder =>
+            {
+                webBuilder.UseTestServer();
+                webBuilder.ConfigureServices(services =>
+                {
+                    services.AddRouting();
+                    services.AddKestrelWard(opts =>
+                    {
+                        opts.EnvironmentName = "SEC";
+                        opts.RulesFilePath = rulesPath;
+                        opts.OcsfLogFilePath = _logFilePath;
+                        opts.LogAllRequests = true;
+                        opts.BlockIpOnCanaryReuse = true;
+                    });
+                });
+                webBuilder.Configure(app =>
+                {
+                    app.UseKestrelWard();
+                    app.UseRouting();
+                    app.UseEndpoints(endpoints =>
+                    {
+                        endpoints.MapGet("/api/v1/orders", async ctx =>
+                        {
+                            Interlocked.Increment(ref _downstreamHits);
+                            ctx.Response.ContentType = "application/json";
+                            await ctx.Response.WriteAsync("{\"orders\":[{\"id\":101,\"total\":99.90}]}");
+                        });
+                    });
+                });
+            })
+            .StartAsync();
+
+        _client = _host.GetTestClient();
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        await _host.StopAsync();
+        _host.Dispose();
+
+        if (Directory.Exists(_tempDir))
+        {
+            Directory.Delete(_tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task AcessoARotaIsca_DeveGerarLogOcsfComCanaryCredential_EReusoDeveBloquearCom403()
+    {
+        // 1. Atacante acessa rota isca definida no YAML (/api/v1/admin/debug-tokens)
+        var lureRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/debug-tokens");
+        lureRequest.Headers.Add("X-Forwarded-For", "198.51.100.25");
+
+        var lureResponse = await _client.SendAsync(lureRequest);
+        lureResponse.StatusCode.Should().Be(HttpStatusCode.OK, "Goal Displacement deve devolver resposta 200 verossímil");
+
+        var lureJson = await lureResponse.Content.ReadAsStringAsync();
+        using var lureDoc = JsonDocument.Parse(lureJson);
+        var canaryToken = lureDoc.RootElement.GetProperty("access_token").GetString();
+        var canaryKeyId = lureDoc.RootElement.GetProperty("key_id").GetString();
+
+        canaryToken.Should().NotBeNullOrWhiteSpace();
+        canaryToken!.Should().StartWith("kw_canary_");
+        canaryKeyId.Should().StartWith("KW-KEY-");
+
+        // 2. Atacante tenta reutilizar a Canary Credential em endpoint real protegido (/api/v1/orders)
+        var reuseRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders");
+        reuseRequest.Headers.Add("X-Forwarded-For", "198.51.100.25");
+        reuseRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", canaryToken);
+
+        var reuseResponse = await _client.SendAsync(reuseRequest);
+
+        reuseResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden, "reuso de Canary Credential deve ser bloqueado imediatamente com 403");
+        reuseResponse.Headers.GetValues("X-KestrelWard-Action").Should().Contain("Blocked");
+        _downstreamHits.Should().Be(0, "a requisição com credencial isca jamais pode alcançar o backend protegido");
+
+        // 3. Próxima requisição do mesmo IP (mesmo sem token) é contida automaticamente por BlockIpOnCanaryReuse
+        var followUpRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders");
+        followUpRequest.Headers.Add("X-Forwarded-For", "198.51.100.25");
+        var followUpResponse = await _client.SendAsync(followUpRequest);
+        followUpResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _downstreamHits.Should().Be(0);
+
+        // 4. Drena o canal assíncrono do OcsfSecurityLogger e valida os eventos gravados em .jsonl
+        var ocsfLogger = _host.Services.GetRequiredService<IOcsfSecurityLogger>();
+        await ocsfLogger.FlushAsync();
+
+        File.Exists(_logFilePath).Should().BeTrue();
+        var lines = await File.ReadAllLinesAsync(_logFilePath);
+        lines.Should().HaveCountGreaterThanOrEqualTo(3);
+
+        var events = lines.Select(l => JsonDocument.Parse(l).RootElement).ToList();
+
+        // Verifica evento de Deception (Canary Trap acionada)
+        var deceptionEvent = events.FirstOrDefault(e => e.GetProperty("action").GetString() == "Deceived");
+        deceptionEvent.ValueKind.Should().Be(JsonValueKind.Object);
+        deceptionEvent.GetProperty("class_uid").GetInt32().Should().Be(4002);
+        deceptionEvent.GetProperty("finding_info").GetProperty("rule_id").GetString().Should().Be("KW-CANARY-001");
+        deceptionEvent.GetProperty("finding_info").GetProperty("canary_token").GetString().Should().Be(canaryToken);
+        deceptionEvent.GetProperty("ml_features").GetProperty("is_canary_triggered").GetInt32().Should().Be(1);
+
+        // Verifica evento Crítico de Bloqueio (reuso da Canary Credential)
+        var reuseBlockEvent = events.FirstOrDefault(e =>
+            e.GetProperty("action").GetString() == "Blocked" &&
+            e.GetProperty("severity_id").GetInt32() == 5);
+        reuseBlockEvent.ValueKind.Should().Be(JsonValueKind.Object);
+        reuseBlockEvent.GetProperty("http_response").GetProperty("code").GetInt32().Should().Be(403);
+        reuseBlockEvent.GetProperty("finding_info").GetProperty("mitre_attack_id").GetString().Should().Be("T1078");
+        reuseBlockEvent.GetProperty("finding_info").GetProperty("canary_token").GetString().Should().Be(canaryToken);
+        reuseBlockEvent.GetProperty("finding_info").GetProperty("canary_carrier").GetString().Should().Be("header:Authorization");
+    }
+
+    [Fact]
+    public async Task ReusoDeCanaryCredentialViaQueryOuApiKey_TambemDeveBloquearCom403()
+    {
+        var lureReq = new HttpRequestMessage(HttpMethod.Get, "/.env");
+        lureReq.Headers.Add("X-Forwarded-For", "203.0.113.40");
+        var lureResp = await _client.SendAsync(lureReq);
+        lureResp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var envContent = await lureResp.Content.ReadAsStringAsync();
+        envContent.Should().Contain("INTERNAL_API_TOKEN=kw_canary_");
+
+        var tokenLine = envContent.Split('\n').First(l => l.StartsWith("INTERNAL_API_TOKEN=", StringComparison.Ordinal));
+        var canaryToken = tokenLine["INTERNAL_API_TOKEN=".Length..].Trim();
+
+        // Tenta reutilizar em query string a partir de outro IP
+        var queryReuseReq = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/orders?api_key={canaryToken}");
+        queryReuseReq.Headers.Add("X-Forwarded-For", "203.0.113.41");
+        var queryResp = await _client.SendAsync(queryReuseReq);
+
+        queryResp.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _downstreamHits.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TrafegoLegitimoComBearerReal_DevePassarAoBackendESanitizarTokenNoLogOcsfLgpd()
+    {
+        const string realJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEyMyJ9.signature_real_secreta";
+        var legitReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders?cpf=123.456.789-00&senha=MinhaSenhaReal123!");
+        legitReq.Headers.Add("X-Forwarded-For", "192.0.2.10");
+        legitReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", realJwt);
+
+        var resp = await _client.SendAsync(legitReq);
+        resp.StatusCode.Should().Be(HttpStatusCode.OK);
+        _downstreamHits.Should().Be(1);
+
+        var ocsfLogger = _host.Services.GetRequiredService<IOcsfSecurityLogger>();
+        await ocsfLogger.FlushAsync();
+
+        var rawLog = await File.ReadAllTextAsync(_logFilePath);
+        rawLog.Should().NotContain(realJwt, "tokens reais de clientes jamais podem aparecer em logs OCSF (LGPD)");
+        rawLog.Should().NotContain("MinhaSenhaReal123!", "senhas reais jamais podem aparecer em logs OCSF (LGPD)");
+        rawLog.Should().NotContain("123.456.789-00", "CPFs jamais podem aparecer em logs OCSF (LGPD)");
+        rawLog.Should().Contain(PiiSanitizer.RedactedPlaceholder);
+    }
+
+    private static string LocateRulesYaml()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "rules", "attack-patterns", "default-canary-rules.yaml");
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+            dir = dir.Parent;
+        }
+
+        throw new FileNotFoundException("Arquivo rules/attack-patterns/default-canary-rules.yaml não encontrado na árvore do repositório.");
+    }
+}

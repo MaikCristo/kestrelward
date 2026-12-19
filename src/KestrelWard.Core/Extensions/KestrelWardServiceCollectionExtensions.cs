@@ -1,0 +1,91 @@
+namespace KestrelWard.Core.Extensions;
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using KestrelWard.Core.Configuration;
+using KestrelWard.Core.Deception;
+using KestrelWard.Core.MachineLearning;
+using KestrelWard.Core.Middleware;
+using KestrelWard.Core.Rules;
+using KestrelWard.Core.Telemetry;
+
+/// <summary>
+/// Métodos de extensão ergonômicos para integrar o motor KestrelWard em qualquer aplicação ASP.NET Core
+/// ou proxy reverso YARP (<c>AddKestrelWard</c> e <c>UseKestrelWard</c>).
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>Papel na Arquitetura:</b> Composition Root da biblioteca <c>KestrelWard.Core</c>, registrando todos os
+/// serviços de Cyber Deception, ML Feature Extraction, Defesa Ativa e Telemetria OCSF com injeção limpa.
+/// </para>
+/// <para>
+/// <b>Padrão de Projeto / Princípio:</b> Dependency Injection Extension Pattern (Microsoft.Extensions.DependencyInjection).
+/// </para>
+/// </remarks>
+public static class KestrelWardServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registra os serviços do KestrelWard vinculando as opções à seção <c>KestrelWard</c> da configuração.
+    /// </summary>
+    public static IServiceCollection AddKestrelWard(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        Action<KestrelWardOptions>? postConfigure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var optionsBuilder = services.AddOptions<KestrelWardOptions>()
+            .Bind(configuration.GetSection(KestrelWardOptions.SectionName));
+
+        if (postConfigure is not null)
+        {
+            optionsBuilder.Configure(postConfigure);
+        }
+
+        RegisterCoreServices(services);
+        return services;
+    }
+
+    /// <summary>
+    /// Registra os serviços do KestrelWard usando configuração programática via delegate.
+    /// </summary>
+    public static IServiceCollection AddKestrelWard(
+        this IServiceCollection services,
+        Action<KestrelWardOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        var optionsBuilder = services.AddOptions<KestrelWardOptions>();
+        if (configure is not null)
+        {
+            optionsBuilder.Configure(configure);
+        }
+
+        RegisterCoreServices(services);
+        return services;
+    }
+
+    /// <summary>
+    /// Adiciona o pipeline de Cyber Deception, defesa ativa contra Canary Credentials e telemetria OCSF
+    /// ao pipeline HTTP do ASP.NET Core. Deve ser registrado antes do roteamento/proxy reverso.
+    /// </summary>
+    public static IApplicationBuilder UseKestrelWard(this IApplicationBuilder app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        return app.UseMiddleware<CanaryTrapMiddleware>();
+    }
+
+    private static void RegisterCoreServices(IServiceCollection services)
+    {
+        services.AddSingleton<ICanaryRuleProvider, YamlCanaryRuleProvider>();
+        services.AddSingleton<ICanaryCredentialStore, InMemoryCanaryCredentialStore>();
+        services.AddSingleton<IMlFeatureExtractor, MlFeatureExtractor>();
+        services.AddSingleton<OcsfSecurityLogger>();
+        services.AddSingleton<IOcsfSecurityLogger>(sp => sp.GetRequiredService<OcsfSecurityLogger>());
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<OcsfSecurityLogger>());
+        services.AddSingleton<ICanaryAuthHandler, CanaryAuthHandler>();
+    }
+}

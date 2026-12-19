@@ -1,0 +1,3 @@
+# KestrelWard.Adversary usa apenas a biblioteca padrão do Python 3.10+ (zero dependências externas obrigatórias).
+# Dependência opcional para testes locais:
+pytest>=8.3.0

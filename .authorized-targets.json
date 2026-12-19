@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "description": "Allowlist estrita de alvos autorizados para o KestrelWard.Adversary. Qualquer IP público ou domínio externo fora desta lista é recusado em tempo de execução (Fail-Closed).",
+  "allowed_schemes": [
+    "http",
+    "https"
+  ],
+  "allowed_hosts": [
+    "localhost",
+    "127.0.0.1",
+    "::1",
+    "host.docker.internal",
+    "kestrelward-gateway",
+    "target-app"
+  ],
+  "allowed_cidrs": [
+    "127.0.0.0/8",
+    "::1/128",
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16"
+  ],
+  "max_requests_per_second": 3.0
+}

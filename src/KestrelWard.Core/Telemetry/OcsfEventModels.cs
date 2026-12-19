@@ -1,0 +1,158 @@
+namespace KestrelWard.Core.Telemetry;
+
+using System.Text.Json.Serialization;
+using KestrelWard.Core.MachineLearning;
+
+/// <summary>
+/// Evento de telemetria de segurança estruturado segundo o padrão aberto OCSF v1.1
+/// (Open Cybersecurity Schema Framework — Classe <c>4002</c>: HTTP Activity), enriquecido com
+/// metadados MITRE ATT&amp;CK, rastreamento de Canary Credentials e vetor numérico de ML.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>Papel na Arquitetura:</b> Formato canônico de telemetria emitido pelo <see cref="OcsfSecurityLogger"/>
+/// em <c>.jsonl</c>, consumido simultaneamente por SIEMs, pelo pipeline de ML (<c>train_anomaly_detector.py</c>),
+/// pelo extrator de datasets RAG (<c>dataset_extractor.py</c>) e pelo servidor MCP (<c>KestrelWard.McpServer</c>).
+/// </para>
+/// </remarks>
+public sealed record OcsfSecurityEvent
+{
+    /// <summary>Identificador único do evento (UUID v4).</summary>
+    [JsonPropertyName("event_id")]
+    public string EventId { get; init; } = Guid.NewGuid().ToString("N");
+
+    /// <summary>OCSF Category UID (<c>4</c> = Network Activity).</summary>
+    [JsonPropertyName("category_uid")]
+    public int CategoryUid { get; init; } = 4;
+
+    /// <summary>OCSF Class UID (<c>4002</c> = HTTP Activity).</summary>
+    [JsonPropertyName("class_uid")]
+    public int ClassUid { get; init; } = 4002;
+
+    /// <summary>OCSF Activity ID (<c>1</c> = Connect/Request, <c>2</c> = Canary Deception, <c>3</c> = Canary Reuse Block).</summary>
+    [JsonPropertyName("activity_id")]
+    public int ActivityId { get; init; } = 1;
+
+    /// <summary>OCSF Type UID (<c>class_uid * 100 + activity_id</c>).</summary>
+    [JsonPropertyName("type_uid")]
+    public int TypeUid => (ClassUid * 100) + ActivityId;
+
+    /// <summary>Severidade OCSF (<c>1</c>=Informational, <c>2</c>=Low, <c>3</c>=Medium, <c>4</c>=High, <c>5</c>=Critical).</summary>
+    [JsonPropertyName("severity_id")]
+    public int SeverityId { get; init; } = 1;
+
+    /// <summary>Rótulo textual da severidade OCSF.</summary>
+    [JsonPropertyName("severity")]
+    public string Severity => SeverityId switch
+    {
+        <= 1 => "Informational",
+        2 => "Low",
+        3 => "Medium",
+        4 => "High",
+        5 => "Critical",
+        _ => "Fatal"
+    };
+
+    /// <summary>Status OCSF (<c>1</c> = Success, <c>2</c> = Failure/Blocked).</summary>
+    [JsonPropertyName("status_id")]
+    public int StatusId { get; init; } = 1;
+
+    /// <summary>Ação executada pelo motor (<c>Allowed</c>, <c>Deceived</c>, <c>Blocked</c>).</summary>
+    [JsonPropertyName("action")]
+    public string Action { get; init; } = "Allowed";
+
+    /// <summary>Descrição legível da disposição tomada pelo KestrelWard.</summary>
+    [JsonPropertyName("disposition")]
+    public string Disposition { get; init; } = "Observed";
+
+    /// <summary>Timestamp Unix em milissegundos (OCSF <c>time</c>).</summary>
+    [JsonPropertyName("time")]
+    public long Time { get; init; } = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    /// <summary>Timestamp UTC no formato ISO-8601 para leitura humana e indexação temporal.</summary>
+    [JsonPropertyName("time_iso")]
+    public string TimeIso { get; init; } = DateTimeOffset.UtcNow.ToString("O");
+
+    /// <summary>Ambiente de execução (<c>DEV</c>, <c>HOMOLOG</c>, <c>SEC</c>, <c>PROD</c>).</summary>
+    [JsonPropertyName("environment")]
+    public string Environment { get; init; } = "SEC";
+
+    /// <summary>Metadados OCSF do produto emissor.</summary>
+    [JsonPropertyName("metadata")]
+    public OcsfMetadata Metadata { get; init; } = new();
+
+    /// <summary>Endpoint de origem da requisição.</summary>
+    [JsonPropertyName("src_endpoint")]
+    public required OcsfEndpoint SrcEndpoint { get; init; }
+
+    /// <summary>Detalhes sanitizados (LGPD) da requisição HTTP.</summary>
+    [JsonPropertyName("http_request")]
+    public required OcsfHttpRequest HttpRequest { get; init; }
+
+    /// <summary>Detalhes da resposta HTTP entregue pelo KestrelWard ou upstream.</summary>
+    [JsonPropertyName("http_response")]
+    public required OcsfHttpResponse HttpResponse { get; init; }
+
+    /// <summary>Informações de detecção (regra YAML, MITRE ATT&amp;CK e Canary Credential).</summary>
+    [JsonPropertyName("finding_info")]
+    public OcsfFindingInfo? FindingInfo { get; init; }
+
+    /// <summary>Vetor numérico de features extraído pelo <see cref="MlFeatureExtractor"/>.</summary>
+    [JsonPropertyName("ml_features")]
+    public required MlFeatureVector MlFeatures { get; init; }
+}
+
+/// <summary>Metadados OCSF de versão de schema e produto.</summary>
+public sealed record OcsfMetadata
+{
+    /// <summary>Versão do schema OCSF.</summary>
+    [JsonPropertyName("version")]
+    public string Version { get; init; } = "1.1.0";
+
+    /// <summary>Identificação do produto emissor.</summary>
+    [JsonPropertyName("product")]
+    public OcsfProduct Product { get; init; } = new();
+}
+
+/// <summary>Identificação do produto no bloco <c>metadata.product</c> do OCSF.</summary>
+public sealed record OcsfProduct
+{
+    /// <summary>Nome do motor.</summary>
+    [JsonPropertyName("name")]
+    public string Name { get; init; } = "KestrelWard";
+
+    /// <summary>Fornecedor / Projeto.</summary>
+    [JsonPropertyName("vendor_name")]
+    public string VendorName { get; init; } = "KestrelWard Open Source";
+
+    /// <summary>Versão do pacote.</summary>
+    [JsonPropertyName("version")]
+    public string Version { get; init; } = "0.1.0";
+}
+
+/// <summary>Endpoint de rede de origem no padrão OCSF.</summary>
+public sealed record OcsfEndpoint(
+    [property: JsonPropertyName("ip")] string Ip,
+    [property: JsonPropertyName("port")] int Port);
+
+/// <summary>Requisição HTTP sanitizada em conformidade com a LGPD.</summary>
+public sealed record OcsfHttpRequest(
+    [property: JsonPropertyName("http_method")] string HttpMethod,
+    [property: JsonPropertyName("url_path")] string UrlPath,
+    [property: JsonPropertyName("query_sanitized")] string QuerySanitized,
+    [property: JsonPropertyName("user_agent")] string UserAgent,
+    [property: JsonPropertyName("headers_sanitized")] Dictionary<string, string> HeadersSanitized,
+    [property: JsonPropertyName("body_length")] long BodyLength);
+
+/// <summary>Resumo da resposta HTTP no padrão OCSF.</summary>
+public sealed record OcsfHttpResponse(
+    [property: JsonPropertyName("code")] int Code);
+
+/// <summary>Detalhes de achado de segurança (Canary Trap, Canary Reuse ou Anomalia).</summary>
+public sealed record OcsfFindingInfo(
+    [property: JsonPropertyName("rule_id")] string RuleId,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("mitre_attack_id")] string MitreAttackId,
+    [property: JsonPropertyName("canary_token_id")] string? CanaryTokenId,
+    [property: JsonPropertyName("canary_token")] string? CanaryToken,
+    [property: JsonPropertyName("canary_carrier")] string? CanaryCarrier);
