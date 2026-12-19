@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
+using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Rules;
 using KestrelWard.Core.Telemetry;
@@ -30,6 +31,7 @@ public sealed class CanaryTrapMiddleware
     private readonly ICanaryCredentialStore _credentialStore;
     private readonly ICanaryAuthHandler _canaryAuthHandler;
     private readonly IMlFeatureExtractor _featureExtractor;
+    private readonly IEngagementLabeler _engagementLabeler;
     private readonly IOcsfSecurityLogger _ocsfLogger;
     private readonly IOptions<KestrelWardOptions> _options;
     private readonly ILogger<CanaryTrapMiddleware> _logger;
@@ -43,6 +45,7 @@ public sealed class CanaryTrapMiddleware
         ICanaryCredentialStore credentialStore,
         ICanaryAuthHandler canaryAuthHandler,
         IMlFeatureExtractor featureExtractor,
+        IEngagementLabeler engagementLabeler,
         IOcsfSecurityLogger ocsfLogger,
         IOptions<KestrelWardOptions> options,
         ILogger<CanaryTrapMiddleware> logger)
@@ -52,6 +55,7 @@ public sealed class CanaryTrapMiddleware
         _credentialStore = credentialStore ?? throw new ArgumentNullException(nameof(credentialStore));
         _canaryAuthHandler = canaryAuthHandler ?? throw new ArgumentNullException(nameof(canaryAuthHandler));
         _featureExtractor = featureExtractor ?? throw new ArgumentNullException(nameof(featureExtractor));
+        _engagementLabeler = engagementLabeler ?? throw new ArgumentNullException(nameof(engagementLabeler));
         _ocsfLogger = ocsfLogger ?? throw new ArgumentNullException(nameof(ocsfLogger));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -70,6 +74,12 @@ public sealed class CanaryTrapMiddleware
         }
 
         var sourceIp = ResolveClientIp(context, opts);
+
+        // Etapa 2: resolve o rótulo de engajamento UMA vez e o propaga via HttpContext.Items para todos os
+        // pontos de emissão (inclusive o handler de bloqueio, executado a seguir). Somente telemetria — não
+        // altera nenhuma decisão de bloqueio/deception.
+        var engagement = _engagementLabeler.Resolve(context);
+        context.Items[EngagementLabel.HttpContextItemKey] = engagement;
 
         // 1. Defesa Ativa: bloqueia imediatamente (403) se a requisição reutilizar qualquer Canary Credential ou vier de IP contido
         if (await _canaryAuthHandler.TryInterceptCanaryReuseAsync(context, sourceIp, context.RequestAborted))
@@ -137,7 +147,8 @@ public sealed class CanaryTrapMiddleware
                         CanaryToken: null,
                         CanaryCarrier: null)
                     : null,
-                MlFeatures = features
+                MlFeatures = features,
+                Engagement = engagement.ToOcsf()
             };
 
             _ocsfLogger.Enqueue(evt);
@@ -185,7 +196,8 @@ public sealed class CanaryTrapMiddleware
                 CanaryTokenId: canaryRecord.KeyId,
                 CanaryToken: canaryRecord.Token,
                 CanaryCarrier: "canary_lure_response"),
-            MlFeatures = features
+            MlFeatures = features,
+            Engagement = EngagementLabel.FromContext(context).ToOcsf()
         };
 
         _ocsfLogger.Enqueue(ocsfEvent);

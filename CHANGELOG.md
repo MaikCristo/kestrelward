@@ -3,6 +3,29 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.3.0] — 2026-12-19
+
+Etapa 2 (ticket **KestrelWard-123303**): **rótulo de engajamento** — o alicerce do dataset rotulado. Cada requisição pode carregar um identificador de engajamento assinado; o KestrelWard o verifica e grava o rótulo (ground-truth) em cada evento OCSF, distinguindo tráfego de **simulação de ataque autorizada** de tráfego real não rotulado.
+
+### Adicionado
+- **Rótulo de engajamento (`KestrelWard.Core.Engagement`)**: `IEngagementLabeler` + `HmacEngagementLabeler`. Lê o cabeçalho `X-KestrelWard-Engagement` no formato `v1.<id>.<expiryUnix>.<b64url(hmac)>`, valida a assinatura **HMAC-SHA256** (comparação de tempo constante) e a expiração, e resolve um `EngagementLabel { Present, Verified, EngagementId }`.
+- **Bloco OCSF `engagement`** em `OcsfSecurityEvent`: `{ present, verified, engagement_id, is_authorized_test }`. `is_authorized_test = present && verified` é o rótulo confiável do dataset. Tráfego sem claim fica com `engagement: null` (não rotulado).
+- **`EngagementLabelingOptions`** (subseção `KestrelWard:Engagement`): `Enabled` (padrão `true`), `HeaderName`, `SigningKey`, `ClockSkewSeconds`, `MaxEngagementIdLength`.
+- **`KestrelWard.Adversary`**: assina e envia o token de engajamento em **toda** requisição. Novos argumentos `--engagement-id`, `--engagement-header-name`, `--engagement-ttl`. A **chave HMAC vem somente** da variável de ambiente `KESTRELWARD_ENGAGEMENT_KEY` (nunca por argumento, evitando vazamento em `argv`/logs).
+- **`dataset_extractor.py`**: cada registro RAG e de fine-tuning passa a carregar `label` (`attack_sim_authorized` vs `unlabeled`), `engagement_id` e `is_authorized_test`, derivados de `engagement.is_authorized_test`.
+
+### Segurança
+- **O rótulo é exclusivamente telemetria e nunca altera a defesa.** Tráfego rotulado como teste autorizado continua sujeito a 100% da deception e do bloqueio. Logo, um cabeçalho forjado por um atacante real **não** funciona como bypass — no máximo é registrado como claim **não verificado** (`verified: false`), que é, ele próprio, um sinal de tentativa de forjar o rótulo.
+- O identificador de engajamento é saneado (`[A-Za-z0-9_-]`, comprimento limitado) antes de ser registrado; o rótulo **não** entra no vetor de features de ML (evita vazamento de rótulo no treino).
+
+### Como usar
+1. Defina a mesma chave secreta nos dois lados: no defensor via `KestrelWard:Engagement:SigningKey` (ou env `KestrelWard__Engagement__SigningKey`); no atacante via env `KESTRELWARD_ENGAGEMENT_KEY`.
+2. Rode o Adversary no ambiente autorizado: `KESTRELWARD_ENGAGEMENT_KEY=... python tools/KestrelWard.Adversary/adversary.py --target http://localhost:8080 --engagement-id eng-2026-001`.
+3. Os eventos OCSF resultantes terão `engagement.is_authorized_test = true`. Gere o dataset rotulado com `python ml-pipeline/dataset_extractor.py`.
+
+### Alterado
+- Versão do pacote `KestrelWard.Core` elevada para `0.3.0`.
+
 ## [0.2.0] — 2026-12-19
 
 Estabilização da v0.1 (ticket **KestrelWard-123301**): correções de segurança no núcleo, estado de deception compartilhável entre réplicas e portão de CI completo.

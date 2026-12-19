@@ -100,7 +100,28 @@ public sealed record OcsfSecurityEvent
     /// <summary>Vetor numérico de features extraído pelo <see cref="MlFeatureExtractor"/>.</summary>
     [JsonPropertyName("ml_features")]
     public required MlFeatureVector MlFeatures { get; init; }
+
+    /// <summary>
+    /// Rótulo de engajamento (Etapa 2): presente quando a requisição carrega um token de engajamento.
+    /// <c>null</c> indica tráfego não rotulado. É o ground-truth do dataset — ver <see cref="OcsfEngagement"/>.
+    /// </summary>
+    [JsonPropertyName("engagement")]
+    public OcsfEngagement? Engagement { get; init; }
 }
+
+/// <summary>
+/// Rótulo de engajamento gravado na telemetria OCSF para construção do dataset rotulado.
+/// </summary>
+/// <remarks>
+/// <b>Somente telemetria:</b> não influencia bloqueio/deception. <c>is_authorized_test = present &amp;&amp; verified</c>
+/// é o rótulo confiável (ground-truth) de "tráfego de simulação de ataque autorizada". Um claim presente porém
+/// não verificado (<c>verified = false</c>) sinaliza tentativa de forjar o rótulo.
+/// </remarks>
+public sealed record OcsfEngagement(
+    [property: JsonPropertyName("present")] bool Present,
+    [property: JsonPropertyName("verified")] bool Verified,
+    [property: JsonPropertyName("engagement_id")] string? EngagementId,
+    [property: JsonPropertyName("is_authorized_test")] bool IsAuthorizedTest);
 
 /// <summary>Metadados OCSF de versão de schema e produto.</summary>
 public sealed record OcsfMetadata

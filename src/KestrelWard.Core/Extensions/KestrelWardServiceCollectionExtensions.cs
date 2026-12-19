@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
+using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Middleware;
 using KestrelWard.Core.Rules;
@@ -88,6 +89,9 @@ public static class KestrelWardServiceCollectionExtensions
         services.TryAddSingleton<ICanaryStateStore, InMemoryCanaryStateStore>();
         services.AddSingleton<ICanaryCredentialStore, CanaryCredentialStore>();
         services.AddSingleton<IMlFeatureExtractor, MlFeatureExtractor>();
+        // Etapa 2: rótulo de engajamento (somente telemetria). Pode ser sobrescrito registrando
+        // outro IEngagementLabeler APÓS AddKestrelWard.
+        services.TryAddSingleton<IEngagementLabeler, HmacEngagementLabeler>();
         services.AddSingleton<OcsfSecurityLogger>();
         services.AddSingleton<IOcsfSecurityLogger>(sp => sp.GetRequiredService<OcsfSecurityLogger>());
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<OcsfSecurityLogger>());

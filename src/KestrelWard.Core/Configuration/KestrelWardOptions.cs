@@ -137,4 +137,11 @@ public sealed class KestrelWardOptions
     /// </para>
     /// </remarks>
     public bool TrustForwardedForHeader { get; set; }
+
+    /// <summary>
+    /// Opções do rótulo de engajamento (Etapa 2): identificação verificável de requisições de simulação
+    /// de ataque autorizada, para o dataset rotulado. É <b>somente telemetria</b> — ver <see cref="EngagementLabelingOptions"/>.
+    /// Vincula-se à subseção <c>KestrelWard:Engagement</c>.
+    /// </summary>
+    public EngagementLabelingOptions Engagement { get; set; } = new();
 }

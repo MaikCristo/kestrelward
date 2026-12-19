@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
+using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Telemetry;
 
@@ -117,7 +118,8 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
                     CanaryTokenId: record?.KeyId ?? "KW-KEY-UNKNOWN",
                     CanaryToken: token,
                     CanaryCarrier: carrier),
-                MlFeatures = features
+                MlFeatures = features,
+                Engagement = EngagementLabel.FromContext(context).ToOcsf()
             };
 
             _ocsfLogger.Enqueue(ocsfEvent);
@@ -184,7 +186,8 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
                     CanaryTokenId: null,
                     CanaryToken: null,
                     CanaryCarrier: "ip_blocklist"),
-                MlFeatures = features
+                MlFeatures = features,
+                Engagement = EngagementLabel.FromContext(context).ToOcsf()
             };
 
             _ocsfLogger.Enqueue(ocsfEvent);
