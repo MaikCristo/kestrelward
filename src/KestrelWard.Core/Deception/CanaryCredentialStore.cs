@@ -95,22 +95,141 @@ public interface ICanaryCredentialStore
 }
 
 /// <summary>
-/// Implementação em memória thread-safe do cofre de Canary Credentials com proteção contra
-/// exaustão de memória e expiração automática por TTL.
+/// Contrato de <b>estado distribuível</b> do cofre de Canary Credentials: persistência dos registros de token
+/// emitidos e da blocklist de IPs. É a única parte que precisa ser compartilhada entre réplicas (ex.: Cloud Run
+/// com múltiplas instâncias) para que a contenção de IP funcione de forma consistente. Todo o parsing de requisições
+/// permanece no <see cref="CanaryCredentialStore"/>, no Core, sem duplicação.
+/// </summary>
+/// <remarks>
+/// <b>Hot-path:</b> as leituras (<see cref="TryGetToken"/>, <see cref="IsIpBlocked"/>) são chamadas a cada requisição
+/// e DEVEM resolver apenas a partir de memória. Implementações backed por banco (ex.: Postgres) usam cache
+/// write-through + sincronização em background, nunca I/O de rede síncrono no hot-path (regra do CLAUDE.md).
+/// </remarks>
+public interface ICanaryStateStore
+{
+    /// <summary>Persiste um registro de Canary Credential recém-emitido.</summary>
+    void SaveToken(CanaryTokenRecord record);
+
+    /// <summary>Recupera (de memória) um registro de token ativo, se existir e não estiver expirado.</summary>
+    bool TryGetToken(string token, out CanaryTokenRecord? record);
+
+    /// <summary>Registra o bloqueio de um IP até o instante informado.</summary>
+    void BlockIp(string ipAddress, DateTimeOffset untilUtc);
+
+    /// <summary>Indica (de memória) se o IP está atualmente bloqueado.</summary>
+    bool IsIpBlocked(string ipAddress);
+}
+
+/// <summary>
+/// Implementação em memória, thread-safe, do estado de Canary Credentials, com proteção contra exaustão de
+/// memória (poda por TTL) e expiração automática. É o backend padrão (instância única / desenvolvimento) e também
+/// serve de cache local para backends distribuídos.
+/// </summary>
+public sealed class InMemoryCanaryStateStore : ICanaryStateStore
+{
+    private const int MaxStoredTokens = 25_000;
+
+    private readonly ConcurrentDictionary<string, CanaryTokenRecord> _tokens = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _blockedIps = new(StringComparer.Ordinal);
+    private readonly TimeProvider _timeProvider;
+
+    /// <summary>Inicializa o estado em memória.</summary>
+    public InMemoryCanaryStateStore(TimeProvider? timeProvider = null)
+    {
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
+
+    /// <inheritdoc />
+    public void SaveToken(CanaryTokenRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        if (_tokens.Count >= MaxStoredTokens)
+        {
+            PruneExpired(_timeProvider.GetUtcNow());
+        }
+        _tokens[record.Token] = record;
+    }
+
+    /// <inheritdoc />
+    public bool TryGetToken(string token, out CanaryTokenRecord? record)
+    {
+        record = null;
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return false;
+        }
+
+        if (_tokens.TryGetValue(token, out var stored))
+        {
+            if (stored.ExpiresAtUtc >= _timeProvider.GetUtcNow())
+            {
+                record = stored;
+                return true;
+            }
+            _tokens.TryRemove(token, out _);
+        }
+        return false;
+    }
+
+    /// <inheritdoc />
+    public void BlockIp(string ipAddress, DateTimeOffset untilUtc)
+    {
+        if (string.IsNullOrWhiteSpace(ipAddress) || ipAddress == "unknown")
+        {
+            return;
+        }
+        _blockedIps[ipAddress] = untilUtc;
+    }
+
+    /// <inheritdoc />
+    public bool IsIpBlocked(string ipAddress)
+    {
+        if (string.IsNullOrWhiteSpace(ipAddress))
+        {
+            return false;
+        }
+
+        if (_blockedIps.TryGetValue(ipAddress, out var expiresAt))
+        {
+            if (expiresAt >= _timeProvider.GetUtcNow())
+            {
+                return true;
+            }
+            _blockedIps.TryRemove(ipAddress, out _);
+        }
+        return false;
+    }
+
+    private void PruneExpired(DateTimeOffset now)
+    {
+        foreach (var kv in _tokens)
+        {
+            if (kv.Value.ExpiresAtUtc < now)
+            {
+                _tokens.TryRemove(kv.Key, out _);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Cofre de Canary Credentials: emite tokens isca indistinguíveis de credenciais reais, inspeciona requisições
+/// (cabeçalhos, cookies, query string e corpo compacto) em busca de reuso e aplica contenção de IP. Delega a
+/// persistência do estado compartilhável a um <see cref="ICanaryStateStore"/> injetado (em memória por padrão,
+/// ou backend distribuído como Postgres), mantendo todo o parsing centralizado no Core (DRY).
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Papel na Arquitetura:</b> Núcleo de Cyber Deception (Goal Displacement) responsável por emitir
-/// tokens isca indistinguíveis de credenciais reais e detectar com 0% de falso positivo quando um atacante
-/// tenta reutilizá-los em qualquer endpoint protegido.
+/// <b>Papel na Arquitetura:</b> Núcleo de Cyber Deception (Goal Displacement) com detecção de reuso a 0% de falso
+/// positivo, inclusive entre réplicas e após restart — qualquer token com o prefixo criptográfico isca é
+/// intrinsecamente malicioso, independentemente de o registro estar presente no estado local.
 /// </para>
 /// <para>
 /// <b>Padrão de Projeto / Princípio:</b> Repository / Honeytoken Registry (MITRE Engage — Lures &amp; Canary Tokens).
 /// </para>
 /// </remarks>
-public sealed class InMemoryCanaryCredentialStore : ICanaryCredentialStore
+public sealed class CanaryCredentialStore : ICanaryCredentialStore
 {
-    private const int MaxStoredTokens = 25_000;
     private const int MaxInspectableBodyBytes = 16 * 1024;
 
     private static readonly string[] CandidateHeaders =
@@ -123,18 +242,19 @@ public sealed class InMemoryCanaryCredentialStore : ICanaryCredentialStore
         "Api-Key"
     ];
 
-    private readonly ConcurrentDictionary<string, CanaryTokenRecord> _tokens = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, DateTimeOffset> _blockedIps = new(StringComparer.Ordinal);
+    private readonly ICanaryStateStore _state;
     private readonly IOptions<KestrelWardOptions> _options;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
-    /// Inicializa o cofre de Canary Credentials.
+    /// Inicializa o cofre de Canary Credentials sobre o estado informado.
     /// </summary>
-    public InMemoryCanaryCredentialStore(
+    public CanaryCredentialStore(
+        ICanaryStateStore state,
         IOptions<KestrelWardOptions> options,
         TimeProvider? timeProvider = null)
     {
+        _state = state ?? throw new ArgumentNullException(nameof(state));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
@@ -144,11 +264,6 @@ public sealed class InMemoryCanaryCredentialStore : ICanaryCredentialStore
     {
         var opts = _options.Value;
         var now = _timeProvider.GetUtcNow();
-
-        if (_tokens.Count >= MaxStoredTokens)
-        {
-            PruneExpired(now);
-        }
 
         var prefix = string.IsNullOrWhiteSpace(opts.CanaryTokenPrefix) ? "kw_canary_" : opts.CanaryTokenPrefix;
         var randomHex = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
@@ -166,7 +281,7 @@ public sealed class InMemoryCanaryCredentialStore : ICanaryCredentialStore
             ExpiresAtUtc = now.AddMinutes(Math.Max(1, opts.CanaryTokenTtlMinutes))
         };
 
-        _tokens[token] = record;
+        _state.SaveToken(record);
         return record;
     }
 
@@ -180,20 +295,14 @@ public sealed class InMemoryCanaryCredentialStore : ICanaryCredentialStore
         }
 
         var trimmed = candidateToken.Trim();
-        var now = _timeProvider.GetUtcNow();
 
-        if (_tokens.TryGetValue(trimmed, out var stored))
+        if (_state.TryGetToken(trimmed, out var stored))
         {
-            if (stored.ExpiresAtUtc >= now)
-            {
-                record = stored;
-                return true;
-            }
-
-            _tokens.TryRemove(trimmed, out _);
+            record = stored;
+            return true;
         }
 
-        // Mesmo após restart do processo, qualquer token carregando o prefixo criptográfico isca é intrinsecamente malicioso
+        // Mesmo entre réplicas ou após restart, qualquer token carregando o prefixo criptográfico isca é intrinsecamente malicioso
         var prefix = string.IsNullOrWhiteSpace(_options.Value.CanaryTokenPrefix)
             ? "kw_canary_"
             : _options.Value.CanaryTokenPrefix;
@@ -301,40 +410,11 @@ public sealed class InMemoryCanaryCredentialStore : ICanaryCredentialStore
         }
 
         var until = _timeProvider.GetUtcNow().AddMinutes(Math.Max(1, _options.Value.IpBlockMinutes));
-        _blockedIps[ipAddress] = until;
+        _state.BlockIp(ipAddress, until);
     }
 
     /// <inheritdoc />
-    public bool IsIpBlocked(string ipAddress)
-    {
-        if (string.IsNullOrWhiteSpace(ipAddress))
-        {
-            return false;
-        }
-
-        if (_blockedIps.TryGetValue(ipAddress, out var expiresAt))
-        {
-            if (expiresAt >= _timeProvider.GetUtcNow())
-            {
-                return true;
-            }
-
-            _blockedIps.TryRemove(ipAddress, out _);
-        }
-
-        return false;
-    }
-
-    private void PruneExpired(DateTimeOffset now)
-    {
-        foreach (var kv in _tokens)
-        {
-            if (kv.Value.ExpiresAtUtc < now)
-            {
-                _tokens.TryRemove(kv.Key, out _);
-            }
-        }
-    }
+    public bool IsIpBlocked(string ipAddress) => _state.IsIpBlocked(ipAddress);
 
     private static string? ExtractTokenFromHeaderValue(string rawValue, string prefix)
     {

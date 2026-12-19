@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\KestrelWard.Core\KestrelWard.Core.csproj" />
     <ProjectReference Include="..\..\src\KestrelWard.Gateway\KestrelWard.Gateway.csproj" />
+    <ProjectReference Include="..\..\src\KestrelWard.Deception.Sql\KestrelWard.Deception.Sql.csproj" />
   </ItemGroup>
 
 </Project>

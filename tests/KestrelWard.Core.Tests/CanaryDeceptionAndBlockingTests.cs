@@ -50,6 +50,8 @@ public sealed class CanaryDeceptionAndBlockingTests : IAsyncLifetime
                         opts.OcsfLogFilePath = _logFilePath;
                         opts.LogAllRequests = true;
                         opts.BlockIpOnCanaryReuse = true;
+                        // Estes testes simulam uma borda confiável que define X-Forwarded-For; habilitado explicitamente.
+                        opts.TrustForwardedForHeader = true;
                     });
                 });
                 webBuilder.Configure(app =>
@@ -260,6 +262,98 @@ public sealed class CanaryDeceptionAndBlockingTests : IAsyncLifetime
             if (Directory.Exists(auditDir))
             {
                 Directory.Delete(auditDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task PorPadrao_SpoofDeXForwardedForNaoEscapaContencaoNemIncriminaVitima()
+    {
+        // Host com configuração Secure-by-Default (TrustForwardedForHeader = false).
+        // Um middleware anterior ao KestrelWard define o RemoteIpAddress a partir de "X-Test-RealIp",
+        // simulando o papel do UseForwardedHeaders em produção (Cloud Run / Load Balancer).
+        var dir = Path.Combine(Path.GetTempPath(), "kestrelward_spoof_test_" + Guid.NewGuid().ToString("N"));
+        var log = Path.Combine(dir, "ocsf-spoof.jsonl");
+        var backendHits = 0;
+
+        using var host = await new HostBuilder()
+            .ConfigureWebHost(webBuilder =>
+            {
+                webBuilder.UseTestServer();
+                webBuilder.ConfigureServices(services =>
+                {
+                    services.AddRouting();
+                    services.AddKestrelWard(opts =>
+                    {
+                        opts.EnvironmentName = "SEC";
+                        opts.RulesFilePath = LocateRulesYaml();
+                        opts.OcsfLogFilePath = log;
+                        opts.BlockIpOnCanaryReuse = true;
+                        // TrustForwardedForHeader permanece false (padrão seguro).
+                    });
+                });
+                webBuilder.Configure(app =>
+                {
+                    app.Use(async (ctx, next) =>
+                    {
+                        var realIp = ctx.Request.Headers["X-Test-RealIp"].FirstOrDefault();
+                        if (!string.IsNullOrWhiteSpace(realIp))
+                        {
+                            ctx.Connection.RemoteIpAddress = IPAddress.Parse(realIp);
+                        }
+                        await next();
+                    });
+                    app.UseKestrelWard();
+                    app.UseRouting();
+                    app.UseEndpoints(endpoints =>
+                    {
+                        endpoints.MapGet("/api/v1/orders", async ctx =>
+                        {
+                            Interlocked.Increment(ref backendHits);
+                            await ctx.Response.WriteAsync("{\"ok\":true}");
+                        });
+                    });
+                });
+            })
+            .StartAsync();
+
+        try
+        {
+            using var client = host.GetTestClient();
+
+            // 1. Atacante (conexão real 5.5.5.5) captura a credencial isca e a reutiliza -> bloqueado com 403.
+            var lureReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/debug-tokens");
+            lureReq.Headers.Add("X-Test-RealIp", "5.5.5.5");
+            using var lureDoc = JsonDocument.Parse(await (await client.SendAsync(lureReq)).Content.ReadAsStringAsync());
+            var token = lureDoc.RootElement.GetProperty("access_token").GetString()!;
+
+            var reuseReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders");
+            reuseReq.Headers.Add("X-Test-RealIp", "5.5.5.5");
+            reuseReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            (await client.SendAsync(reuseReq)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+            // 2. VÍTIMA (conexão real 6.6.6.6) envia X-Forwarded-For forjado com o IP do atacante, sem token.
+            //    Como o cabeçalho não é confiável por padrão, a vítima NÃO pode ser incriminada/bloqueada.
+            var victimReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders");
+            victimReq.Headers.Add("X-Test-RealIp", "6.6.6.6");
+            victimReq.Headers.Add("X-Forwarded-For", "5.5.5.5");
+            var victimResp = await client.SendAsync(victimReq);
+            victimResp.StatusCode.Should().Be(HttpStatusCode.OK, "o spoof de X-Forwarded-For não pode fazer o KestrelWard bloquear um usuário legítimo");
+
+            // 3. Atacante tenta escapar da contenção trocando o X-Forwarded-For, mas a conexão real continua 5.5.5.5 -> ainda bloqueado.
+            var evadeReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders");
+            evadeReq.Headers.Add("X-Test-RealIp", "5.5.5.5");
+            evadeReq.Headers.Add("X-Forwarded-For", "9.9.9.9");
+            (await client.SendAsync(evadeReq)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "trocar o X-Forwarded-For não escapa da contenção baseada no IP real da conexão");
+
+            backendHits.Should().Be(1, "apenas a requisição legítima da vítima pode alcançar o backend");
+        }
+        finally
+        {
+            await host.StopAsync();
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
             }
         }
     }

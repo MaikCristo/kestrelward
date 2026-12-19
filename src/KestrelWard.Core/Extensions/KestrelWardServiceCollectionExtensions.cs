@@ -3,6 +3,7 @@ namespace KestrelWard.Core.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
@@ -81,7 +82,11 @@ public static class KestrelWardServiceCollectionExtensions
     private static void RegisterCoreServices(IServiceCollection services)
     {
         services.AddSingleton<ICanaryRuleProvider, YamlCanaryRuleProvider>();
-        services.AddSingleton<ICanaryCredentialStore, InMemoryCanaryCredentialStore>();
+        // Estado distribuível (tokens + blocklist de IP): em memória por padrão.
+        // Um backend compartilhado (ex.: KestrelWard.Deception.Sql) pode sobrescrever ICanaryStateStore
+        // registrando-o APÓS AddKestrelWard (a última resolução vence). O parsing permanece no Core.
+        services.TryAddSingleton<ICanaryStateStore, InMemoryCanaryStateStore>();
+        services.AddSingleton<ICanaryCredentialStore, CanaryCredentialStore>();
         services.AddSingleton<IMlFeatureExtractor, MlFeatureExtractor>();
         services.AddSingleton<OcsfSecurityLogger>();
         services.AddSingleton<IOcsfSecurityLogger>(sp => sp.GetRequiredService<OcsfSecurityLogger>());

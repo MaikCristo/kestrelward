@@ -1,4 +1,4 @@
-name: KestrelWard CodeGuard SAST (Pre-Merge Gate)
+name: KestrelWard CI (Build, Tests, SAST — Pre-Merge Gate)
 
 on:
   pull_request:
@@ -11,6 +11,48 @@ permissions:
   security-events: write
 
 jobs:
+  dotnet-build-test:
+    name: KestrelWard.Core (.NET 8 Build + Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore KestrelWard.sln
+
+      - name: Build (Release, warnings as errors gate)
+        run: dotnet build KestrelWard.sln -c Release --no-restore
+
+      - name: Test (Release)
+        run: dotnet test KestrelWard.sln -c Release --no-build --verbosity normal
+
+  python-syntax:
+    name: Python 3.12 (py_compile)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Python syntax (Adversary, McpServer, CodeGuard, CLI, ML)
+        run: |
+          python -m py_compile \
+            tools/KestrelWard.Adversary/*.py \
+            tools/KestrelWard.McpServer/*.py \
+            tools/KestrelWard.CodeGuard/*.py \
+            tools/KestrelWard.Cli/*.py \
+            ml-pipeline/*.py
+
   codeguard-sast:
     name: KestrelWard.CodeGuard (OWASP/CWE Static Scan)
     runs-on: ubuntu-latest

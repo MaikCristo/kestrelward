@@ -20,6 +20,7 @@ kestrelward/
 ├── KestrelWard.sln
 ├── src/
 │   ├── KestrelWard.Core/           # Class Library .NET 8 (Canary Traps, Auth Handler, OCSF Logger, ML Feature Extractor)
+│   ├── KestrelWard.Deception.Sql/  # Backend Postgres do estado de deception compartilhado entre réplicas (ICanaryStateStore)
 │   └── KestrelWard.Gateway/        # Proxy Reverso Agnóstico (.NET 8 + YARP)
 ├── tools/
 │   ├── KestrelWard.Adversary/      # Validador controlado (Allowlist + Rate Limit + KILL_SWITCH)

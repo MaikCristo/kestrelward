@@ -69,7 +69,7 @@ public sealed class CanaryTrapMiddleware
             return;
         }
 
-        var sourceIp = ResolveClientIp(context);
+        var sourceIp = ResolveClientIp(context, opts);
 
         // 1. Defesa Ativa: bloqueia imediatamente (403) se a requisição reutilizar qualquer Canary Credential ou vier de IP contido
         if (await _canaryAuthHandler.TryInterceptCanaryReuseAsync(context, sourceIp, context.RequestAborted))
@@ -218,15 +218,25 @@ public sealed class CanaryTrapMiddleware
             .Replace("{{TIMESTAMP}}", record.IssuedAtUtc.ToString("O"), StringComparison.Ordinal);
     }
 
-    private static string ResolveClientIp(HttpContext context)
+    /// <summary>
+    /// Resolve o IP de origem de forma segura. Por padrão (Secure-by-Default) confia apenas no
+    /// <see cref="Microsoft.AspNetCore.Http.ConnectionInfo.RemoteIpAddress"/> — já resolvido pelo host via
+    /// <c>UseForwardedHeaders</c> quando atrás de proxy — e ignora o cabeçalho <c>X-Forwarded-For</c> bruto,
+    /// que é controlado pelo cliente e permitiria evasão da contenção de IP ou bloqueio de vítimas legítimas.
+    /// O cabeçalho só é considerado quando <see cref="KestrelWardOptions.TrustForwardedForHeader"/> está explicitamente ativo.
+    /// </summary>
+    private static string ResolveClientIp(HttpContext context, KestrelWardOptions opts)
     {
-        var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(forwardedFor))
+        if (opts.TrustForwardedForHeader)
         {
-            var firstHop = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
-            if (!string.IsNullOrWhiteSpace(firstHop))
+            var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(forwardedFor))
             {
-                return firstHop;
+                var firstHop = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+                if (!string.IsNullOrWhiteSpace(firstHop))
+                {
+                    return firstHop;
+                }
             }
         }
 

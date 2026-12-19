@@ -13,6 +13,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KestrelWard.Core.Tests", "tests\KestrelWard.Core.Tests\KestrelWard.Core.Tests.csproj", "{56305ABB-3B57-4222-9355-1BCA1DB1455C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KestrelWard.Deception.Sql", "src\KestrelWard.Deception.Sql\KestrelWard.Deception.Sql.csproj", "{83F97387-4D03-489D-AEE6-540CE21EDBFA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -59,6 +61,18 @@ Global
 		{56305ABB-3B57-4222-9355-1BCA1DB1455C}.Release|x64.Build.0 = Release|Any CPU
 		{56305ABB-3B57-4222-9355-1BCA1DB1455C}.Release|x86.ActiveCfg = Release|Any CPU
 		{56305ABB-3B57-4222-9355-1BCA1DB1455C}.Release|x86.Build.0 = Release|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Debug|x64.Build.0 = Debug|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Debug|x86.Build.0 = Debug|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Release|x64.ActiveCfg = Release|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Release|x64.Build.0 = Release|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Release|x86.ActiveCfg = Release|Any CPU
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -67,5 +81,6 @@ Global
 		{C637CECA-C6E7-4452-B6A6-9F3948B7B8C8} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{9A413861-33D0-484C-B871-5969478026DA} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{56305ABB-3B57-4222-9355-1BCA1DB1455C} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{83F97387-4D03-489D-AEE6-540CE21EDBFA} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

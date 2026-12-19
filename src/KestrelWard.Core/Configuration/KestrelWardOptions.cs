@@ -117,4 +117,24 @@ public sealed class KestrelWardOptions
     /// Limiar da proporção de caracteres especiais na URL/query acima do qual a requisição é sinalizada.
     /// </summary>
     public double SuspiciousSpecialCharRatioThreshold { get; set; } = 0.20;
+
+    /// <summary>
+    /// Define se o KestrelWard pode derivar o IP de origem diretamente do cabeçalho <c>X-Forwarded-For</c> bruto.
+    /// Padrão: <c>false</c> (Secure-by-Default).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Quando <c>false</c>, o IP de origem é sempre <see cref="Microsoft.AspNetCore.Http.ConnectionInfo.RemoteIpAddress"/>,
+    /// que já é resolvido de forma confiável pelo host quando este está atrás de um proxy (ex.: Google Cloud Run / Load Balancer)
+    /// e configurado com <c>app.UseForwardedHeaders()</c> + <c>ForwardLimit</c> + <c>KnownProxies</c>/<c>KnownNetworks</c>.
+    /// Esta é a forma recomendada e adotada pelo <c>VerbGerencia.Web</c>.
+    /// </para>
+    /// <para>
+    /// <b>Aviso de segurança:</b> o cabeçalho <c>X-Forwarded-For</c> é controlado pelo cliente. Habilitar esta opção sem um
+    /// proxy de borda confiável que <b>sobrescreva</b> o cabeçalho permite que um atacante (1) escape da contenção de IP
+    /// trocando o valor a cada requisição e (2) force o bloqueio do IP de um usuário legítimo (negação de serviço dirigida).
+    /// Só ative em ambientes onde a borda confiável garante a integridade do cabeçalho e <c>UseForwardedHeaders</c> não é viável.
+    /// </para>
+    /// </remarks>
+    public bool TrustForwardedForHeader { get; set; }
 }
