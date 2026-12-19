@@ -95,6 +95,20 @@ public sealed class CanaryTrapMiddleware
             features.UrlEntropy >= opts.SuspiciousUrlEntropyThreshold ||
             features.SpecialCharRatio >= opts.SuspiciousSpecialCharRatioThreshold;
 
+        var isNoisyInfraOrStaticPath =
+            requestPath.StartsWith("/health", StringComparison.OrdinalIgnoreCase) ||
+            requestPath.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase) ||
+            requestPath.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase) ||
+            requestPath.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
+            requestPath.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+            requestPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+            requestPath.EndsWith(".ico", StringComparison.OrdinalIgnoreCase);
+
+        if (isNoisyInfraOrStaticPath)
+        {
+            return;
+        }
+
         if (opts.LogAllRequests || isHeuristicAnomaly)
         {
             var evt = new OcsfSecurityEvent

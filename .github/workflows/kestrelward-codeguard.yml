@@ -1,0 +1,38 @@
+name: KestrelWard CodeGuard SAST (Pre-Merge Gate)
+
+on:
+  pull_request:
+    branches: [ main, homolog ]
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  codeguard-sast:
+    name: KestrelWard.CodeGuard (OWASP/CWE Static Scan)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run KestrelWard.CodeGuard (SARIF)
+        run: |
+          python tools/KestrelWard.CodeGuard/scanner.py \
+            --path . \
+            --fail-on High \
+            --format sarif \
+            --output codeguard-results.sarif
+
+      - name: Upload SARIF to GitHub Security Tab
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: codeguard-results.sarif

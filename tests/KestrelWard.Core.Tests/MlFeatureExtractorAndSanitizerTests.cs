@@ -49,9 +49,9 @@ public sealed class MlFeatureExtractorAndSanitizerTests
     public void PiiSanitizer_DeveMascararPiiESegredosReais_EPreservarCanaryTokenSintetico()
     {
         var context = new DefaultHttpContext();
-        context.Request.Headers["Authorization"] = "Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiYWRtaW4ifQ.assinatura12345";
+        context.Request.Headers["Authorization"] = "Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiYWRtaW4ifQ.assinatura12345"; // gitleaks:allow
         context.Request.Headers["X-Custom-Note"] = "contato joao.silva@empresa.com.br cpf 123.456.789-01";
-        context.Request.QueryString = new QueryString("?password=Segredo123&api_key=kw_canary_0123456789abcdef0123456789abcdef&q=normal");
+        context.Request.QueryString = new QueryString("?password=Segredo123&api_key=kw_canary_0123456789abcdef0123456789abcdef&q=normal"); // gitleaks:allow
 
         var sanitizedHeaders = PiiSanitizer.SanitizeHeaders(context.Request.Headers, "kw_canary_");
         var sanitizedQuery = PiiSanitizer.SanitizeQueryString(context.Request.Query, "kw_canary_");
@@ -61,7 +61,7 @@ public sealed class MlFeatureExtractorAndSanitizerTests
         sanitizedHeaders["X-Custom-Note"].Should().NotContain("123.456.789-01");
 
         sanitizedQuery.Should().Contain("password=[REDACTED_LGPD]");
-        sanitizedQuery.Should().Contain("api_key=kw_canary_0123456789abcdef0123456789abcdef");
+        sanitizedQuery.Should().Contain("api_key=kw_canary_0123456789abcdef0123456789abcdef"); // gitleaks:allow
         sanitizedQuery.Should().Contain("q=normal");
     }
 

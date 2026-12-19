@@ -11,6 +11,7 @@ pronto para inferência de baixa latência em .NET (`Microsoft.ML.OnnxRuntime`).
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import sys
 from pathlib import Path
@@ -123,6 +124,15 @@ def train_and_export_onnx(
     output_onnx_path.parent.mkdir(parents=True, exist_ok=True)
     output_onnx_path.write_bytes(onnx_model.SerializeToString())
 
+    # Calcula métricas quantitativas de separação (prova auditável de evolução da ML)
+    scores = model.decision_function(matrix)
+    preds = model.predict(matrix)
+    normal_mask = preds == 1
+    anomaly_mask = preds == -1
+    normal_score_mean = float(np.mean(scores[normal_mask])) if np.any(normal_mask) else 0.0
+    anomaly_score_mean = float(np.mean(scores[anomaly_mask])) if np.any(anomaly_mask) else 0.0
+    canary_samples = int(np.sum(matrix[:, 4] >= 1.0))
+
     # Validação de inferência ONNX caso onnxruntime esteja instalado
     onnx_verified = False
     try:
@@ -136,13 +146,27 @@ def train_and_export_onnx(
     except ImportError:
         onnx_verified = False
 
-    return {
+    summary = {
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "real_ocsf_samples": real_count,
+        "canary_samples": canary_samples,
         "total_training_samples": int(matrix.shape[0]),
+        "detected_anomaly_rate": round(float(np.mean(anomaly_mask)), 4),
+        "normal_score_mean": round(normal_score_mean, 4),
+        "anomaly_score_mean": round(anomaly_score_mean, 4),
+        "separation_gap": round(normal_score_mean - anomaly_score_mean, 4),
+        "onnx_model_bytes": output_onnx_path.stat().st_size,
         "feature_columns": FEATURE_COLUMNS,
         "output_onnx": str(output_onnx_path),
         "onnx_runtime_verified": onnx_verified,
     }
+
+    # Registra histórico acumulativo de evolução dos treinos em models/training_history.jsonl
+    history_path = output_onnx_path.parent / "training_history.jsonl"
+    with history_path.open("a", encoding="utf-8") as hist:
+        hist.write(json.dumps(summary, ensure_ascii=False) + "\n")
+
+    return summary
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -43,7 +43,7 @@ rules:
       APP_ENV={{ENVIRONMENT}}
       SERVICE_KEY_ID={{CANARY_KEY_ID}}
       INTERNAL_API_TOKEN={{CANARY_TOKEN}}
-      DATABASE_URL=postgres://svc_readonly:{{CANARY_TOKEN}}@10.255.0.14:5432/internal_ledger
+      DATABASE_URL=postgres://svc_readonly:{{CANARY_TOKEN}}@10.255.0.14:5432/internal_ledger # gitleaks:allow
 
   - id: "KW-CANARY-003"
     name: "Cloud Metadata / Backup Dump Lure"

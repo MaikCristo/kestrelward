@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kestrelward"
+version = "0.1.0"
+description = "KestrelWard — Modular Cyber Deception, Active Defense, Shift-Left CodeGuard SAST, OCSF Telemetry & ML Suite"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "KestrelWard Contributors" }]
+keywords = ["security", "cyber-deception", "canary-tokens", "ocsf", "sast", "mcp", "onnx", "purple-team"]
+dependencies = []
+
+[project.optional-dependencies]
+# Edicao Avulsa Shift-Left (Pre-Commit / PR SAST)
+codeguard = [
+  "PyYAML>=6.0.2",
+]
+# Edicao Intermediaria (SOC: CLI + MCP Server + ML IsolationForest/ONNX + RAG/LM Extractor)
+soc = [
+  "mcp>=1.2.0",
+  "httpx>=0.27.0",
+  "scikit-learn>=1.5.0",
+  "numpy>=1.26.0",
+  "skl2onnx>=1.17.0",
+  "onnxruntime>=1.19.0",
+]
+# Edicao Completa (Suite: SOC + CodeGuard + Testes)
+full = [
+  "PyYAML>=6.0.2",
+  "mcp>=1.2.0",
+  "httpx>=0.27.0",
+  "scikit-learn>=1.5.0",
+  "numpy>=1.26.0",
+  "skl2onnx>=1.17.0",
+  "onnxruntime>=1.19.0",
+  "pytest>=8.3.0",
+]
+
+[project.scripts]
+kestrelward = "kestrelward_entrypoints:run_cli"
+kestrelward-codeguard = "kestrelward_entrypoints:run_codeguard"
+kestrelward-mcp = "kestrelward_entrypoints:run_mcp"
+kestrelward-train = "kestrelward_entrypoints:run_ml_train"
+kestrelward-extract = "kestrelward_entrypoints:run_dataset_extract"
+
+[tool.setuptools]
+package-dir = { "" = "tools" }
+py-modules = ["kestrelward_entrypoints"]

@@ -47,6 +47,8 @@ public sealed class OcsfSecurityLogger : IOcsfSecurityLogger, IHostedService, IA
 
     private readonly Channel<OcsfSecurityEvent> _channel;
     private readonly string _logFilePath;
+    private readonly bool _writeToFile;
+    private readonly bool _emitToStdout;
     private readonly ILogger<OcsfSecurityLogger> _logger;
     private readonly SemaphoreSlim _writeGate = new(1, 1);
     private readonly CancellationTokenSource _shutdownCts = new();
@@ -69,6 +71,8 @@ public sealed class OcsfSecurityLogger : IOcsfSecurityLogger, IHostedService, IA
         _logFilePath = string.IsNullOrWhiteSpace(opts.OcsfLogFilePath)
             ? Path.Combine("logs", "kestrelward-ocsf.jsonl")
             : opts.OcsfLogFilePath;
+        _writeToFile = opts.WriteToFile;
+        _emitToStdout = opts.EmitToStdout;
 
         var capacity = Math.Max(100, opts.LogChannelCapacity);
         _channel = Channel.CreateBounded<OcsfSecurityEvent>(new BoundedChannelOptions(capacity)
@@ -78,7 +82,10 @@ public sealed class OcsfSecurityLogger : IOcsfSecurityLogger, IHostedService, IA
             FullMode = BoundedChannelFullMode.DropOldest
         });
 
-        EnsureDirectoryExists(_logFilePath);
+        if (_writeToFile)
+        {
+            EnsureDirectoryExists(_logFilePath);
+        }
     }
 
     /// <summary>
@@ -221,25 +228,43 @@ public sealed class OcsfSecurityLogger : IOcsfSecurityLogger, IHostedService, IA
         await _writeGate.WaitAsync(cancellationToken);
         try
         {
-            EnsureDirectoryExists(_logFilePath);
-
-            await using var stream = new FileStream(
-                _logFilePath,
-                FileMode.Append,
-                FileAccess.Write,
-                FileShare.ReadWrite,
-                bufferSize: 4096,
-                useAsync: true);
-
-            await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-
+            var serializedLines = new List<string>(batch.Count);
             foreach (var evt in batch)
             {
-                var line = JsonSerializer.Serialize(evt, JsonOptions);
-                await writer.WriteLineAsync(line.AsMemory(), cancellationToken);
+                serializedLines.Add(JsonSerializer.Serialize(evt, JsonOptions));
             }
 
-            await writer.FlushAsync(cancellationToken);
+            if (_emitToStdout)
+            {
+                foreach (var line in serializedLines)
+                {
+                    await Console.Out.WriteLineAsync(line.AsMemory(), cancellationToken);
+                }
+
+                await Console.Out.FlushAsync(cancellationToken);
+            }
+
+            if (_writeToFile)
+            {
+                EnsureDirectoryExists(_logFilePath);
+
+                await using var stream = new FileStream(
+                    _logFilePath,
+                    FileMode.Append,
+                    FileAccess.Write,
+                    FileShare.ReadWrite,
+                    bufferSize: 4096,
+                    useAsync: true);
+
+                await using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+                foreach (var line in serializedLines)
+                {
+                    await writer.WriteLineAsync(line.AsMemory(), cancellationToken);
+                }
+
+                await writer.FlushAsync(cancellationToken);
+            }
         }
         finally
         {

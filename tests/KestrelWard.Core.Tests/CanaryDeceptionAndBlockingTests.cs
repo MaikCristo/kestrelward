@@ -176,7 +176,7 @@ public sealed class CanaryDeceptionAndBlockingTests : IAsyncLifetime
     [Fact]
     public async Task TrafegoLegitimoComBearerReal_DevePassarAoBackendESanitizarTokenNoLogOcsfLgpd()
     {
-        const string realJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEyMyJ9.signature_real_secreta";
+        const string realJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEyMyJ9.signature_real_secreta"; // gitleaks:allow
         var legitReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders?cpf=123.456.789-00&senha=MinhaSenhaReal123!");
         legitReq.Headers.Add("X-Forwarded-For", "192.0.2.10");
         legitReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", realJwt);
@@ -193,6 +193,75 @@ public sealed class CanaryDeceptionAndBlockingTests : IAsyncLifetime
         rawLog.Should().NotContain("MinhaSenhaReal123!", "senhas reais jamais podem aparecer em logs OCSF (LGPD)");
         rawLog.Should().NotContain("123.456.789-00", "CPFs jamais podem aparecer em logs OCSF (LGPD)");
         rawLog.Should().Contain(PiiSanitizer.RedactedPlaceholder);
+    }
+
+    [Fact]
+    public async Task ModoAuditOnly_DevePermitirRequisicaoParaBaselineERegistrarWouldBlockCriticoNoOcsf()
+    {
+        var auditDir = Path.Combine(Path.GetTempPath(), "kestrelward_audit_test_" + Guid.NewGuid().ToString("N"));
+        var auditLog = Path.Combine(auditDir, "ocsf-audit.jsonl");
+        var auditHits = 0;
+
+        using var auditHost = await new HostBuilder()
+            .ConfigureWebHost(webBuilder =>
+            {
+                webBuilder.UseTestServer();
+                webBuilder.ConfigureServices(services =>
+                {
+                    services.AddRouting();
+                    services.AddKestrelWard(opts =>
+                    {
+                        opts.EnvironmentName = "SEC";
+                        opts.DetectionMode = KestrelWard.Core.Configuration.KestrelWardDetectionMode.AuditOnly;
+                        opts.RulesFilePath = LocateRulesYaml();
+                        opts.OcsfLogFilePath = auditLog;
+                    });
+                });
+                webBuilder.Configure(app =>
+                {
+                    app.UseKestrelWard();
+                    app.UseRouting();
+                    app.UseEndpoints(endpoints =>
+                    {
+                        endpoints.MapGet("/api/v1/orders", async ctx =>
+                        {
+                            Interlocked.Increment(ref auditHits);
+                            await ctx.Response.WriteAsync("{\"ok\":true}");
+                        });
+                    });
+                });
+            })
+            .StartAsync();
+
+        try
+        {
+            using var auditClient = auditHost.GetTestClient();
+
+            var lureResp = await auditClient.GetAsync("/api/v1/admin/debug-tokens");
+            using var lureDoc = JsonDocument.Parse(await lureResp.Content.ReadAsStringAsync());
+            var token = lureDoc.RootElement.GetProperty("access_token").GetString()!;
+
+            var reuseReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders");
+            reuseReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var reuseResp = await auditClient.SendAsync(reuseReq);
+
+            reuseResp.StatusCode.Should().Be(HttpStatusCode.OK, "em modo AuditOnly o sistema observa sem interromper o tráfego");
+            reuseResp.Headers.GetValues("X-KestrelWard-Action").Should().Contain("WouldBlock");
+            auditHits.Should().Be(1);
+
+            await auditHost.Services.GetRequiredService<IOcsfSecurityLogger>().FlushAsync();
+            var raw = await File.ReadAllTextAsync(auditLog);
+            raw.Should().Contain("\"action\":\"WouldBlock\"");
+            raw.Should().Contain("\"severity_id\":5");
+        }
+        finally
+        {
+            await auditHost.StopAsync();
+            if (Directory.Exists(auditDir))
+            {
+                Directory.Delete(auditDir, recursive: true);
+            }
+        }
     }
 
     private static string LocateRulesYaml()

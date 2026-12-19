@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""
+KestrelWard CLI — Central de Observabilidade, Evolução ML, Postura de Segurança e Relatórios.
+
+Comandos para times de Engenharia, SegInfo e Decisão:
+  - logs:      inspeciona eventos OCSF (.jsonl) com filtros de severidade, ação e MITRE ATT&CK.
+  - ml-status: exibe a curva de evolução do modelo IsolationForest/ONNX (training_history.jsonl).
+  - report:    gera relatório executivo e técnico (Markdown/JSON) com rotas visadas e plano de correção.
+  - posture:   executa checagem passiva e não-destrutiva de postura HTTP OWASP (headers + canary) sob ScopeGuard.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Any
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load_jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    rows: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return rows
+
+
+def cmd_logs(args: argparse.Namespace) -> int:
+    events = _load_jsonl(args.input)
+    if not events:
+        print(f"Nenhum evento OCSF encontrado em '{args.input}'.")
+        return 0
+
+    filtered = [
+        e
+        for e in events
+        if int(e.get("severity_id", 1)) >= args.min_severity
+        and (not args.action or str(e.get("action", "")).lower() == args.action.lower())
+    ][-args.limit :]
+
+    print(f"=== KestrelWard OCSF Logs ({len(filtered)} de {len(events)} eventos) | Fonte: {args.input} ===")
+    print(f"{'TIMESTAMP (UTC)':<22} {'SEV':<13} {'ACTION':<11} {'MITRE':<10} {'HTTP':<4} {'ENTROPY':<7} {'PATH'}")
+    print("-" * 105)
+    sev_map = {1: "Informational", 2: "Low", 3: "Medium", 4: "High", 5: "Critical", 6: "Fatal"}
+    for e in filtered:
+        ts = str(e.get("time_iso", ""))[:19].replace("T", " ")
+        sev = str(e.get("severity") or sev_map.get(int(e.get("severity_id", 1)), "Informational"))
+        act = str(e.get("action", "Allowed"))
+        mitre = str((e.get("finding_info") or {}).get("mitre_attack_id") or "-")
+        code = str((e.get("http_response") or {}).get("code", "-"))
+        ent = f"{float((e.get('ml_features') or {}).get('url_entropy', 0.0)):.2f}"
+        path = str((e.get("http_request") or {}).get("url_path", "/"))
+        print(f"{ts:<22} {sev:<13} {act:<11} {mitre:<10} {code:<4} {ent:<7} {path}")
+    return 0
+
+
+def cmd_ml_status(args: argparse.Namespace) -> int:
+    history = _load_jsonl(args.history)
+    if not history:
+        print(
+            f"Nenhum histórico de treino encontrado em '{args.history}'.\n"
+            "Execute: python ml-pipeline/train_anomaly_detector.py --input logs/kestrelward-ocsf.jsonl"
+        )
+        return 0
+
+    print(f"=== Evolução do Modelo ML KestrelWard (IsolationForest -> ONNX) | {len(history)} ciclo(s) ===")
+    print(f"{'CICLO':<6} {'DATA (UTC)':<20} {'REAIS':<7} {'CANARY':<7} {'NORMAL':<8} {'ANOMALIA':<9} {'GAP':<8} {'DELTA_GAP'}")
+    print("-" * 92)
+    prev_gap: float | None = None
+    for idx, row in enumerate(history, start=1):
+        ts = str(row.get("timestamp_utc", ""))[:19].replace("T", " ")
+        real = int(row.get("real_ocsf_samples", 0))
+        canaries = int(row.get("canary_samples", 0))
+        norm = float(row.get("normal_score_mean", 0.0))
+        anom = float(row.get("anomaly_score_mean", 0.0))
+        gap = float(row.get("separation_gap", 0.0))
+        delta_str = "baseline" if prev_gap is None else f"{gap - prev_gap:+.4f}"
+        prev_gap = gap
+        print(f"#{idx:<5} {ts:<20} {real:<7} {canaries:<7} {norm:<8.4f} {anom:<9.4f} {gap:<8.4f} {delta_str}")
+    return 0
+
+
+def _remediation_for_mitre(mitre_id: str) -> str:
+    guidance = {
+        "T1552.001": "Auditar segredos com KestrelWard.CodeGuard/Gitleaks, bloquear dotfiles no proxy e manter Canary Traps `/.env` e `/api/v1/admin/debug-tokens` ativas.",
+        "T1078": "Manter `DetectionMode=Enforce` e `BlockIpOnCanaryReuse=true`; revisar controles de autenticação e rotação de Refresh Tokens (OWASP ASVS V2/V3).",
+        "T1190": "Aplicar validação estrita de entrada/parametrização SQL, rate limiting e evoluir modelo ONNX com os logs de alta entropia capturados.",
+    }
+    return guidance.get(
+        mitre_id,
+        "Revisar telemetria OCSF associada, adicionar regra defensiva em `rules/attack-patterns/` e validar no `KestrelWard.CodeGuard`.",
+    )
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    events = _load_jsonl(args.input)
+    history = _load_jsonl(args.history)
+    codeguard_data: dict[str, Any] | None = None
+    if args.codeguard_json and args.codeguard_json.is_file():
+        codeguard_data = json.loads(args.codeguard_json.read_text(encoding="utf-8"))
+
+    actions = Counter(str(e.get("action", "Allowed")) for e in events)
+    mitre_counts: Counter[str] = Counter()
+    path_counts: Counter[str] = Counter()
+    canary_breaches = 0
+    would_block = 0
+
+    for e in events:
+        finding = e.get("finding_info") or {}
+        if finding.get("mitre_attack_id"):
+            mitre_counts[str(finding["mitre_attack_id"])] += 1
+        req_path = str((e.get("http_request") or {}).get("url_path", "/"))
+        if finding or e.get("action") in ("Deceived", "Blocked", "WouldBlock"):
+            path_counts[req_path] += 1
+        if e.get("action") == "Blocked":
+            canary_breaches += 1
+        elif e.get("action") == "WouldBlock":
+            would_block += 1
+
+    latest_ml = history[-1] if history else None
+    report_obj = {
+        "generated_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "ocsf_source": str(args.input),
+        "summary": {
+            "total_events": len(events),
+            "actions": dict(actions),
+            "confirmed_canary_blocks_403": canary_breaches,
+            "audit_only_would_block": would_block,
+            "top_targeted_paths": path_counts.most_common(10),
+            "top_mitre_techniques": mitre_counts.most_common(10),
+        },
+        "ml_latest_cycle": latest_ml,
+        "codeguard_sast_summary": codeguard_data.get("summary") if codeguard_data else None,
+        "remediation_plan": [
+            {"mitre_attack_id": m, "occurrences": count, "recommendation": _remediation_for_mitre(m)}
+            for m, count in mitre_counts.most_common(10)
+        ],
+    }
+
+    if args.format == "json":
+        rendered = json.dumps(report_obj, indent=2, ensure_ascii=False)
+    else:
+        lines = [
+            "# Relatório de Segurança e Postura — KestrelWard",
+            "",
+            f"- **Gerado em (UTC):** `{report_obj['generated_at_utc']}`",
+            f"- **Total de eventos OCSF analisados:** `{len(events)}`",
+            f"- **Rotas isca acionadas (`Deceived`):** `{actions.get('Deceived', 0)}`",
+            f"- **Invasores bloqueados (`Blocked` — HTTP 403):** `{canary_breaches}`",
+            f"- **Eventos em modo baseline (`WouldBlock` — AuditOnly):** `{would_block}`",
+            "",
+            "## Rotas Mais Visadas",
+        ]
+        if path_counts:
+            for p, c in path_counts.most_common(10):
+                lines.append(f"- `{p}` — **{c}** evento(s) de segurança")
+        else:
+            lines.append("- Nenhum evento suspeito registrado no período.")
+
+        lines.extend(["", "## Técnicas MITRE ATT&CK & Plano de Correção (Engenharia)"])
+        if mitre_counts:
+            for m, c in mitre_counts.most_common(10):
+                lines.append(f"- **`{m}` ({c}x):** {_remediation_for_mitre(m)}")
+        else:
+            lines.append("- Nenhuma técnica maliciosa detectada.")
+
+        if latest_ml:
+            lines.extend(
+                [
+                    "",
+                    "## Evolução da Machine Learning (IsolationForest → ONNX)",
+                    f"- **Amostras reais OCSF:** `{latest_ml.get('real_ocsf_samples')}` | **Canaries:** `{latest_ml.get('canary_samples')}`",
+                    f"- **Separation Gap (Normal vs. Anomalia):** `{latest_ml.get('separation_gap')}`",
+                ]
+            )
+
+        if codeguard_data:
+            s = codeguard_data.get("summary", {})
+            lines.extend(
+                [
+                    "",
+                    "## Análise Estática Pré-Commit (`KestrelWard.CodeGuard`)",
+                    f"- **Arquivos escaneados:** `{s.get('files_scanned', 0)}` | **Achados:** `{s.get('total_findings', 0)}`",
+                ]
+            )
+
+        rendered = "\n".join(lines) + "\n"
+
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered, encoding="utf-8")
+        print(f"[OK] Relatório salvo em: {args.output}")
+    else:
+        print(rendered)
+    return 0
+
+
+def cmd_posture(args: argparse.Namespace) -> int:
+    """Checagem passiva e não-destrutiva de postura HTTP OWASP estritamente sob ScopeGuard."""
+    sys.path.insert(0, str(REPO_ROOT / "tools" / "KestrelWard.Adversary"))
+    from scope_guard import KillSwitchTriggeredError, ScopeGuard, ScopeViolationError
+
+    kill_switches = [REPO_ROOT / "KILL_SWITCH", REPO_ROOT / "tools" / "KestrelWard.Adversary" / "KILL_SWITCH"]
+    try:
+        guard = ScopeGuard(args.allowlist, kill_switches, max_rps_override=2.0)
+        base_url = guard.validate_target_url(args.target)
+        guard.assert_kill_switch_clear()
+        guard.wait_for_rate_limit()
+    except (ScopeViolationError, KillSwitchTriggeredError) as exc:
+        print(f"[BLOQUEADO] {exc}", file=sys.stderr)
+        return 3
+
+    req = Request(f"{base_url}/", method="GET", headers={"User-Agent": "KestrelWard-PostureCheck/0.1"})
+    try:
+        with urlopen(req, timeout=5.0) as resp:
+            status = resp.status
+            headers = {k.lower(): v for k, v in resp.headers.items()}
+    except HTTPError as err:
+        status = err.code
+        headers = {k.lower(): v for k, v in err.headers.items()}
+    except URLError as exc:
+        print(f"[ERRO] Não foi possível conectar a {base_url}: {exc}", file=sys.stderr)
+        return 1
+
+    checks = [
+        ("X-Content-Type-Options: nosniff", headers.get("x-content-type-options", "").lower() == "nosniff"),
+        ("X-Frame-Options (DENY/SAMEORIGIN)", headers.get("x-frame-options", "").upper() in ("DENY", "SAMEORIGIN")),
+        ("Content-Security-Policy presente", "content-security-policy" in headers),
+        ("Server header sem exposição de Kestrel/versão", "kestrel" not in headers.get("server", "").lower()),
+    ]
+
+    print(f"=== KestrelWard Posture Check (Passivo / Não-Destrutivo) -> {base_url} (HTTP {status}) ===")
+    failures = 0
+    for label, ok in checks:
+        tag = "PASS" if ok else "WARN"
+        if not ok:
+            failures += 1
+        print(f"  [{tag}] {label}")
+    return 0 if failures == 0 else 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="kestrelward",
+        description="KestrelWard CLI — Observabilidade OCSF, Evolução ML, Postura e Relatórios.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_logs = sub.add_parser("logs", help="Visualiza eventos OCSF (.jsonl) filtrados.")
+    p_logs.add_argument("--input", type=Path, default=REPO_ROOT / "logs" / "kestrelward-ocsf.jsonl")
+    p_logs.add_argument("--min-severity", type=int, default=1)
+    p_logs.add_argument("--action", default="")
+    p_logs.add_argument("--limit", type=int, default=30)
+    p_logs.set_defaults(func=cmd_logs)
+
+    p_ml = sub.add_parser("ml-status", help="Exibe histórico quantitativo de evolução da ML (ONNX).")
+    p_ml.add_argument("--history", type=Path, default=REPO_ROOT / "ml-pipeline" / "models" / "training_history.jsonl")
+    p_ml.set_defaults(func=cmd_ml_status)
+
+    p_rep = sub.add_parser("report", help="Gera relatório executivo/técnico com recomendações OWASP/MITRE.")
+    p_rep.add_argument("--input", type=Path, default=REPO_ROOT / "logs" / "kestrelward-ocsf.jsonl")
+    p_rep.add_argument("--history", type=Path, default=REPO_ROOT / "ml-pipeline" / "models" / "training_history.jsonl")
+    p_rep.add_argument("--codeguard-json", type=Path, default=None)
+    p_rep.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_rep.add_argument("--output", type=Path, default=None)
+    p_rep.set_defaults(func=cmd_report)
+
+    p_pos = sub.add_parser("posture", help="Checagem passiva de postura HTTP OWASP (somente alvos autorizados).")
+    p_pos.add_argument("--target", default="http://localhost:8080")
+    p_pos.add_argument("--allowlist", type=Path, default=REPO_ROOT / ".authorized-targets.json")
+    p_pos.set_defaults(func=cmd_posture)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv if argv is not None else sys.argv[1:])
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

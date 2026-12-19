@@ -22,20 +22,30 @@ kestrelward/
 │   ├── KestrelWard.Core/           # Class Library .NET 8 (Canary Traps, Auth Handler, OCSF Logger, ML Feature Extractor)
 │   └── KestrelWard.Gateway/        # Proxy Reverso Agnóstico (.NET 8 + YARP)
 ├── tools/
-│   ├── KestrelWard.Adversary/      # Agente Red Team Ético em Python (Allowlist + Rate Limit + KILL_SWITCH)
+│   ├── KestrelWard.Adversary/      # Validador controlado (Allowlist + Rate Limit + KILL_SWITCH)
+│   ├── KestrelWard.Cli/            # CLI (logs OCSF, ml-status, posture, relatório executivo/engenharia)
+│   ├── KestrelWard.CodeGuard/      # Pacote avulso SAST Pré-Commit / PR (OWASP/CWE + SARIF + Git Hook)
 │   └── KestrelWard.McpServer/      # Servidor MCP em Python (Claude Code / Antigravity <-> OCSF Logs & Jira)
 ├── ml-pipeline/
-│   ├── train_anomaly_detector.py   # Treina scikit-learn IsolationForest sobre logs OCSF e exporta ONNX
+│   ├── train_anomaly_detector.py   # Treina scikit-learn IsolationForest sobre logs OCSF e exporta ONNX + histórico
 │   └── dataset_extractor.py        # Extrai datasets anonimizados (LGPD) para RAG e Fine-Tuning
 ├── rules/
-│   └── attack-patterns/
-│       └── default-canary-rules.yaml
+│   ├── attack-patterns/
+│   │   └── default-canary-rules.yaml
+│   └── codeguard/
+│       └── owasp-default-rules.yaml
+├── scripts/
+│   └── pack-editions.ps1           # Empacotamento NuGet de KestrelWard.Core
 ├── tests/
-│   └── KestrelWard.Core.Tests/     # Testes xUnit (Canary Traps, OCSF Logger, LGPD Sanitizer, Bloqueio 403)
+│   └── KestrelWard.Core.Tests/     # Testes xUnit (Canary Traps, AuditOnly vs Enforce, OCSF, LGPD, Bloqueio 403)
 ├── docs/
 │   ├── ARCHITECTURE.md             # Padrão de 4 Ambientes (DEV, HOMOLOG, SEC, PROD)
+│   ├── EDITIONS.md                 # Guia das 4 Edições Modulares (Defense, CodeGuard, SOC, Suite)
 │   └── adr/
 │       └── 001-agnostic-gateway-and-deception.md
+├── pyproject.toml                  # Extras Python modulares: [codeguard], [soc], [full]
+├── Dockerfile.gateway              # Container endurecido (non-root) do Gateway YARP
+├── docker-compose.yml              # Perfis modulares (--profile defense | soc | full)
 ├── .authorized-targets.json        # Allowlist estrita (localhost, 127.0.0.1, redes internas Docker)
 ├── CLAUDE.md                       # Governança para agentes de IA
 ├── SECURITY.md                     # Política de uso ético e divulgação responsável

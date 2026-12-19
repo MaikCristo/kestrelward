@@ -1,6 +1,23 @@
 namespace KestrelWard.Core.Configuration;
 
 /// <summary>
+/// Modo de operação do motor de defesa ativa do KestrelWard.
+/// </summary>
+public enum KestrelWardDetectionMode
+{
+    /// <summary>
+    /// Modo de proteção ativa (produção): bloqueia reuso de Canary Credentials com HTTP 403 e aplica contenção de IP.
+    /// </summary>
+    Enforce = 0,
+
+    /// <summary>
+    /// Modo observação/baseline (sem bloqueio): não interrompe requisições, mas registra em OCSF
+    /// todos os eventos que teriam sido bloqueados (<c>action = "WouldBlock"</c>) para comprovação de eficácia.
+    /// </summary>
+    AuditOnly = 1
+}
+
+/// <summary>
 /// Opções de configuração do motor de defesa ativa, cyber deception e telemetria OCSF do KestrelWard.
 /// </summary>
 /// <remarks>
@@ -26,6 +43,12 @@ public sealed class KestrelWardOptions
     public bool Enabled { get; set; } = true;
 
     /// <summary>
+    /// Define se o motor bloqueia ativamente (<see cref="KestrelWardDetectionMode.Enforce"/>) ou apenas audita
+    /// o que teria sido bloqueado (<see cref="KestrelWardDetectionMode.AuditOnly"/>) para medição de baseline.
+    /// </summary>
+    public KestrelWardDetectionMode DetectionMode { get; set; } = KestrelWardDetectionMode.Enforce;
+
+    /// <summary>
     /// Identificador do ambiente no padrão de 4 ambientes (<c>DEV</c>, <c>HOMOLOG</c>, <c>SEC</c>, <c>PROD</c>).
     /// </summary>
     public string EnvironmentName { get; set; } = "SEC";
@@ -39,6 +62,18 @@ public sealed class KestrelWardOptions
     /// Caminho do arquivo <c>.jsonl</c> onde os eventos de telemetria no formato OCSF serão persistidos.
     /// </summary>
     public string OcsfLogFilePath { get; set; } = Path.Combine("logs", "kestrelward-ocsf.jsonl");
+
+    /// <summary>
+    /// Indica se os eventos OCSF devem ser gravados em arquivo local (<see cref="OcsfLogFilePath"/>).
+    /// Pode ser desabilitado em containers efêmeros/read-only (ex.: Cloud Run) quando <see cref="EmitToStdout"/> estiver ativo.
+    /// </summary>
+    public bool WriteToFile { get; set; } = true;
+
+    /// <summary>
+    /// Quando <c>true</c>, emite cada evento OCSF em JSON de linha única no <c>stdout</c> para ingestão
+    /// automática e estruturada (<c>jsonPayload</c>) no Google Cloud Logging, AWS CloudWatch ou Loki.
+    /// </summary>
+    public bool EmitToStdout { get; set; } = false;
 
     /// <summary>
     /// Capacidade máxima do canal assíncrono em memória (<c>System.Threading.Channels</c>) para prevenir

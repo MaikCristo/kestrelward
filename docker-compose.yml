@@ -1,0 +1,23 @@
+# KestrelWard Modular Docker Compose Profiles:
+#   - Apenas Defesa (Producao / Edge): docker compose --profile defense up -d
+#   - Intermediario (SOC + MCP):       docker compose --profile soc up -d
+#   - Completo (Suite):                docker compose --profile full up -d
+services:
+  kestrelward-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    profiles: ["defense", "soc", "full"]
+    ports:
+      - "8080:8080"
+    environment:
+      - KestrelWard__Enabled=true
+      - KestrelWard__DetectionMode=${KESTRELWARD_DETECTION_MODE:-Enforce}
+      - KestrelWard__EnvironmentName=${KESTRELWARD_ENV:-SEC}
+      - KestrelWard__EmitToStdout=true
+      - KestrelWard__LogAllRequests=${KESTRELWARD_LOG_ALL:-true}
+      - ReverseProxy__Clusters__protected-backend__Destinations__primary__Address=${KESTRELWARD_UPSTREAM_URL:-http://host.docker.internal:5000/}
+    volumes:
+      - ./logs:/app/logs
+      - ./rules:/app/rules:ro
+    restart: unless-stopped

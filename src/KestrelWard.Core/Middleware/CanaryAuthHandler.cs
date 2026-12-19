@@ -80,7 +80,8 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
         {
             record?.IncrementReuse();
 
-            if (opts.BlockIpOnCanaryReuse)
+            var isAuditOnly = opts.DetectionMode == KestrelWardDetectionMode.AuditOnly;
+            if (!isAuditOnly && opts.BlockIpOnCanaryReuse)
             {
                 _credentialStore.BlockIp(sourceIp);
             }
@@ -92,9 +93,11 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
             {
                 ActivityId = 3,
                 SeverityId = 5, // Critical
-                StatusId = 2,   // Blocked
-                Action = "Blocked",
-                Disposition = "Canary Credential Reuse Detected — Access Denied (403 Forbidden)",
+                StatusId = isAuditOnly ? 1 : 2,
+                Action = isAuditOnly ? "WouldBlock" : "Blocked",
+                Disposition = isAuditOnly
+                    ? "AuditOnly: Canary Credential Reuse Observed (Would Block with 403 in Enforce Mode)"
+                    : "Canary Credential Reuse Detected — Access Denied (403 Forbidden)",
                 Environment = opts.EnvironmentName,
                 SrcEndpoint = new OcsfEndpoint(sourceIp, context.Connection.RemotePort),
                 HttpRequest = new OcsfHttpRequest(
@@ -104,10 +107,12 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
                     UserAgent: PiiSanitizer.SanitizeFreeText(context.Request.Headers.UserAgent.ToString()),
                     HeadersSanitized: PiiSanitizer.SanitizeHeaders(context.Request.Headers, opts.CanaryTokenPrefix),
                     BodyLength: Math.Max(0L, context.Request.ContentLength ?? 0L)),
-                HttpResponse = new OcsfHttpResponse(StatusCodes.Status403Forbidden),
+                HttpResponse = new OcsfHttpResponse(isAuditOnly ? StatusCodes.Status200OK : StatusCodes.Status403Forbidden),
                 FindingInfo = new OcsfFindingInfo(
                     RuleId: record?.RuleId ?? "KW-CANARY-REUSE",
-                    Title: "Critical: Reuso de Canary Credential detectado — invasor ativo confirmado",
+                    Title: isAuditOnly
+                        ? "AuditOnly [Critical]: Reuso de Canary Credential detectado (bloqueio desativado para baseline)"
+                        : "Critical: Reuso de Canary Credential detectado — invasor ativo confirmado",
                     MitreAttackId: "T1078",
                     CanaryTokenId: record?.KeyId ?? "KW-KEY-UNKNOWN",
                     CanaryToken: token,
@@ -116,6 +121,23 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
             };
 
             _ocsfLogger.Enqueue(ocsfEvent);
+
+            if (isAuditOnly)
+            {
+                context.Response.Headers["X-KestrelWard-Action"] = "WouldBlock";
+                context.Response.Headers["X-KestrelWard-Incident"] = incidentId;
+
+                _logger.LogWarning(
+                    "[KestrelWard][AUDIT-ONLY] Reuso de Canary Credential ({KeyId}) observado via {Carrier} em {Method} {Path} de {Ip}. IncidentId={IncidentId}. (Seria bloqueado com 403 em Enforce).",
+                    record?.KeyId ?? "UNKNOWN",
+                    carrier,
+                    context.Request.Method,
+                    context.Request.Path.Value,
+                    sourceIp,
+                    incidentId);
+
+                return false;
+            }
 
             _logger.LogCritical(
                 "[KestrelWard][CRITICAL] Reuso de Canary Credential ({KeyId}) detectado via {Carrier} em {Method} {Path} a partir de {Ip}. IncidentId={IncidentId}. Bloqueando com 403.",
@@ -130,8 +152,10 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
             return true;
         }
 
-        // Bloqueio persistente para IP previamente flagrado reutilizando Canary Credential
-        if (opts.BlockIpOnCanaryReuse && _credentialStore.IsIpBlocked(sourceIp))
+        // Bloqueio persistente para IP previamente flagrado reutilizando Canary Credential (apenas em modo Enforce)
+        if (opts.DetectionMode == KestrelWardDetectionMode.Enforce &&
+            opts.BlockIpOnCanaryReuse &&
+            _credentialStore.IsIpBlocked(sourceIp))
         {
             var features = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: true);
             var incidentId = Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();

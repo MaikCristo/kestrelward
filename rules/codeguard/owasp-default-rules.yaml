@@ -1,0 +1,76 @@
+# KestrelWard.CodeGuard — Regras SAST Padrão (OWASP Top 10 / ASVS / CWE)
+# Executado antes de cada `git commit` (pre-commit hook) ou Pull Request (CI/CD).
+version: "1.0"
+
+rules:
+  - id: "KW-SAST-001"
+    title: "Credencial ou senha hardcoded em código-fonte"
+    severity: "Critical"
+    cwe: "CWE-798"
+    owasp: "A07:2021-Identification and Authentication Failures"
+    extensions: [".cs", ".py", ".js", ".ts", ".java", ".json", ".yaml", ".yml"]
+    pattern: "(?i)(password|passwd|senha|api_?secret|jwt_?secret|client_?secret)\\s*[:=]\\s*[\"'][^\"'\\{\\}\\$]{8,}[\"']"
+    remediation: "Remova o segredo do código e injete via Secret Manager (GCP/AWS/Azure Key Vault), dotnet user-secrets ou variáveis de ambiente."
+
+  - id: "KW-SAST-002"
+    title: "Validação de certificado TLS/SSL desabilitada"
+    severity: "Critical"
+    cwe: "CWE-295"
+    owasp: "A02:2021-Cryptographic Failures"
+    extensions: [".cs", ".py", ".js", ".ts", ".java", ".json", ".yaml", ".yml"]
+    pattern: "(?i)(Trust\\s*Server\\s*Certificate\\s*=\\s*true|SslMode\\s*=\\s*Disable|verify\\s*=\\s*False|rejectUnauthorized\\s*:\\s*false|DangerousAcceptAnyServerCertificateValidator)"
+    remediation: "Exija TLS estrito (`SslMode=Require/VerifyFull`, `verify=True`, `rejectUnauthorized: true`) para prevenir ataques Man-in-the-Middle."
+
+  - id: "KW-SAST-003"
+    title: "Possível SQL Injection por interpolação/concatenação direta"
+    severity: "Critical"
+    cwe: "CWE-89"
+    owasp: "A03:2021-Injection"
+    extensions: [".cs", ".py", ".js", ".ts", ".java"]
+    pattern: "(?i)(FromSqlRaw\\s*\\(\\s*\\$|ExecuteSqlRaw\\s*\\(\\s*\\$|execute\\s*\\(\\s*f[\"']\\s*(SELECT|INSERT|UPDATE|DELETE))"
+    remediation: "Use consultas parametrizadas (`FromSqlInterpolated`, parâmetros nomeados `@p0` / `%s`) e nunca interpole entrada do usuário em SQL bruto."
+
+  - id: "KW-SAST-004"
+    title: "CORS excessivamente permissivo com credenciais ou curinga"
+    severity: "High"
+    cwe: "CWE-942"
+    owasp: "A05:2021-Security Misconfiguration"
+    extensions: [".cs", ".py", ".js", ".ts", ".java"]
+    pattern: "(?i)(AllowAnyOrigin\\s*\\(\\s*\\)\\s*\\.\\s*AllowCredentials|Access-Control-Allow-Origin[\"']?\\s*[:=,]\\s*[\"']\\*[\"'])"
+    remediation: "Restrinja explicitamente a lista de origens permitidas (`WithOrigins(...)`) e nunca combine wildcard `*` com `AllowCredentials`."
+
+  - id: "KW-SAST-005"
+    title: "Desserialização insegura detectada"
+    severity: "High"
+    cwe: "CWE-502"
+    owasp: "A08:2021-Software and Data Integrity Failures"
+    extensions: [".cs", ".py", ".java"]
+    pattern: "(?i)(BinaryFormatter|pickle\\.loads\\s*\\(|yaml\\.load\\s*\\([^\\)]*\\)(?!.*SafeLoader))"
+    remediation: "Substitua por desserializadores seguros (`System.Text.Json`, `json.loads`, `yaml.safe_load`) sem resolução arbitrária de tipos."
+
+  - id: "KW-SAST-006"
+    title: "Algoritmo criptográfico fraco (MD5 ou SHA-1)"
+    severity: "Medium"
+    cwe: "CWE-327"
+    owasp: "A02:2021-Cryptographic Failures"
+    extensions: [".cs", ".py", ".js", ".ts", ".java"]
+    pattern: "(?i)(MD5\\.Create\\s*\\(|SHA1\\.Create\\s*\\(|hashlib\\.(md5|sha1)\\s*\\()"
+    remediation: "Para senhas use Argon2id ou PBKDF2-SHA256 (>= 600k iterações); para integridade/assinatura use SHA-256 ou SHA-512."
+
+  - id: "KW-SAST-007"
+    title: "Container Docker configurado para rodar como usuário root"
+    severity: "High"
+    cwe: "CWE-250"
+    owasp: "A05:2021-Security Misconfiguration"
+    extensions: ["Dockerfile"]
+    pattern: "^\\s*USER\\s+root\\s*$"
+    remediation: "Aplique CIS Docker Benchmark 4.1 executando o container com usuário não-privilegiado (ex.: `USER $APP_UID` ou `USER nonroot`)."
+
+  - id: "KW-SAST-008"
+    title: "Fallback de TenantId padrão hardcoded detectado em camada Web"
+    severity: "Critical"
+    cwe: "CWE-862"
+    owasp: "A01:2021-Broken Access Control"
+    extensions: [".razor", ".cs"]
+    pattern: "11111111-1111-1111-1111-111111111111"
+    remediation: "Resolva TenantId exclusivamente a partir das claims assinadas do JWT do usuário autenticado (Deny-by-Default)."

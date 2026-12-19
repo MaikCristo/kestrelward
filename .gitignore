@@ -66,9 +66,12 @@ env/
 ml-pipeline/models/*.onnx
 ml-pipeline/datasets/*.jsonl
 
-# Runtime security telemetry & local secrets (NEVER commit)
+# Runtime security telemetry, reports & local secrets (NEVER commit)
 logs/*.jsonl
 *.jsonl
+artifacts/
+reports/
+*.sarif
 .env
 .env.*
 appsettings.Local.json
