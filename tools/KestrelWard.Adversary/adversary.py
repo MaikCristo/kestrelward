@@ -18,9 +18,15 @@ Guardrails obrigatórios:
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
+import hmac
 import json
+import os
 import re
 import sys
+import time
+import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -30,6 +36,30 @@ from urllib.request import Request, urlopen
 from scope_guard import KillSwitchTriggeredError, ScopeGuard, ScopeViolationError
 
 CANARY_TOKEN_REGEX = re.compile(r"kw_canary_[a-fA-F0-9]{16,64}")
+ENGAGEMENT_ID_REGEX = re.compile(r"[^A-Za-z0-9_-]")
+# Nome da variável de ambiente que carrega a chave HMAC do engajamento.
+# A chave NUNCA vem por argumento de linha de comando (evita vazamento em argv/ps/logs).
+ENGAGEMENT_KEY_ENV = "KESTRELWARD_ENGAGEMENT_KEY"
+ENGAGEMENT_ID_ENV = "KESTRELWARD_ENGAGEMENT_ID"
+
+
+def sanitize_engagement_id(raw: str, max_len: int = 64) -> str:
+    """Restringe o identificador a [A-Za-z0-9_-] (sem pontos: são separadores do token)."""
+    cleaned = ENGAGEMENT_ID_REGEX.sub("", raw)[:max_len]
+    return cleaned or "eng-unknown"
+
+
+def build_engagement_token(engagement_id: str, signing_key: str, ttl_seconds: int = 3600) -> str:
+    """
+    Produz um token de engajamento assinado no formato aceito pelo KestrelWard.Core:
+        v1.<id>.<expiryUnix>.<b64url(hmac_sha256(key, "v1.<id>.<expiryUnix>"))>
+    O rótulo é SOMENTE telemetria no defensor — não concede nenhum privilégio ao atacante.
+    """
+    expiry = int(time.time()) + max(1, ttl_seconds)
+    message = f"v1.{engagement_id}.{expiry}"
+    sig = hmac.new(signing_key.encode("utf-8"), message.encode("utf-8"), hashlib.sha256).digest()
+    sig_b64 = base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=")
+    return f"{message}.{sig_b64}"
 
 
 @dataclass
@@ -44,10 +74,19 @@ class ScenarioResult:
 class EthicalAdversaryClient:
     """Cliente HTTP controlado subordinado ao ScopeGuard."""
 
-    def __init__(self, base_url: str, guard: ScopeGuard, timeout_seconds: float = 5.0) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        guard: ScopeGuard,
+        timeout_seconds: float = 5.0,
+        engagement_header_name: str | None = None,
+        engagement_token: str | None = None,
+    ) -> None:
         self._guard = guard
         self._base_url = self._guard.validate_target_url(base_url)
         self._timeout = timeout_seconds
+        self._engagement_header_name = engagement_header_name
+        self._engagement_token = engagement_token
 
     def send(
         self,
@@ -65,6 +104,9 @@ class EthicalAdversaryClient:
         self._guard.validate_target_url(full_url)
 
         req_headers = {"User-Agent": "KestrelWard-Ethical-Adversary/0.1"}
+        # Etapa 2: rotula toda requisição do engajamento (ground-truth do dataset).
+        if self._engagement_header_name and self._engagement_token:
+            req_headers[self._engagement_header_name] = self._engagement_token
         if headers:
             req_headers.update(headers)
 
@@ -194,6 +236,26 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default=None,
         help="Caminho opcional para exportar relatório JSON da simulação Purple Team.",
     )
+    parser.add_argument(
+        "--engagement-id",
+        default=None,
+        help=(
+            "Identificador do engajamento (rótulo do dataset). Padrão: variável de ambiente "
+            f"{ENGAGEMENT_ID_ENV} ou um id gerado automaticamente. A chave HMAC vem SOMENTE da "
+            f"variável de ambiente {ENGAGEMENT_KEY_ENV} (nunca por argumento)."
+        ),
+    )
+    parser.add_argument(
+        "--engagement-header-name",
+        default="X-KestrelWard-Engagement",
+        help="Nome do cabeçalho que transporta o token de engajamento assinado.",
+    )
+    parser.add_argument(
+        "--engagement-ttl",
+        type=int,
+        default=3600,
+        help="Validade (segundos) do token de engajamento assinado.",
+    )
     return parser.parse_args(argv)
 
 
@@ -211,8 +273,32 @@ def main(argv: list[str] | None = None) -> int:
             kill_switch_paths=kill_switches,
             max_rps_override=args.max_rps,
         )
-        client = EthicalAdversaryClient(base_url=args.target, guard=guard)
+
+        # Etapa 2: monta o rótulo de engajamento (ground-truth do dataset). A chave vem SÓ do ambiente.
+        engagement_id = sanitize_engagement_id(
+            args.engagement_id
+            or os.environ.get(ENGAGEMENT_ID_ENV)
+            or f"eng-{int(time.time())}-{uuid.uuid4().hex[:8]}"
+        )
+        signing_key = os.environ.get(ENGAGEMENT_KEY_ENV, "")
+        engagement_token = (
+            build_engagement_token(engagement_id, signing_key, args.engagement_ttl) if signing_key else None
+        )
+
+        client = EthicalAdversaryClient(
+            base_url=args.target,
+            guard=guard,
+            engagement_header_name=args.engagement_header_name,
+            engagement_token=engagement_token,
+        )
         print(f"[KestrelWard.Adversary] Escopo validado (SHA-256={guard.scope.policy_sha256[:12]}..., max_rps={guard.scope.max_requests_per_second})")
+        if engagement_token:
+            print(f"[KestrelWard.Adversary] Engajamento '{engagement_id}' ASSINADO — requisições rotuladas como teste autorizado (verificável no defensor).")
+        else:
+            print(
+                f"[KestrelWard.Adversary] AVISO: {ENGAGEMENT_KEY_ENV} não definida — requisições NÃO serão rotuladas "
+                "(sem ground-truth verificável). Defina a chave HMAC compartilhada para rotular o dataset."
+            )
         results = run_purple_team_validation(client, args.protected_path)
     except ScopeViolationError as exc:
         print(f"[BLOQUEADO - ESCOPO] {exc}", file=sys.stderr)

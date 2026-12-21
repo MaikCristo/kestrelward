@@ -6,6 +6,11 @@ Converte logs OCSF `.jsonl` em dois artefatos prontos para IA defensiva (Blue Te
   1. `rag_security_chunks.jsonl`: documentos estruturados para bases vetoriais (RAG).
   2. `lm_finetune_alpaca.jsonl`: pares instrução/entrada/saída para Fine-Tuning de modelos defensivos.
 
+Rótulo (Etapa 2):
+  - Cada registro carrega `label` (`attack_sim_authorized` quando o evento veio de uma simulação de
+    ataque autorizada e verificada via `engagement.is_authorized_test`, senão `unlabeled`) — o
+    ground-truth do dataset supervisionado. O rótulo não é usado como feature (evita vazamento).
+
 Privacidade (LGPD):
   - Substitui IPs reais por HMAC-SHA256 truncado com salt configurável (`KESTRELWARD_ANON_SALT`).
   - Executa segunda passagem de anonimização sobre e-mails, CPFs e possíveis tokens reais.
@@ -79,6 +84,11 @@ def build_datasets(input_path: Path, output_dir: Path, salt_str: str) -> dict[st
             resp = evt.get("http_response") or {}
             finding = evt.get("finding_info") or {}
             ml = evt.get("ml_features") or {}
+            # Etapa 2: rótulo (ground-truth) derivado do bloco de engajamento verificado.
+            engagement = evt.get("engagement") or {}
+            is_authorized_test = bool(engagement.get("is_authorized_test", False))
+            engagement_id = engagement.get("engagement_id")
+            dataset_label = "attack_sim_authorized" if is_authorized_test else "unlabeled"
 
             method = str(req.get("http_method", "GET"))
             path = scrub_text(str(req.get("url_path", "/")))
@@ -97,6 +107,9 @@ def build_datasets(input_path: Path, output_dir: Path, salt_str: str) -> dict[st
                 "mitre_attack_id": mitre,
                 "severity": severity,
                 "action": action,
+                "label": dataset_label,
+                "engagement_id": engagement_id,
+                "is_authorized_test": is_authorized_test,
                 "ml_features": ml,
                 "text": (
                     f"Evento OCSF [{severity}] em {evt.get('environment', 'SEC')}: ator anonimizado {ip_hash} "
@@ -120,6 +133,8 @@ def build_datasets(input_path: Path, output_dir: Path, salt_str: str) -> dict[st
                 )
 
                 ft_example = {
+                    "label": dataset_label,
+                    "is_authorized_test": is_authorized_test,
                     "instruction": (
                         "Atue como analista SOC Blue Team do KestrelWard. Classifique o evento OCSF anonimizado, "
                         "indique a técnica MITRE ATT&CK e recomende a ação defensiva."
