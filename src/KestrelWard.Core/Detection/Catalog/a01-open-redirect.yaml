@@ -1,0 +1,68 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-REDIRECT
+category: 'Open Redirect'
+owasp: 'A01:2021'
+cwe: CWE-601
+mitre: T1566.002
+severity: 3
+target: url
+rules:
+  - { id: KW-SIG-REDIRECT-0001, name: 'Redirecionamento absoluto via "redirect"', regex: '[?&]redirect=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'redirect=', sample: '/login?redirect=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0002, name: 'Redirecionamento absoluto via "redirect_uri"', regex: '[?&]redirect_uri=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'redirect_uri=', sample: '/login?redirect_uri=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0003, name: 'Redirecionamento absoluto via "redirect_url"', regex: '[?&]redirect_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'redirect_url=', sample: '/login?redirect_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0004, name: 'Redirecionamento absoluto via "redirecturl"', regex: '[?&]redirecturl=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'redirecturl=', sample: '/login?redirecturl=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0005, name: 'Redirecionamento absoluto via "redirecturi"', regex: '[?&]redirecturi=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'redirecturi=', sample: '/login?redirecturi=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0006, name: 'Redirecionamento absoluto via "redir"', regex: '[?&]redir=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'redir=', sample: '/login?redir=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0007, name: 'Redirecionamento absoluto via "return"', regex: '[?&]return=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'return=', sample: '/login?return=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0008, name: 'Redirecionamento absoluto via "returnurl"', regex: '[?&]returnurl=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'returnurl=', sample: '/login?returnurl=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0009, name: 'Redirecionamento absoluto via "return_url"', regex: '[?&]return_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'return_url=', sample: '/login?return_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0010, name: 'Redirecionamento absoluto via "returnto"', regex: '[?&]returnto=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'returnto=', sample: '/login?returnto=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0011, name: 'Redirecionamento absoluto via "return_to"', regex: '[?&]return_to=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'return_to=', sample: '/login?return_to=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0012, name: 'Redirecionamento absoluto via "next"', regex: '[?&]next=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'next=', sample: '/login?next=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0013, name: 'Redirecionamento absoluto via "url"', regex: '[?&]url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'url=', sample: '/login?url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0014, name: 'Redirecionamento absoluto via "goto"', regex: '[?&]goto=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'goto=', sample: '/login?goto=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0015, name: 'Redirecionamento absoluto via "go"', regex: '[?&]go=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'go=', sample: '/login?go=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0016, name: 'Redirecionamento absoluto via "dest"', regex: '[?&]dest=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'dest=', sample: '/login?dest=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0017, name: 'Redirecionamento absoluto via "destination"', regex: '[?&]destination=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'destination=', sample: '/login?destination=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0018, name: 'Redirecionamento absoluto via "continue"', regex: '[?&]continue=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'continue=', sample: '/login?continue=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0019, name: 'Redirecionamento absoluto via "target"', regex: '[?&]target=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'target=', sample: '/login?target=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0020, name: 'Redirecionamento absoluto via "rurl"', regex: '[?&]rurl=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'rurl=', sample: '/login?rurl=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0021, name: 'Redirecionamento absoluto via "forward"', regex: '[?&]forward=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'forward=', sample: '/login?forward=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0022, name: 'Redirecionamento absoluto via "out"', regex: '[?&]out=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'out=', sample: '/login?out=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0023, name: 'Redirecionamento absoluto via "view"', regex: '[?&]view=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'view=', sample: '/login?view=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0024, name: 'Redirecionamento absoluto via "to"', regex: '[?&]to=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'to=', sample: '/login?to=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0025, name: 'Redirecionamento absoluto via "callback"', regex: '[?&]callback=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'callback=', sample: '/login?callback=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0026, name: 'Redirecionamento absoluto via "callback_url"', regex: '[?&]callback_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'callback_url=', sample: '/login?callback_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0027, name: 'Redirecionamento absoluto via "checkout_url"', regex: '[?&]checkout_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'checkout_url=', sample: '/login?checkout_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0028, name: 'Redirecionamento absoluto via "success_url"', regex: '[?&]success_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'success_url=', sample: '/login?success_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0029, name: 'Redirecionamento absoluto via "failure_url"', regex: '[?&]failure_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'failure_url=', sample: '/login?failure_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0030, name: 'Redirecionamento absoluto via "error_url"', regex: '[?&]error_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'error_url=', sample: '/login?error_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0031, name: 'Redirecionamento absoluto via "cancel_url"', regex: '[?&]cancel_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'cancel_url=', sample: '/login?cancel_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0032, name: 'Redirecionamento absoluto via "logout"', regex: '[?&]logout=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'logout=', sample: '/login?logout=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0033, name: 'Redirecionamento absoluto via "logout_redirect"', regex: '[?&]logout_redirect=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'logout_redirect=', sample: '/login?logout_redirect=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0034, name: 'Redirecionamento absoluto via "post_logout_redirect_uri"', regex: '[?&]post_logout_redirect_uri=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'post_logout_redirect_uri=', sample: '/login?post_logout_redirect_uri=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0035, name: 'Redirecionamento absoluto via "image_url"', regex: '[?&]image_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'image_url=', sample: '/login?image_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0036, name: 'Redirecionamento absoluto via "link"', regex: '[?&]link=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'link=', sample: '/login?link=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0037, name: 'Redirecionamento absoluto via "location"', regex: '[?&]location=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'location=', sample: '/login?location=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0038, name: 'Redirecionamento absoluto via "back"', regex: '[?&]back=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'back=', sample: '/login?back=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0039, name: 'Redirecionamento absoluto via "backurl"', regex: '[?&]backurl=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'backurl=', sample: '/login?backurl=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0040, name: 'Redirecionamento absoluto via "back_url"', regex: '[?&]back_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'back_url=', sample: '/login?back_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0041, name: 'Redirecionamento absoluto via "origin"', regex: '[?&]origin=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'origin=', sample: '/login?origin=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0042, name: 'Redirecionamento absoluto via "service"', regex: '[?&]service=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'service=', sample: '/login?service=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0043, name: 'Redirecionamento absoluto via "jump"', regex: '[?&]jump=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'jump=', sample: '/login?jump=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0044, name: 'Redirecionamento absoluto via "jump_url"', regex: '[?&]jump_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'jump_url=', sample: '/login?jump_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0045, name: 'Redirecionamento absoluto via "navigate"', regex: '[?&]navigate=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'navigate=', sample: '/login?navigate=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0046, name: 'Redirecionamento absoluto via "page_url"', regex: '[?&]page_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'page_url=', sample: '/login?page_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0047, name: 'Redirecionamento absoluto via "exit_url"', regex: '[?&]exit_url=\s*(?:https?:)?(?://|%2f%2f|\\\\|%5c%5c)', prefilter: 'exit_url=', sample: '/login?exit_url=https://evil.example', pl: 2 }
+  - { id: KW-SIG-REDIRECT-0048, name: 'Protocol-relative com barra invertida', regex: '(?:=|%3d)\s*/\\', prefilter: '=', sample: '/login?next=/\evil.example', pl: 1 }
+  - { id: KW-SIG-REDIRECT-0049, name: 'Barras invertidas duplas', regex: '(?:=|%3d)\s*\\\\[a-z0-9]', prefilter: '=', sample: '/login?next=\\evil.example', pl: 1 }
+  - { id: KW-SIG-REDIRECT-0050, name: 'Barra + tab/whitespace', regex: '(?:=|%3d)\s*/(?:%09|%0a|%0d|\t)/', prefilter: '=', sample: '/login?next=/%09/evil.example', pl: 1 }
+  - { id: KW-SIG-REDIRECT-0051, name: 'Barra + %5c', regex: '(?:=|%3d)\s*/%5c', prefilter: '=', sample: '/login?next=/%5cevil.example', pl: 1 }
+  - { id: KW-SIG-REDIRECT-0052, name: 'Esquema com barra invertida', regex: '(?:=|%3d)\s*https?:/?\\', prefilter: '=', sample: '/login?next=https:\evil.example', pl: 1 }
+  - { id: KW-SIG-REDIRECT-0053, name: 'Credencial @ desviando domínio', regex: '(?:=|%3d)\s*(?:https?:)?//[^/?#&\s]{1,80}@[a-z0-9.-]+', prefilter: '=', sample: '/login?next=//trusted.com@evil.example', pl: 1 }
+  - { id: KW-SIG-REDIRECT-0054, name: 'Barras triplas', regex: '(?:=|%3d)\s*(?:https?:)?///[a-z0-9]', prefilter: '=', sample: '/login?next=///evil.example', pl: 1 }
+  - { id: KW-SIG-REDIRECT-0055, name: 'Ponto japonês/unicode no host', regex: '(?:=|%3d)\s*(?:https?:)?//[^/?#&]{0,60}(?:。|．|｡)', prefilter: '=', sample: '/login?next=//evil。example', pl: 1 }
+  - { id: KW-SIG-REDIRECT-0056, name: 'javascript: em redirect', regex: '[?&](?:redirect|redirect_uri|redirect_url|return|returnurl|return_url|next|url|goto|dest|continue|target|callback)=\s*(?:javascript|data|vbscript):', prefilter: '=', sample: '/login?next=javascript:alert(1)', pl: 1 }
+  - { id: KW-SIG-REDIRECT-0057, name: 'Codificação dupla de //', regex: '(?:=|%3d)\s*(?:%252f%252f|%25252f)', prefilter: '=', sample: '/login?next=%252f%252fevil.example', pl: 1 }

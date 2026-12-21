@@ -1,0 +1,118 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-CVE
+category: 'Known Exploited Vulnerability Probe'
+owasp: 'A06:2021'
+cwe: CWE-1395
+mitre: T1190
+severity: 5
+target: url
+rules:
+  - { id: KW-SIG-CVE-0001, name: 'Endpoint explorado (CVE-2017-9841)', phrase: '/vendor/phpunit/phpunit/src/util/php/eval-stdin.php', pl: 1, references: ['CVE-2017-9841'] }
+  - { id: KW-SIG-CVE-0002, name: 'Endpoint explorado (CVE-2021-3129)', phrase: '/_ignition/execute-solution', pl: 1, references: ['CVE-2021-3129'] }
+  - { id: KW-SIG-CVE-0003, name: 'Endpoint explorado (CVE-2021-41773)', phrase: '/cgi-bin/.%2e/', pl: 1, references: ['CVE-2021-41773'] }
+  - { id: KW-SIG-CVE-0004, name: 'Endpoint explorado (CVE-2021-42013)', phrase: '/cgi-bin/%%32%65', pl: 1, references: ['CVE-2021-42013'] }
+  - { id: KW-SIG-CVE-0005, name: 'Endpoint explorado (CVE-2022-1388)', phrase: '/mgmt/tm/util/bash', pl: 1, references: ['CVE-2022-1388'] }
+  - { id: KW-SIG-CVE-0006, name: 'Endpoint explorado (CVE-2020-5902)', phrase: '/tmui/login.jsp/..;', pl: 1, references: ['CVE-2020-5902'] }
+  - { id: KW-SIG-CVE-0007, name: 'Endpoint explorado (CVE-2020-5902)', phrase: '/hsqldb%0a', pl: 1, references: ['CVE-2020-5902'] }
+  - { id: KW-SIG-CVE-0008, name: 'Endpoint explorado (CVE-2018-13379)', phrase: '/remote/fgt_lang?lang=', pl: 1, references: ['CVE-2018-13379'] }
+  - { id: KW-SIG-CVE-0009, name: 'Endpoint explorado (CVE-2019-11510)', phrase: '/dana-na/../dana/html5acc', pl: 1, references: ['CVE-2019-11510'] }
+  - { id: KW-SIG-CVE-0010, name: 'Endpoint explorado (CVE-2019-19781)', phrase: '/vpn/../vpns/', pl: 1, references: ['CVE-2019-19781'] }
+  - { id: KW-SIG-CVE-0011, name: 'Endpoint explorado (CVE-2021-34473)', phrase: '/autodiscover/autodiscover.json', pl: 1, references: ['CVE-2021-34473'] }
+  - { id: KW-SIG-CVE-0012, name: 'Endpoint explorado (CVE-2022-41040)', phrase: 'autodiscover.json?@', pl: 1, references: ['CVE-2022-41040'] }
+  - { id: KW-SIG-CVE-0013, name: 'Endpoint explorado (CVE-2021-26855)', phrase: '/owa/auth/x.js', pl: 1, references: ['CVE-2021-26855'] }
+  - { id: KW-SIG-CVE-0014, name: 'Endpoint explorado (CVE-2021-26855)', phrase: '/ecp/default.flt', pl: 1, references: ['CVE-2021-26855'] }
+  - { id: KW-SIG-CVE-0015, name: 'Endpoint explorado (CVE-2020-7961)', phrase: '/api/jsonws/invoke', pl: 1, references: ['CVE-2020-7961'] }
+  - { id: KW-SIG-CVE-0016, name: 'Endpoint explorado (CVE-2019-17558)', phrase: 'wt=velocity', pl: 1, references: ['CVE-2019-17558'] }
+  - { id: KW-SIG-CVE-0017, name: 'Endpoint explorado (CVE-2022-22947)', phrase: '/actuator/gateway/routes', pl: 1, references: ['CVE-2022-22947'] }
+  - { id: KW-SIG-CVE-0018, name: 'Endpoint explorado (CVE-2022-22965)', phrase: 'class.module.classloader', pl: 1, references: ['CVE-2022-22965'] }
+  - { id: KW-SIG-CVE-0019, name: 'Endpoint explorado (CVE-2020-8958)', phrase: '/boaform/admin/formlogin', pl: 1, references: ['CVE-2020-8958'] }
+  - { id: KW-SIG-CVE-0020, name: 'Endpoint explorado (CVE-2016-1555)', phrase: 'todo=syscmd', pl: 1, references: ['CVE-2016-1555'] }
+  - { id: KW-SIG-CVE-0021, name: 'Endpoint explorado (CVE-2016-6277)', phrase: '/shell?cd', pl: 1, references: ['CVE-2016-6277'] }
+  - { id: KW-SIG-CVE-0022, name: 'Endpoint explorado (CVE-2018-10561)', phrase: '/gponform/diag_form', pl: 1, references: ['CVE-2018-10561'] }
+  - { id: KW-SIG-CVE-0023, name: 'Endpoint explorado (CVE-2017-17215)', phrase: '/ctrlt/deviceupgrade_1', pl: 1, references: ['CVE-2017-17215'] }
+  - { id: KW-SIG-CVE-0024, name: 'Endpoint explorado (CVE-2014-8361)', phrase: '/tmunblock.cgi', pl: 1, references: ['CVE-2014-8361'] }
+  - { id: KW-SIG-CVE-0025, name: 'Endpoint explorado (CVE-2013-7389)', phrase: '/hedwig.cgi', pl: 1, references: ['CVE-2013-7389'] }
+  - { id: KW-SIG-CVE-0026, name: 'Endpoint explorado (CVE-2022-40684)', phrase: '/api/v2/cmdb/system/admin', pl: 1, references: ['CVE-2022-40684'] }
+  - { id: KW-SIG-CVE-0027, name: 'Endpoint explorado (CVE-2023-49070)', phrase: '/webtools/control/', pl: 1, references: ['CVE-2023-49070'] }
+  - { id: KW-SIG-CVE-0028, name: 'Endpoint explorado (CVE-2018-2894)', phrase: '/ws_utc/config.do', pl: 1, references: ['CVE-2018-2894'] }
+  - { id: KW-SIG-CVE-0029, name: 'Endpoint explorado (CVE-2017-10271)', phrase: '/wls-wsat/coordinatorporttype', pl: 1, references: ['CVE-2017-10271'] }
+  - { id: KW-SIG-CVE-0030, name: 'Endpoint explorado (CVE-2019-2725)', phrase: '/_async/asyncresponseservice', pl: 1, references: ['CVE-2019-2725'] }
+  - { id: KW-SIG-CVE-0031, name: 'Endpoint explorado (CVE-2020-14882)', phrase: '%252e%252e%252fconsole.portal', pl: 1, references: ['CVE-2020-14882'] }
+  - { id: KW-SIG-CVE-0032, name: 'Endpoint explorado (CVE-2020-14882)', phrase: '/console/images/%252e%252e', pl: 1, references: ['CVE-2020-14882'] }
+  - { id: KW-SIG-CVE-0033, name: 'Endpoint explorado (CVE-2020-8515)', phrase: '/cgi-bin/mainfunction.cgi', pl: 1, references: ['CVE-2020-8515'] }
+  - { id: KW-SIG-CVE-0034, name: 'Endpoint explorado (CVE-2018-20062)', phrase: 'invokefunction', pl: 1, references: ['CVE-2018-20062'] }
+  - { id: KW-SIG-CVE-0035, name: 'Endpoint explorado (CVE-2018-20062)', phrase: 'think\app', pl: 1, references: ['CVE-2018-20062'] }
+  - { id: KW-SIG-CVE-0036, name: 'Endpoint explorado (CVE-2019-9082)', phrase: '/index.php?s=captcha', pl: 1, references: ['CVE-2019-9082'] }
+  - { id: KW-SIG-CVE-0037, name: 'Endpoint explorado (CVE-2015-10007)', phrase: 'xdebug_session_start', pl: 1, references: ['CVE-2015-10007'] }
+  - { id: KW-SIG-CVE-0038, name: 'Endpoint explorado (CVE-2020-25213)', phrase: '/wp-file-manager/lib/php/connector.minimal.php', pl: 1, references: ['CVE-2020-25213'] }
+  - { id: KW-SIG-CVE-0039, name: 'Endpoint explorado (CVE-2014-9734)', phrase: 'revslider_show_image', pl: 1, references: ['CVE-2014-9734'] }
+  - { id: KW-SIG-CVE-0040, name: 'Endpoint explorado (CVE-2017-9506)', phrase: '/plugins/servlet/oauth/users/icon-uri', pl: 1, references: ['CVE-2017-9506'] }
+  - { id: KW-SIG-CVE-0041, name: 'Endpoint explorado (CVE-2019-11581)', phrase: 'contactadministrators!default.jspa', pl: 1, references: ['CVE-2019-11581'] }
+  - { id: KW-SIG-CVE-0042, name: 'Endpoint explorado (CVE-2021-26084)', phrase: 'createpage-entervariables.action', pl: 1, references: ['CVE-2021-26084'] }
+  - { id: KW-SIG-CVE-0043, name: 'Endpoint explorado (CVE-2022-26134)', phrase: '/%24%7b', pl: 1, references: ['CVE-2022-26134'] }
+  - { id: KW-SIG-CVE-0044, name: 'Endpoint explorado (CVE-2023-22515)', phrase: '/setup/setupadministrator.action', pl: 1, references: ['CVE-2023-22515'] }
+  - { id: KW-SIG-CVE-0045, name: 'Endpoint explorado (CVE-2023-22518)', phrase: '/json/setup-restore.action', pl: 1, references: ['CVE-2023-22518'] }
+  - { id: KW-SIG-CVE-0046, name: 'Endpoint explorado (CVE-2021-21972)', phrase: '/ui/vropspluginui/rest/services/uploadova', pl: 1, references: ['CVE-2021-21972'] }
+  - { id: KW-SIG-CVE-0047, name: 'Endpoint explorado (CVE-2021-22005)', phrase: '/analytics/telemetry/ph/api/hyper/send', pl: 1, references: ['CVE-2021-22005'] }
+  - { id: KW-SIG-CVE-0048, name: 'Endpoint explorado (CVE-2023-35078)', phrase: '/mifs/.;/', pl: 1, references: ['CVE-2023-35078'] }
+  - { id: KW-SIG-CVE-0049, name: 'Endpoint explorado (CVE-2019-12725)', phrase: '/cgi-bin/kerbynet', pl: 1, references: ['CVE-2019-12725'] }
+  - { id: KW-SIG-CVE-0050, name: 'Endpoint explorado (CVE-2023-34362)', phrase: '/moveitisapi/moveitisapi.dll', pl: 1, references: ['CVE-2023-34362'] }
+  - { id: KW-SIG-CVE-0051, name: 'Endpoint explorado (CVE-2023-0669)', phrase: 'goanywhere/lic/accept', pl: 1, references: ['CVE-2023-0669'] }
+  - { id: KW-SIG-CVE-0052, name: 'Endpoint explorado (CVE-2019-3396)', phrase: '/rest/tinymce/1/macro/preview', pl: 1, references: ['CVE-2019-3396'] }
+  - { id: KW-SIG-CVE-0053, name: 'Endpoint explorado (CVE-2019-18935)', phrase: 'telerik.web.ui.webresource.axd?type=rau', pl: 1, references: ['CVE-2019-18935'] }
+  - { id: KW-SIG-CVE-0054, name: 'Endpoint explorado (CVE-2023-46805)', phrase: '/api/v1/totp/user-backup-code', pl: 1, references: ['CVE-2023-46805'] }
+  - { id: KW-SIG-CVE-0055, name: 'Endpoint explorado (CVE-2024-21887)', phrase: '/api/v1/license/keys-status/', pl: 1, references: ['CVE-2024-21887'] }
+  - { id: KW-SIG-CVE-0056, name: 'Endpoint explorado (CVE-2024-1709)', phrase: 'setupwizard.aspx/', pl: 1, references: ['CVE-2024-1709'] }
+  - { id: KW-SIG-CVE-0057, name: 'Endpoint explorado (CVE-2023-26360)', phrase: '/cfide/adminapi/', pl: 1, references: ['CVE-2023-26360'] }
+  - { id: KW-SIG-CVE-0058, name: 'Endpoint explorado (CNVD-2019-32204)', phrase: '/weaver/bsh.servlet.bshservlet', pl: 1, references: ['CNVD-2019-32204'] }
+  - { id: KW-SIG-CVE-0059, name: 'Endpoint explorado (CNVD-2019-19299)', phrase: '/seeyon/htmlofficeservlet', pl: 1, references: ['CNVD-2019-19299'] }
+  - { id: KW-SIG-CVE-0060, name: 'Endpoint explorado (CVE-2021-41277)', phrase: '/api/geojson?url=', pl: 1, references: ['CVE-2021-41277'] }
+  - { id: KW-SIG-CVE-0061, name: 'Endpoint explorado (CVE-2023-38646)', phrase: '/api/setup/validate', pl: 1, references: ['CVE-2023-38646'] }
+  - { id: KW-SIG-CVE-0062, name: 'Endpoint explorado (CVE-2024-3273)', phrase: '/cgi-bin/nas_sharing.cgi', pl: 1, references: ['CVE-2024-3273'] }
+  - { id: KW-SIG-CVE-0063, name: 'Endpoint explorado (CVE-2001-0537)', phrase: '/level/15/exec/-/', pl: 1, references: ['CVE-2001-0537'] }
+  - { id: KW-SIG-CVE-0064, name: 'Endpoint explorado (CVE-2023-20198)', phrase: 'logoutconfirm.html?logon_hash', pl: 1, references: ['CVE-2023-20198'] }
+  - { id: KW-SIG-CVE-0065, name: 'Endpoint explorado (CVE-2021-28164)', phrase: '/%2e/web-inf/', pl: 1, references: ['CVE-2021-28164'] }
+  - { id: KW-SIG-CVE-0066, name: 'Endpoint explorado (CVE-2021-25646)', phrase: '/druid/indexer/v1/sampler', pl: 1, references: ['CVE-2021-25646'] }
+  - { id: KW-SIG-CVE-0067, name: 'Endpoint explorado (CVE-2022-27925)', phrase: '/service/extension/backup/mboximport', pl: 1, references: ['CVE-2022-27925'] }
+  - { id: KW-SIG-CVE-0068, name: 'Endpoint explorado (CVE-2018-7600)', phrase: 'element_parents=', pl: 1, references: ['CVE-2018-7600'] }
+  - { id: KW-SIG-CVE-0069, name: 'Endpoint explorado (CVE-2018-7600)', phrase: '#post_render', pl: 1, references: ['CVE-2018-7600'] }
+  - { id: KW-SIG-CVE-0070, name: 'Endpoint explorado (CVE-2018-7600)', phrase: '%23post_render', pl: 1, references: ['CVE-2018-7600'] }
+  - { id: KW-SIG-CVE-0071, name: 'Endpoint explorado (CVE-2018-7600)', phrase: '#lazy_builder', pl: 1, references: ['CVE-2018-7600'] }
+  - { id: KW-SIG-CVE-0072, name: 'Endpoint explorado (CVE-2023-32315)', phrase: '/setup/setup-s/', pl: 1, references: ['CVE-2023-32315'] }
+  - { id: KW-SIG-CVE-0073, name: 'Endpoint explorado (CVE-2023-42793)', phrase: '/tokens/rpc2', pl: 1, references: ['CVE-2023-42793'] }
+  - { id: KW-SIG-CVE-0074, name: 'Endpoint explorado (CVE-2024-27198)', phrase: '?jsp=/app/rest', pl: 1, references: ['CVE-2024-27198'] }
+  - { id: KW-SIG-CVE-0075, name: 'Endpoint explorado (CVE-2023-27350)', phrase: '/app?service=page/setupcompleted', pl: 1, references: ['CVE-2023-27350'] }
+  - { id: KW-SIG-CVE-0076, name: 'Endpoint explorado (CVE-2022-29464)', phrase: '/fileupload/toolsany', pl: 1, references: ['CVE-2022-29464'] }
+  - { id: KW-SIG-CVE-0077, name: 'Endpoint explorado (CVE-2022-22954)', phrase: 'deviceudid=${', pl: 1, references: ['CVE-2022-22954'] }
+  - { id: KW-SIG-CVE-0078, name: 'Endpoint explorado (CVE-2022-30525)', phrase: '/ztp/cgi-bin/handler', pl: 1, references: ['CVE-2022-30525'] }
+  - { id: KW-SIG-CVE-0079, name: 'Endpoint explorado (CVE-2021-36260)', phrase: '/sdk/weblanguage', pl: 1, references: ['CVE-2021-36260'] }
+  - { id: KW-SIG-CVE-0080, name: 'Endpoint explorado (CVE-2016-6277)', phrase: '/boarddataww.php', pl: 1, references: ['CVE-2016-6277'] }
+  - { id: KW-SIG-CVE-0081, name: 'Endpoint explorado (CVE-2022-24112)', phrase: '/apisix/batch-requests', pl: 1, references: ['CVE-2022-24112'] }
+  - { id: KW-SIG-CVE-0082, name: 'Endpoint explorado (CVE-2018-17246)', phrase: '/api/console/api_server', pl: 1, references: ['CVE-2018-17246'] }
+  - { id: KW-SIG-CVE-0083, name: 'Endpoint explorado (CVE-2019-16759)', phrase: 'widget_php', pl: 1, references: ['CVE-2019-16759'] }
+  - { id: KW-SIG-CVE-0084, name: 'Endpoint explorado (CVE-2020-17496)', phrase: 'widget_tabbedcontainer_tab_panel', pl: 1, references: ['CVE-2020-17496'] }
+  - { id: KW-SIG-CVE-0085, name: 'Endpoint explorado (CVE-2021-35394)', phrase: 'command=syscommand', pl: 1, references: ['CVE-2021-35394'] }
+  - { id: KW-SIG-CVE-0086, name: 'Endpoint explorado (CVE-2025-31324)', phrase: '/developmentserver/metadatauploader', pl: 1, references: ['CVE-2025-31324'] }
+  - { id: KW-SIG-CVE-0087, name: 'Endpoint explorado (CVE-2024-3400)', phrase: '/global-protect/hipreport.esp', pl: 1, references: ['CVE-2024-3400'] }
+  - { id: KW-SIG-CVE-0088, name: 'Endpoint explorado (CVE-2024-3400)', phrase: '/ssl-vpn/hipreport.esp', pl: 1, references: ['CVE-2024-3400'] }
+  - { id: KW-SIG-CVE-0089, name: 'Endpoint explorado (CVE-2022-42475)', phrase: '/remote/hostcheck_validate', pl: 1, references: ['CVE-2022-42475'] }
+  - { id: KW-SIG-CVE-0090, name: 'Endpoint explorado (CVE-2022-26210)', phrase: '/cgi-bin/cstecgi.cgi', pl: 1, references: ['CVE-2022-26210'] }
+  - { id: KW-SIG-CVE-0091, name: 'Endpoint explorado (CVE-2020-10987)', phrase: '/goform/setusbunload', pl: 1, references: ['CVE-2020-10987'] }
+  - { id: KW-SIG-CVE-0092, name: 'Endpoint explorado (CVE-2014-8361)', phrase: '/picsdesc.xml', pl: 2, references: ['CVE-2014-8361'] }
+  - { id: KW-SIG-CVE-0093, name: 'Endpoint explorado (CVE-2019-7238)', phrase: '/service/extdirect', pl: 1, references: ['CVE-2019-7238'] }
+  - { id: KW-SIG-CVE-0094, name: 'Endpoint explorado (CVE-2023-4966)', phrase: '/oauth/idp/.well-known/openid-configuration', pl: 2, references: ['CVE-2023-4966'] }
+  - { id: KW-SIG-CVE-0095, name: 'Endpoint explorado (CVE-2024-4577)', phrase: '/php-cgi/php-cgi.exe', pl: 1, references: ['CVE-2024-4577'] }
+  - { id: KW-SIG-CVE-0096, name: 'Endpoint explorado (CVE-2020-17518)', phrase: '/jars/upload', pl: 2, references: ['CVE-2020-17518'] }
+  - { id: KW-SIG-CVE-0097, name: 'Endpoint explorado (CVE-2023-34468)', phrase: '/nifi-api/process-groups', pl: 2, references: ['CVE-2023-34468'] }
+  - { id: KW-SIG-CVE-0098, name: 'Endpoint explorado (CVE-2021-3064)', phrase: '/sslmgr', pl: 2, references: ['CVE-2021-3064'] }
+  - { id: KW-SIG-CVE-0099, name: 'Endpoint explorado (CVE-2017-14127)', phrase: '/cgi-bin/webproc', pl: 1, references: ['CVE-2017-14127'] }
+  - { id: KW-SIG-CVE-0100, name: 'Endpoint explorado (CVE-2023-20198)', phrase: '/webui/?op=', pl: 2, references: ['CVE-2023-20198'] }
+  - { id: KW-SIG-CVE-0101, name: 'Endpoint explorado (CVE-2018-7602)', phrase: '/user/logout?destination=', pl: 2, references: ['CVE-2018-7602'] }
+  - { id: KW-SIG-CVE-0102, name: 'Endpoint explorado (CVE-2021-36380)', phrase: '/cgi-bin/supervisor/', pl: 1, references: ['CVE-2021-36380'] }
+  - { id: KW-SIG-CVE-0103, name: 'Endpoint explorado (CVE-2020-11853)', phrase: '/ucmdb-api/', pl: 2, references: ['CVE-2020-11853'] }
+  - { id: KW-SIG-CVE-0104, name: 'Endpoint explorado (CNVD-2021-30167)', phrase: '/servlet/~ic/bsh.servlet.bshservlet', pl: 1, references: ['CNVD-2021-30167'] }
+  - { id: KW-SIG-CVE-0105, name: 'Grafana plugin traversal', regex: '/public/plugins/[a-z0-9-]+/(?:\.\.|%2e%2e)', prefilter: '/public/plugins/', sample: '/public/plugins/alertlist/../../../../etc/passwd', pl: 1, references: ['CVE-2021-43798'] }
+  - { id: KW-SIG-CVE-0106, name: 'ProxyShell autodiscover + powershell', regex: 'autodiscover\.json.{0,80}powershell', prefilter: 'autodiscover', sample: '/autodiscover/autodiscover.json?@x.com/powershell/', pl: 1, references: ['CVE-2021-34473'] }
+  - { id: KW-SIG-CVE-0107, name: 'Shellshock em parâmetro', regex: '\(\s*\)\s*\{\s*:?\s*;?\s*\}\s*;', prefilter: '()', sample: '/cgi-bin/x?q=() { :; }; echo', pl: 1, references: ['CVE-2014-6271'] }

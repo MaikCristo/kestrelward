@@ -1,0 +1,413 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-XSS
+category: 'Cross-Site Scripting'
+owasp: 'A03:2021'
+cwe: CWE-79
+mitre: T1059.007
+severity: 3
+target: url
+rules:
+  - { id: KW-SIG-XSS-0001, name: 'Tag HTML <script> em parâmetro', phrase: '<script', pl: 1 }
+  - { id: KW-SIG-XSS-0002, name: 'Tag HTML </script> em parâmetro', phrase: '</script', pl: 1 }
+  - { id: KW-SIG-XSS-0003, name: 'Tag HTML <iframe> em parâmetro', phrase: '<iframe', pl: 1 }
+  - { id: KW-SIG-XSS-0004, name: 'Tag HTML <frame> em parâmetro', phrase: '<frame', pl: 1 }
+  - { id: KW-SIG-XSS-0005, name: 'Tag HTML <frameset> em parâmetro', phrase: '<frameset', pl: 1 }
+  - { id: KW-SIG-XSS-0006, name: 'Tag HTML <object> em parâmetro', phrase: '<object', pl: 1 }
+  - { id: KW-SIG-XSS-0007, name: 'Tag HTML <embed> em parâmetro', phrase: '<embed', pl: 1 }
+  - { id: KW-SIG-XSS-0008, name: 'Tag HTML <applet> em parâmetro', phrase: '<applet', pl: 1 }
+  - { id: KW-SIG-XSS-0009, name: 'Tag HTML <svg> em parâmetro', phrase: '<svg', pl: 1 }
+  - { id: KW-SIG-XSS-0010, name: 'Tag HTML <math> em parâmetro', phrase: '<math', pl: 1 }
+  - { id: KW-SIG-XSS-0011, name: 'Tag HTML <base> em parâmetro', phrase: '<base ', pl: 1 }
+  - { id: KW-SIG-XSS-0012, name: 'Tag HTML <meta> em parâmetro', phrase: '<meta ', pl: 1 }
+  - { id: KW-SIG-XSS-0013, name: 'Tag HTML <link> em parâmetro', phrase: '<link ', pl: 1 }
+  - { id: KW-SIG-XSS-0014, name: 'Tag HTML <style> em parâmetro', phrase: '<style', pl: 1 }
+  - { id: KW-SIG-XSS-0015, name: 'Tag HTML <form> em parâmetro', phrase: '<form ', pl: 1 }
+  - { id: KW-SIG-XSS-0016, name: 'Tag HTML <isindex> em parâmetro', phrase: '<isindex', pl: 1 }
+  - { id: KW-SIG-XSS-0017, name: 'Tag HTML <marquee> em parâmetro', phrase: '<marquee', pl: 1 }
+  - { id: KW-SIG-XSS-0018, name: 'Tag HTML <xss> em parâmetro', phrase: '<xss', pl: 1 }
+  - { id: KW-SIG-XSS-0019, name: 'Tag HTML <template> em parâmetro', phrase: '<template', pl: 1 }
+  - { id: KW-SIG-XSS-0020, name: 'Tag HTML <noscript> em parâmetro', phrase: '<noscript', pl: 1 }
+  - { id: KW-SIG-XSS-0021, name: 'Tag HTML <xmp> em parâmetro', phrase: '<xmp', pl: 1 }
+  - { id: KW-SIG-XSS-0022, name: 'Tag HTML <plaintext> em parâmetro', phrase: '<plaintext', pl: 1 }
+  - { id: KW-SIG-XSS-0023, name: 'Tag HTML <listing> em parâmetro', phrase: '<listing', pl: 1 }
+  - { id: KW-SIG-XSS-0024, name: 'Tag HTML <portal> em parâmetro', phrase: '<portal', pl: 1 }
+  - { id: KW-SIG-XSS-0025, name: 'Tag HTML <video> em parâmetro', phrase: '<video', pl: 1 }
+  - { id: KW-SIG-XSS-0026, name: 'Tag HTML <audio> em parâmetro', phrase: '<audio', pl: 1 }
+  - { id: KW-SIG-XSS-0027, name: 'Tag HTML <img> em parâmetro', phrase: '<img ', pl: 1 }
+  - { id: KW-SIG-XSS-0028, name: 'Tag HTML <img/> em parâmetro', phrase: '<img/', pl: 1 }
+  - { id: KW-SIG-XSS-0029, name: 'Tag HTML <image> em parâmetro', phrase: '<image', pl: 1 }
+  - { id: KW-SIG-XSS-0030, name: 'Tag HTML <body> em parâmetro', phrase: '<body ', pl: 1 }
+  - { id: KW-SIG-XSS-0031, name: 'Tag HTML <body/> em parâmetro', phrase: '<body/', pl: 1 }
+  - { id: KW-SIG-XSS-0032, name: 'Tag HTML <details> em parâmetro', phrase: '<details', pl: 1 }
+  - { id: KW-SIG-XSS-0033, name: 'Tag HTML <dialog> em parâmetro', phrase: '<dialog', pl: 1 }
+  - { id: KW-SIG-XSS-0034, name: 'Tag HTML <input> em parâmetro', phrase: '<input ', pl: 1 }
+  - { id: KW-SIG-XSS-0035, name: 'Tag HTML <input/> em parâmetro', phrase: '<input/', pl: 1 }
+  - { id: KW-SIG-XSS-0036, name: 'Tag HTML <button> em parâmetro', phrase: '<button', pl: 1 }
+  - { id: KW-SIG-XSS-0037, name: 'Tag HTML <textarea> em parâmetro', phrase: '<textarea', pl: 1 }
+  - { id: KW-SIG-XSS-0038, name: 'Tag HTML <select> em parâmetro', phrase: '<select ', pl: 1 }
+  - { id: KW-SIG-XSS-0039, name: 'Tag HTML <keygen> em parâmetro', phrase: '<keygen', pl: 1 }
+  - { id: KW-SIG-XSS-0040, name: 'Tag HTML <bgsound> em parâmetro', phrase: '<bgsound', pl: 1 }
+  - { id: KW-SIG-XSS-0041, name: 'Tag HTML <layer> em parâmetro', phrase: '<layer', pl: 1 }
+  - { id: KW-SIG-XSS-0042, name: 'Tag HTML <ilayer> em parâmetro', phrase: '<ilayer', pl: 1 }
+  - { id: KW-SIG-XSS-0043, name: 'Tag HTML <blink> em parâmetro', phrase: '<blink', pl: 1 }
+  - { id: KW-SIG-XSS-0044, name: 'Tag HTML <html> em parâmetro', phrase: '<html ', pl: 1 }
+  - { id: KW-SIG-XSS-0045, name: 'Tag HTML <animate> em parâmetro', phrase: '<animate', pl: 1 }
+  - { id: KW-SIG-XSS-0046, name: 'Tag HTML <handler> em parâmetro', phrase: '<handler', pl: 1 }
+  - { id: KW-SIG-XSS-0047, name: 'Tag HTML <foreignobject> em parâmetro', phrase: '<foreignobject', pl: 1 }
+  - { id: KW-SIG-XSS-0048, name: 'Tag HTML <use> em parâmetro', phrase: '<use ', pl: 1 }
+  - { id: KW-SIG-XSS-0049, name: 'Tag HTML <set> em parâmetro', phrase: '<set ', pl: 1 }
+  - { id: KW-SIG-XSS-0050, name: 'Tag HTML <source> em parâmetro', phrase: '<source ', pl: 1 }
+  - { id: KW-SIG-XSS-0051, name: 'Tag HTML <track> em parâmetro', phrase: '<track ', pl: 1 }
+  - { id: KW-SIG-XSS-0052, name: 'Tag HTML <picture> em parâmetro', phrase: '<picture', pl: 1 }
+  - { id: KW-SIG-XSS-0053, name: 'Tag HTML <canvas> em parâmetro', phrase: '<canvas', pl: 1 }
+  - { id: KW-SIG-XSS-0054, name: 'Tag HTML <a href> em parâmetro', phrase: '<a href', pl: 1 }
+  - { id: KW-SIG-XSS-0055, name: 'Tag HTML <a/href> em parâmetro', phrase: '<a/href', pl: 1 }
+  - { id: KW-SIG-XSS-0056, name: 'Tag HTML <option> em parâmetro', phrase: '<option ', pl: 1 }
+  - { id: KW-SIG-XSS-0057, name: 'Tag HTML <menu> em parâmetro', phrase: '<menu ', pl: 1 }
+  - { id: KW-SIG-XSS-0058, name: 'Tag HTML <nav> em parâmetro', phrase: '<nav ', pl: 1 }
+  - { id: KW-SIG-XSS-0059, name: 'Tag HTML <table background> em parâmetro', phrase: '<table background', pl: 1 }
+  - { id: KW-SIG-XSS-0060, name: 'Tag HTML <td background> em parâmetro', phrase: '<td background', pl: 1 }
+  - { id: KW-SIG-XSS-0061, name: 'Tag HTML <xml> em parâmetro', phrase: '<xml ', pl: 1 }
+  - { id: KW-SIG-XSS-0062, name: 'Tag HTML <import> em parâmetro', phrase: '<import ', pl: 1 }
+  - { id: KW-SIG-XSS-0063, name: 'Tag HTML <comment> em parâmetro', phrase: '<comment', pl: 1 }
+  - { id: KW-SIG-XSS-0064, name: 'Tag HTML <noembed> em parâmetro', phrase: '<noembed', pl: 1 }
+  - { id: KW-SIG-XSS-0065, name: 'Tag HTML <noframes> em parâmetro', phrase: '<noframes', pl: 1 }
+  - { id: KW-SIG-XSS-0066, name: 'Tag HTML <output> em parâmetro', phrase: '<output ', pl: 1 }
+  - { id: KW-SIG-XSS-0067, name: 'Tag HTML <meter> em parâmetro', phrase: '<meter ', pl: 1 }
+  - { id: KW-SIG-XSS-0068, name: 'Tag HTML <progress> em parâmetro', phrase: '<progress ', pl: 1 }
+  - { id: KW-SIG-XSS-0069, name: 'Tag HTML <slot> em parâmetro', phrase: '<slot ', pl: 1 }
+  - { id: KW-SIG-XSS-0070, name: 'Tag HTML <shadow> em parâmetro', phrase: '<shadow', pl: 1 }
+  - { id: KW-SIG-XSS-0071, name: 'Tag HTML <content> em parâmetro', phrase: '<content ', pl: 1 }
+  - { id: KW-SIG-XSS-0072, name: 'Tag HTML <element> em parâmetro', phrase: '<element', pl: 1 }
+  - { id: KW-SIG-XSS-0073, name: 'Tag HTML <discard> em parâmetro', phrase: '<discard', pl: 1 }
+  - { id: KW-SIG-XSS-0074, name: 'Tag HTML <animatemotion> em parâmetro', phrase: '<animatemotion', pl: 1 }
+  - { id: KW-SIG-XSS-0075, name: 'Tag HTML <animatetransform> em parâmetro', phrase: '<animatetransform', pl: 1 }
+  - { id: KW-SIG-XSS-0076, name: 'Tag HTML <feimage> em parâmetro', phrase: '<feimage', pl: 1 }
+  - { id: KW-SIG-XSS-0077, name: 'Tag HTML <filter> em parâmetro', phrase: '<filter ', pl: 1 }
+  - { id: KW-SIG-XSS-0078, name: 'Tag HTML <mpath> em parâmetro', phrase: '<mpath', pl: 1 }
+  - { id: KW-SIG-XSS-0079, phrase: 'javascript:', pl: 1 }
+  - { id: KW-SIG-XSS-0080, phrase: 'vbscript:', pl: 1 }
+  - { id: KW-SIG-XSS-0081, phrase: 'livescript:', pl: 1 }
+  - { id: KW-SIG-XSS-0082, phrase: 'mocha:', pl: 1 }
+  - { id: KW-SIG-XSS-0083, phrase: 'data:text/html', pl: 1 }
+  - { id: KW-SIG-XSS-0084, phrase: 'data:image/svg+xml', pl: 1 }
+  - { id: KW-SIG-XSS-0085, phrase: 'data:application/x', pl: 1 }
+  - { id: KW-SIG-XSS-0086, phrase: 'data:text/javascript', pl: 1 }
+  - { id: KW-SIG-XSS-0087, phrase: 'data:application/javascript', pl: 1 }
+  - { id: KW-SIG-XSS-0088, phrase: 'document.cookie', pl: 1 }
+  - { id: KW-SIG-XSS-0089, phrase: 'document.domain', pl: 1 }
+  - { id: KW-SIG-XSS-0090, phrase: 'document.write(', pl: 1 }
+  - { id: KW-SIG-XSS-0091, phrase: 'document.writeln(', pl: 1 }
+  - { id: KW-SIG-XSS-0092, phrase: 'document.location', pl: 1 }
+  - { id: KW-SIG-XSS-0093, phrase: 'document.url', pl: 1 }
+  - { id: KW-SIG-XSS-0094, phrase: 'document.referrer', pl: 1 }
+  - { id: KW-SIG-XSS-0095, phrase: 'window.location', pl: 1 }
+  - { id: KW-SIG-XSS-0096, phrase: 'location.href', pl: 1 }
+  - { id: KW-SIG-XSS-0097, phrase: 'location.hash', pl: 1 }
+  - { id: KW-SIG-XSS-0098, phrase: 'location.replace(', pl: 1 }
+  - { id: KW-SIG-XSS-0099, phrase: 'location.assign(', pl: 1 }
+  - { id: KW-SIG-XSS-0100, phrase: 'window.open(', pl: 1 }
+  - { id: KW-SIG-XSS-0101, phrase: 'innerhtml=', pl: 1 }
+  - { id: KW-SIG-XSS-0102, phrase: 'innerhtml =', pl: 1 }
+  - { id: KW-SIG-XSS-0103, phrase: 'outerhtml=', pl: 1 }
+  - { id: KW-SIG-XSS-0104, phrase: '.insertadjacenthtml(', pl: 1 }
+  - { id: KW-SIG-XSS-0105, phrase: 'string.fromcharcode(', pl: 1 }
+  - { id: KW-SIG-XSS-0106, phrase: 'fromcharcode(', pl: 1 }
+  - { id: KW-SIG-XSS-0107, phrase: 'eval(', pl: 1 }
+  - { id: KW-SIG-XSS-0108, phrase: 'settimeout(', pl: 1 }
+  - { id: KW-SIG-XSS-0109, phrase: 'setinterval(', pl: 1 }
+  - { id: KW-SIG-XSS-0110, phrase: 'new function(', pl: 1 }
+  - { id: KW-SIG-XSS-0111, phrase: 'function(){', pl: 1 }
+  - { id: KW-SIG-XSS-0112, phrase: 'alert(', pl: 1 }
+  - { id: KW-SIG-XSS-0113, phrase: 'prompt(', pl: 1 }
+  - { id: KW-SIG-XSS-0114, phrase: 'confirm(', pl: 1 }
+  - { id: KW-SIG-XSS-0115, phrase: 'alert`', pl: 1 }
+  - { id: KW-SIG-XSS-0116, phrase: 'prompt`', pl: 1 }
+  - { id: KW-SIG-XSS-0117, phrase: 'confirm`', pl: 1 }
+  - { id: KW-SIG-XSS-0118, phrase: 'top.alert', pl: 1 }
+  - { id: KW-SIG-XSS-0119, phrase: 'self.alert', pl: 1 }
+  - { id: KW-SIG-XSS-0120, phrase: 'parent.alert', pl: 1 }
+  - { id: KW-SIG-XSS-0121, phrase: 'window.alert', pl: 1 }
+  - { id: KW-SIG-XSS-0122, phrase: 'unescape(', pl: 1 }
+  - { id: KW-SIG-XSS-0123, phrase: 'atob(', pl: 1 }
+  - { id: KW-SIG-XSS-0124, phrase: 'constructor.constructor(', pl: 1 }
+  - { id: KW-SIG-XSS-0125, phrase: '[].constructor', pl: 1 }
+  - { id: KW-SIG-XSS-0126, phrase: '{}.constructor', pl: 1 }
+  - { id: KW-SIG-XSS-0127, phrase: 'xmlhttprequest', pl: 1 }
+  - { id: KW-SIG-XSS-0128, phrase: 'navigator.sendbeacon(', pl: 1 }
+  - { id: KW-SIG-XSS-0129, phrase: 'document.forms', pl: 1 }
+  - { id: KW-SIG-XSS-0130, phrase: 'document.createelement(', pl: 1 }
+  - { id: KW-SIG-XSS-0131, phrase: 'createcontextualfragment(', pl: 1 }
+  - { id: KW-SIG-XSS-0132, phrase: 'srcdoc=', pl: 1 }
+  - { id: KW-SIG-XSS-0133, phrase: 'formaction=', pl: 1 }
+  - { id: KW-SIG-XSS-0134, phrase: 'xlink:href', pl: 1 }
+  - { id: KW-SIG-XSS-0135, phrase: 'xmlns:xlink', pl: 1 }
+  - { id: KW-SIG-XSS-0136, phrase: '-moz-binding', pl: 1 }
+  - { id: KW-SIG-XSS-0137, phrase: '@import', pl: 1 }
+  - { id: KW-SIG-XSS-0138, phrase: 'url(javascript:', pl: 1 }
+  - { id: KW-SIG-XSS-0139, phrase: 'background:url(', pl: 1 }
+  - { id: KW-SIG-XSS-0140, phrase: 'background-image:url(java', pl: 1 }
+  - { id: KW-SIG-XSS-0141, phrase: '<![cdata[', pl: 1 }
+  - { id: KW-SIG-XSS-0142, phrase: '+adw-', pl: 1 }
+  - { id: KW-SIG-XSS-0143, phrase: '+ad4-', pl: 1 }
+  - { id: KW-SIG-XSS-0144, phrase: '\u003cscript', pl: 1 }
+  - { id: KW-SIG-XSS-0145, phrase: '\x3cscript', pl: 1 }
+  - { id: KW-SIG-XSS-0146, phrase: '%3cscript', pl: 1 }
+  - { id: KW-SIG-XSS-0147, phrase: '%253cscript', pl: 1 }
+  - { id: KW-SIG-XSS-0148, phrase: '&#60;script', pl: 1 }
+  - { id: KW-SIG-XSS-0149, phrase: '&lt;script', pl: 1 }
+  - { id: KW-SIG-XSS-0150, phrase: '\u003csvg', pl: 1 }
+  - { id: KW-SIG-XSS-0151, phrase: '%3csvg', pl: 1 }
+  - { id: KW-SIG-XSS-0152, phrase: '%3cimg', pl: 1 }
+  - { id: KW-SIG-XSS-0153, phrase: '%3ciframe', pl: 1 }
+  - { id: KW-SIG-XSS-0154, phrase: '&#x3c;', pl: 1 }
+  - { id: KW-SIG-XSS-0155, phrase: '&#0000060', pl: 1 }
+  - { id: KW-SIG-XSS-0156, phrase: 'jav&#x09;ascript', pl: 1 }
+  - { id: KW-SIG-XSS-0157, phrase: 'jav&#x0a;ascript', pl: 1 }
+  - { id: KW-SIG-XSS-0158, phrase: 'jav&#x0d;ascript', pl: 1 }
+  - { id: KW-SIG-XSS-0159, phrase: 'java%09script', pl: 1 }
+  - { id: KW-SIG-XSS-0160, phrase: 'java%0ascript', pl: 1 }
+  - { id: KW-SIG-XSS-0161, phrase: 'java%0dscript', pl: 1 }
+  - { id: KW-SIG-XSS-0162, phrase: 'javascript&colon;', pl: 1 }
+  - { id: KW-SIG-XSS-0163, phrase: '&#106;&#97;&#118;&#97;', pl: 1 }
+  - { id: KW-SIG-XSS-0164, phrase: '\u006aavascript', pl: 1 }
+  - { id: KW-SIG-XSS-0165, phrase: 'javas\x63ript', pl: 1 }
+  - { id: KW-SIG-XSS-0166, phrase: 'ja\nvascript', pl: 1 }
+  - { id: KW-SIG-XSS-0167, phrase: 'onerror\x3d', pl: 1 }
+  - { id: KW-SIG-XSS-0168, phrase: 'x:script', pl: 1 }
+  - { id: KW-SIG-XSS-0169, phrase: 'xss:expression', pl: 1 }
+  - { id: KW-SIG-XSS-0170, phrase: '<?xml-stylesheet', pl: 1 }
+  - { id: KW-SIG-XSS-0171, phrase: 'dynsrc=', pl: 1 }
+  - { id: KW-SIG-XSS-0172, phrase: 'lowsrc=', pl: 1 }
+  - { id: KW-SIG-XSS-0173, phrase: 'datasrc=', pl: 1 }
+  - { id: KW-SIG-XSS-0174, phrase: 'datafld=', pl: 1 }
+  - { id: KW-SIG-XSS-0175, phrase: 'dataformatas=', pl: 1 }
+  - { id: KW-SIG-XSS-0176, phrase: 'seeksegmenttime', pl: 1 }
+  - { id: KW-SIG-XSS-0177, phrase: 'fscommand', pl: 1 }
+  - { id: KW-SIG-XSS-0178, phrase: 'allowscriptaccess', pl: 1 }
+  - { id: KW-SIG-XSS-0179, phrase: 'autofocus onfocus', pl: 1 }
+  - { id: KW-SIG-XSS-0180, phrase: 'autofocus/onfocus', pl: 1 }
+  - { id: KW-SIG-XSS-0181, phrase: 'contenteditable onfocus', pl: 1 }
+  - { id: KW-SIG-XSS-0182, phrase: '%3c/script', pl: 1 }
+  - { id: KW-SIG-XSS-0183, name: 'javascript: ofuscado por espaços', regex: 'j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:', prefilter: 'java', sample: '/r?u=java script:alert(1)', pl: 1 }
+  - { id: KW-SIG-XSS-0184, name: 'vbscript: ofuscado por espaços', regex: 'v\s*b\s*s\s*c\s*r\s*i\s*p\s*t\s*:', prefilter: 'vb', sample: '/r?u=vb script:msgbox(1)', pl: 1 }
+  - { id: KW-SIG-XSS-0185, name: 'Tag com atributo perigoso', regex: '<[a-z][a-z0-9-]*[\s/][^>]{0,200}\b(?:src|href|action|formaction|data|style|background)\s*=\s*["\x60\'']?\s*(?:javascript|vbscript|data):', prefilter: '<', sample: '/p?x=<a href="javascript:alert(1)">', pl: 1 }
+  - { id: KW-SIG-XSS-0186, name: 'Fechamento de atributo + tag', regex: '["\'']\s*>\s*<\s*[a-z/!]', prefilter: '>', sample: '/p?x="><svg', pl: 1 }
+  - { id: KW-SIG-XSS-0187, name: 'Fechamento de atributo + handler', regex: '["\''][\s/]+on[a-z]{3,30}\s*=', prefilter: 'on', sample: '/p?x=" onmouseover=alert(1) x="', pl: 1 }
+  - { id: KW-SIG-XSS-0188, name: 'Chamada alert/prompt/confirm genérica', regex: '\b(?:alert|prompt|confirm)\s*(?:\(|`|&#40;|%28)\s*[^)]{0,40}', prefilter: 'al', sample: '/p?x=alert (document.domain)', pl: 2 }
+  - { id: KW-SIG-XSS-0189, name: 'Atribuição a innerHTML/outerHTML', regex: '\.\s*(?:inner|outer)html\s*=', prefilter: 'html', sample: '/p?x=x.innerHTML=1', pl: 1 }
+  - { id: KW-SIG-XSS-0190, name: 'Template literal com chamada', regex: '`\$\{[^}]{1,80}\}`', prefilter: '${', sample: '/p?x=`${alert(1)}`', pl: 2 }
+  - { id: KW-SIG-XSS-0191, name: 'Entidade numérica em sequência', regex: '(?:&#x?[0-9a-f]{2,6};?){4,}', prefilter: '&#', sample: '/p?x=&#106;&#97;&#118;&#97;&#115;', pl: 2 }
+  - { id: KW-SIG-XSS-0192, name: 'Unicode escape em sequência', regex: '(?:\\u00[0-9a-f]{2}){3,}', prefilter: '\u00', sample: '/p?x=\u0061\u006c\u0065', pl: 2 }
+  - { id: KW-SIG-XSS-0193, name: 'Hex escape em sequência', regex: '(?:\\x[0-9a-f]{2}){3,}', prefilter: '\x', sample: '/p?x=\x61\x6c\x65', pl: 2 }
+  - { id: KW-SIG-XSS-0194, name: 'Tag HTML genérica com handler', regex: '<[a-z][a-z0-9-]{0,20}[\s/][^>]{0,200}\bon[a-z]{3,30}\s*=', prefilter: '<', sample: '/p?x=<zz onfoo=1>', pl: 1 }
+  - { id: KW-SIG-XSS-0195, phrase: 'top[', pl: 2 }
+  - { id: KW-SIG-XSS-0196, phrase: 'self[', pl: 2 }
+  - { id: KW-SIG-XSS-0197, phrase: 'import(', pl: 2 }
+  - { id: KW-SIG-XSS-0198, phrase: 'window.name', pl: 2 }
+  - { id: KW-SIG-XSS-0199, phrase: 'document.body', pl: 2 }
+  - { id: KW-SIG-XSS-0200, phrase: 'document.head', pl: 2 }
+  - { id: KW-SIG-XSS-0201, phrase: 'location.search', pl: 2 }
+  - { id: KW-SIG-XSS-0202, phrase: 'expression(', pl: 2 }
+  - { id: KW-SIG-XSS-0203, phrase: 'behavior:', pl: 2 }
+  - { id: KW-SIG-XSS-0204, phrase: 'behaviour:', pl: 2 }
+  - { id: KW-SIG-XSS-0205, phrase: ']]>', pl: 2 }
+  - { id: KW-SIG-XSS-0206, phrase: 'crossdomain=', pl: 2 }
+  - { id: KW-SIG-XSS-0207, phrase: '<a ', pl: 3 }
+  - { id: KW-SIG-XSS-0208, phrase: '<p ', pl: 3 }
+  - { id: KW-SIG-XSS-0209, phrase: '<div', pl: 3 }
+  - { id: KW-SIG-XSS-0210, phrase: '<span', pl: 3 }
+  - { id: KW-SIG-XSS-0211, phrase: '<b>', pl: 3 }
+  - { id: KW-SIG-XSS-0212, phrase: '<i>', pl: 3 }
+  - { id: KW-SIG-XSS-0213, phrase: '<u>', pl: 3 }
+  - { id: KW-SIG-XSS-0214, phrase: '<h1', pl: 3 }
+  - { id: KW-SIG-XSS-0215, phrase: '<br', pl: 3 }
+  - { id: KW-SIG-XSS-0216, phrase: '<hr', pl: 3 }
+  - { id: KW-SIG-XSS-0217, phrase: '<li', pl: 3 }
+  - { id: KW-SIG-XSS-0218, phrase: '<ul', pl: 3 }
+  - { id: KW-SIG-XSS-0219, phrase: '<tr', pl: 3 }
+  - { id: KW-SIG-XSS-0220, phrase: '<td', pl: 3 }
+  - { id: KW-SIG-XSS-0221, phrase: '<th', pl: 3 }
+  - { id: KW-SIG-XSS-0222, phrase: '<font', pl: 3 }
+  - { id: KW-SIG-XSS-0223, phrase: '<center', pl: 3 }
+  - { id: KW-SIG-XSS-0224, phrase: '<label', pl: 3 }
+  - { id: KW-SIG-XSS-0225, phrase: '<legend', pl: 3 }
+  - { id: KW-SIG-XSS-0226, phrase: '<fieldset', pl: 3 }
+  - { id: KW-SIG-XSS-0227, phrase: '<article', pl: 3 }
+  - { id: KW-SIG-XSS-0228, phrase: '<section', pl: 3 }
+  - { id: KW-SIG-XSS-0229, phrase: '<header', pl: 3 }
+  - { id: KW-SIG-XSS-0230, phrase: '<footer', pl: 3 }
+  - { id: KW-SIG-XSS-0231, name: 'Handler de evento onabort', regex: '[\s"\''/;`]onabort\s*=', prefilter: 'onabort', sample: '/p?x=<img src=x onabort=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0232, name: 'Handler de evento onafterprint', regex: '[\s"\''/;`]onafterprint\s*=', prefilter: 'onafterprint', sample: '/p?x=<img src=x onafterprint=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0233, name: 'Handler de evento onanimationcancel', regex: '[\s"\''/;`]onanimationcancel\s*=', prefilter: 'onanimationcancel', sample: '/p?x=<img src=x onanimationcancel=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0234, name: 'Handler de evento onanimationend', regex: '[\s"\''/;`]onanimationend\s*=', prefilter: 'onanimationend', sample: '/p?x=<img src=x onanimationend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0235, name: 'Handler de evento onanimationiteration', regex: '[\s"\''/;`]onanimationiteration\s*=', prefilter: 'onanimationiteration', sample: '/p?x=<img src=x onanimationiteration=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0236, name: 'Handler de evento onanimationstart', regex: '[\s"\''/;`]onanimationstart\s*=', prefilter: 'onanimationstart', sample: '/p?x=<img src=x onanimationstart=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0237, name: 'Handler de evento onauxclick', regex: '[\s"\''/;`]onauxclick\s*=', prefilter: 'onauxclick', sample: '/p?x=<img src=x onauxclick=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0238, name: 'Handler de evento onbeforecopy', regex: '[\s"\''/;`]onbeforecopy\s*=', prefilter: 'onbeforecopy', sample: '/p?x=<img src=x onbeforecopy=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0239, name: 'Handler de evento onbeforecut', regex: '[\s"\''/;`]onbeforecut\s*=', prefilter: 'onbeforecut', sample: '/p?x=<img src=x onbeforecut=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0240, name: 'Handler de evento onbeforeinput', regex: '[\s"\''/;`]onbeforeinput\s*=', prefilter: 'onbeforeinput', sample: '/p?x=<img src=x onbeforeinput=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0241, name: 'Handler de evento onbeforepaste', regex: '[\s"\''/;`]onbeforepaste\s*=', prefilter: 'onbeforepaste', sample: '/p?x=<img src=x onbeforepaste=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0242, name: 'Handler de evento onbeforeprint', regex: '[\s"\''/;`]onbeforeprint\s*=', prefilter: 'onbeforeprint', sample: '/p?x=<img src=x onbeforeprint=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0243, name: 'Handler de evento onbeforetoggle', regex: '[\s"\''/;`]onbeforetoggle\s*=', prefilter: 'onbeforetoggle', sample: '/p?x=<img src=x onbeforetoggle=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0244, name: 'Handler de evento onbeforeunload', regex: '[\s"\''/;`]onbeforeunload\s*=', prefilter: 'onbeforeunload', sample: '/p?x=<img src=x onbeforeunload=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0245, name: 'Handler de evento onbegin', regex: '[\s"\''/;`]onbegin\s*=', prefilter: 'onbegin', sample: '/p?x=<img src=x onbegin=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0246, name: 'Handler de evento onblur', regex: '[\s"\''/;`]onblur\s*=', prefilter: 'onblur', sample: '/p?x=<img src=x onblur=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0247, name: 'Handler de evento onbounce', regex: '[\s"\''/;`]onbounce\s*=', prefilter: 'onbounce', sample: '/p?x=<img src=x onbounce=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0248, name: 'Handler de evento oncanplay', regex: '[\s"\''/;`]oncanplay\s*=', prefilter: 'oncanplay', sample: '/p?x=<img src=x oncanplay=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0249, name: 'Handler de evento oncanplaythrough', regex: '[\s"\''/;`]oncanplaythrough\s*=', prefilter: 'oncanplaythrough', sample: '/p?x=<img src=x oncanplaythrough=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0250, name: 'Handler de evento onchange', regex: '[\s"\''/;`]onchange\s*=', prefilter: 'onchange', sample: '/p?x=<img src=x onchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0251, name: 'Handler de evento onclick', regex: '[\s"\''/;`]onclick\s*=', prefilter: 'onclick', sample: '/p?x=<img src=x onclick=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0252, name: 'Handler de evento onclose', regex: '[\s"\''/;`]onclose\s*=', prefilter: 'onclose', sample: '/p?x=<img src=x onclose=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0253, name: 'Handler de evento oncontextmenu', regex: '[\s"\''/;`]oncontextmenu\s*=', prefilter: 'oncontextmenu', sample: '/p?x=<img src=x oncontextmenu=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0254, name: 'Handler de evento oncopy', regex: '[\s"\''/;`]oncopy\s*=', prefilter: 'oncopy', sample: '/p?x=<img src=x oncopy=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0255, name: 'Handler de evento oncuechange', regex: '[\s"\''/;`]oncuechange\s*=', prefilter: 'oncuechange', sample: '/p?x=<img src=x oncuechange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0256, name: 'Handler de evento oncut', regex: '[\s"\''/;`]oncut\s*=', prefilter: 'oncut', sample: '/p?x=<img src=x oncut=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0257, name: 'Handler de evento ondblclick', regex: '[\s"\''/;`]ondblclick\s*=', prefilter: 'ondblclick', sample: '/p?x=<img src=x ondblclick=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0258, name: 'Handler de evento ondrag', regex: '[\s"\''/;`]ondrag\s*=', prefilter: 'ondrag', sample: '/p?x=<img src=x ondrag=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0259, name: 'Handler de evento ondragend', regex: '[\s"\''/;`]ondragend\s*=', prefilter: 'ondragend', sample: '/p?x=<img src=x ondragend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0260, name: 'Handler de evento ondragenter', regex: '[\s"\''/;`]ondragenter\s*=', prefilter: 'ondragenter', sample: '/p?x=<img src=x ondragenter=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0261, name: 'Handler de evento ondragexit', regex: '[\s"\''/;`]ondragexit\s*=', prefilter: 'ondragexit', sample: '/p?x=<img src=x ondragexit=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0262, name: 'Handler de evento ondragleave', regex: '[\s"\''/;`]ondragleave\s*=', prefilter: 'ondragleave', sample: '/p?x=<img src=x ondragleave=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0263, name: 'Handler de evento ondragover', regex: '[\s"\''/;`]ondragover\s*=', prefilter: 'ondragover', sample: '/p?x=<img src=x ondragover=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0264, name: 'Handler de evento ondragstart', regex: '[\s"\''/;`]ondragstart\s*=', prefilter: 'ondragstart', sample: '/p?x=<img src=x ondragstart=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0265, name: 'Handler de evento ondrop', regex: '[\s"\''/;`]ondrop\s*=', prefilter: 'ondrop', sample: '/p?x=<img src=x ondrop=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0266, name: 'Handler de evento ondurationchange', regex: '[\s"\''/;`]ondurationchange\s*=', prefilter: 'ondurationchange', sample: '/p?x=<img src=x ondurationchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0267, name: 'Handler de evento onend', regex: '[\s"\''/;`]onend\s*=', prefilter: 'onend', sample: '/p?x=<img src=x onend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0268, name: 'Handler de evento onended', regex: '[\s"\''/;`]onended\s*=', prefilter: 'onended', sample: '/p?x=<img src=x onended=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0269, name: 'Handler de evento onerror', regex: '[\s"\''/;`]onerror\s*=', prefilter: 'onerror', sample: '/p?x=<img src=x onerror=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0270, name: 'Handler de evento onfinish', regex: '[\s"\''/;`]onfinish\s*=', prefilter: 'onfinish', sample: '/p?x=<img src=x onfinish=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0271, name: 'Handler de evento onfocus', regex: '[\s"\''/;`]onfocus\s*=', prefilter: 'onfocus', sample: '/p?x=<img src=x onfocus=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0272, name: 'Handler de evento onfocusin', regex: '[\s"\''/;`]onfocusin\s*=', prefilter: 'onfocusin', sample: '/p?x=<img src=x onfocusin=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0273, name: 'Handler de evento onfocusout', regex: '[\s"\''/;`]onfocusout\s*=', prefilter: 'onfocusout', sample: '/p?x=<img src=x onfocusout=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0274, name: 'Handler de evento onformdata', regex: '[\s"\''/;`]onformdata\s*=', prefilter: 'onformdata', sample: '/p?x=<img src=x onformdata=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0275, name: 'Handler de evento onfullscreenchange', regex: '[\s"\''/;`]onfullscreenchange\s*=', prefilter: 'onfullscreenchange', sample: '/p?x=<img src=x onfullscreenchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0276, name: 'Handler de evento onhashchange', regex: '[\s"\''/;`]onhashchange\s*=', prefilter: 'onhashchange', sample: '/p?x=<img src=x onhashchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0277, name: 'Handler de evento oninput', regex: '[\s"\''/;`]oninput\s*=', prefilter: 'oninput', sample: '/p?x=<img src=x oninput=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0278, name: 'Handler de evento oninvalid', regex: '[\s"\''/;`]oninvalid\s*=', prefilter: 'oninvalid', sample: '/p?x=<img src=x oninvalid=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0279, name: 'Handler de evento onkeydown', regex: '[\s"\''/;`]onkeydown\s*=', prefilter: 'onkeydown', sample: '/p?x=<img src=x onkeydown=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0280, name: 'Handler de evento onkeypress', regex: '[\s"\''/;`]onkeypress\s*=', prefilter: 'onkeypress', sample: '/p?x=<img src=x onkeypress=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0281, name: 'Handler de evento onkeyup', regex: '[\s"\''/;`]onkeyup\s*=', prefilter: 'onkeyup', sample: '/p?x=<img src=x onkeyup=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0282, name: 'Handler de evento onload', regex: '[\s"\''/;`]onload\s*=', prefilter: 'onload', sample: '/p?x=<img src=x onload=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0283, name: 'Handler de evento onloadeddata', regex: '[\s"\''/;`]onloadeddata\s*=', prefilter: 'onloadeddata', sample: '/p?x=<img src=x onloadeddata=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0284, name: 'Handler de evento onloadedmetadata', regex: '[\s"\''/;`]onloadedmetadata\s*=', prefilter: 'onloadedmetadata', sample: '/p?x=<img src=x onloadedmetadata=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0285, name: 'Handler de evento onloadstart', regex: '[\s"\''/;`]onloadstart\s*=', prefilter: 'onloadstart', sample: '/p?x=<img src=x onloadstart=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0286, name: 'Handler de evento onmessage', regex: '[\s"\''/;`]onmessage\s*=', prefilter: 'onmessage', sample: '/p?x=<img src=x onmessage=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0287, name: 'Handler de evento onmousedown', regex: '[\s"\''/;`]onmousedown\s*=', prefilter: 'onmousedown', sample: '/p?x=<img src=x onmousedown=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0288, name: 'Handler de evento onmouseenter', regex: '[\s"\''/;`]onmouseenter\s*=', prefilter: 'onmouseenter', sample: '/p?x=<img src=x onmouseenter=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0289, name: 'Handler de evento onmouseleave', regex: '[\s"\''/;`]onmouseleave\s*=', prefilter: 'onmouseleave', sample: '/p?x=<img src=x onmouseleave=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0290, name: 'Handler de evento onmousemove', regex: '[\s"\''/;`]onmousemove\s*=', prefilter: 'onmousemove', sample: '/p?x=<img src=x onmousemove=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0291, name: 'Handler de evento onmouseout', regex: '[\s"\''/;`]onmouseout\s*=', prefilter: 'onmouseout', sample: '/p?x=<img src=x onmouseout=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0292, name: 'Handler de evento onmouseover', regex: '[\s"\''/;`]onmouseover\s*=', prefilter: 'onmouseover', sample: '/p?x=<img src=x onmouseover=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0293, name: 'Handler de evento onmouseup', regex: '[\s"\''/;`]onmouseup\s*=', prefilter: 'onmouseup', sample: '/p?x=<img src=x onmouseup=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0294, name: 'Handler de evento onmousewheel', regex: '[\s"\''/;`]onmousewheel\s*=', prefilter: 'onmousewheel', sample: '/p?x=<img src=x onmousewheel=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0295, name: 'Handler de evento onpagehide', regex: '[\s"\''/;`]onpagehide\s*=', prefilter: 'onpagehide', sample: '/p?x=<img src=x onpagehide=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0296, name: 'Handler de evento onpageshow', regex: '[\s"\''/;`]onpageshow\s*=', prefilter: 'onpageshow', sample: '/p?x=<img src=x onpageshow=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0297, name: 'Handler de evento onpaste', regex: '[\s"\''/;`]onpaste\s*=', prefilter: 'onpaste', sample: '/p?x=<img src=x onpaste=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0298, name: 'Handler de evento onpause', regex: '[\s"\''/;`]onpause\s*=', prefilter: 'onpause', sample: '/p?x=<img src=x onpause=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0299, name: 'Handler de evento onplay', regex: '[\s"\''/;`]onplay\s*=', prefilter: 'onplay', sample: '/p?x=<img src=x onplay=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0300, name: 'Handler de evento onplaying', regex: '[\s"\''/;`]onplaying\s*=', prefilter: 'onplaying', sample: '/p?x=<img src=x onplaying=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0301, name: 'Handler de evento onpointercancel', regex: '[\s"\''/;`]onpointercancel\s*=', prefilter: 'onpointercancel', sample: '/p?x=<img src=x onpointercancel=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0302, name: 'Handler de evento onpointerdown', regex: '[\s"\''/;`]onpointerdown\s*=', prefilter: 'onpointerdown', sample: '/p?x=<img src=x onpointerdown=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0303, name: 'Handler de evento onpointerenter', regex: '[\s"\''/;`]onpointerenter\s*=', prefilter: 'onpointerenter', sample: '/p?x=<img src=x onpointerenter=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0304, name: 'Handler de evento onpointerleave', regex: '[\s"\''/;`]onpointerleave\s*=', prefilter: 'onpointerleave', sample: '/p?x=<img src=x onpointerleave=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0305, name: 'Handler de evento onpointermove', regex: '[\s"\''/;`]onpointermove\s*=', prefilter: 'onpointermove', sample: '/p?x=<img src=x onpointermove=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0306, name: 'Handler de evento onpointerout', regex: '[\s"\''/;`]onpointerout\s*=', prefilter: 'onpointerout', sample: '/p?x=<img src=x onpointerout=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0307, name: 'Handler de evento onpointerover', regex: '[\s"\''/;`]onpointerover\s*=', prefilter: 'onpointerover', sample: '/p?x=<img src=x onpointerover=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0308, name: 'Handler de evento onpointerrawupdate', regex: '[\s"\''/;`]onpointerrawupdate\s*=', prefilter: 'onpointerrawupdate', sample: '/p?x=<img src=x onpointerrawupdate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0309, name: 'Handler de evento onpointerup', regex: '[\s"\''/;`]onpointerup\s*=', prefilter: 'onpointerup', sample: '/p?x=<img src=x onpointerup=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0310, name: 'Handler de evento onpopstate', regex: '[\s"\''/;`]onpopstate\s*=', prefilter: 'onpopstate', sample: '/p?x=<img src=x onpopstate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0311, name: 'Handler de evento onprogress', regex: '[\s"\''/;`]onprogress\s*=', prefilter: 'onprogress', sample: '/p?x=<img src=x onprogress=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0312, name: 'Handler de evento onratechange', regex: '[\s"\''/;`]onratechange\s*=', prefilter: 'onratechange', sample: '/p?x=<img src=x onratechange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0313, name: 'Handler de evento onrepeat', regex: '[\s"\''/;`]onrepeat\s*=', prefilter: 'onrepeat', sample: '/p?x=<img src=x onrepeat=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0314, name: 'Handler de evento onreset', regex: '[\s"\''/;`]onreset\s*=', prefilter: 'onreset', sample: '/p?x=<img src=x onreset=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0315, name: 'Handler de evento onresize', regex: '[\s"\''/;`]onresize\s*=', prefilter: 'onresize', sample: '/p?x=<img src=x onresize=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0316, name: 'Handler de evento onscroll', regex: '[\s"\''/;`]onscroll\s*=', prefilter: 'onscroll', sample: '/p?x=<img src=x onscroll=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0317, name: 'Handler de evento onscrollend', regex: '[\s"\''/;`]onscrollend\s*=', prefilter: 'onscrollend', sample: '/p?x=<img src=x onscrollend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0318, name: 'Handler de evento onsearch', regex: '[\s"\''/;`]onsearch\s*=', prefilter: 'onsearch', sample: '/p?x=<img src=x onsearch=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0319, name: 'Handler de evento onseeked', regex: '[\s"\''/;`]onseeked\s*=', prefilter: 'onseeked', sample: '/p?x=<img src=x onseeked=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0320, name: 'Handler de evento onseeking', regex: '[\s"\''/;`]onseeking\s*=', prefilter: 'onseeking', sample: '/p?x=<img src=x onseeking=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0321, name: 'Handler de evento onselect', regex: '[\s"\''/;`]onselect\s*=', prefilter: 'onselect', sample: '/p?x=<img src=x onselect=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0322, name: 'Handler de evento onselectionchange', regex: '[\s"\''/;`]onselectionchange\s*=', prefilter: 'onselectionchange', sample: '/p?x=<img src=x onselectionchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0323, name: 'Handler de evento onselectstart', regex: '[\s"\''/;`]onselectstart\s*=', prefilter: 'onselectstart', sample: '/p?x=<img src=x onselectstart=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0324, name: 'Handler de evento onshow', regex: '[\s"\''/;`]onshow\s*=', prefilter: 'onshow', sample: '/p?x=<img src=x onshow=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0325, name: 'Handler de evento onstart', regex: '[\s"\''/;`]onstart\s*=', prefilter: 'onstart', sample: '/p?x=<img src=x onstart=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0326, name: 'Handler de evento onstorage', regex: '[\s"\''/;`]onstorage\s*=', prefilter: 'onstorage', sample: '/p?x=<img src=x onstorage=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0327, name: 'Handler de evento onsubmit', regex: '[\s"\''/;`]onsubmit\s*=', prefilter: 'onsubmit', sample: '/p?x=<img src=x onsubmit=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0328, name: 'Handler de evento onsuspend', regex: '[\s"\''/;`]onsuspend\s*=', prefilter: 'onsuspend', sample: '/p?x=<img src=x onsuspend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0329, name: 'Handler de evento ontimeupdate', regex: '[\s"\''/;`]ontimeupdate\s*=', prefilter: 'ontimeupdate', sample: '/p?x=<img src=x ontimeupdate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0330, name: 'Handler de evento ontoggle', regex: '[\s"\''/;`]ontoggle\s*=', prefilter: 'ontoggle', sample: '/p?x=<img src=x ontoggle=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0331, name: 'Handler de evento ontouchend', regex: '[\s"\''/;`]ontouchend\s*=', prefilter: 'ontouchend', sample: '/p?x=<img src=x ontouchend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0332, name: 'Handler de evento ontouchmove', regex: '[\s"\''/;`]ontouchmove\s*=', prefilter: 'ontouchmove', sample: '/p?x=<img src=x ontouchmove=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0333, name: 'Handler de evento ontouchstart', regex: '[\s"\''/;`]ontouchstart\s*=', prefilter: 'ontouchstart', sample: '/p?x=<img src=x ontouchstart=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0334, name: 'Handler de evento ontransitioncancel', regex: '[\s"\''/;`]ontransitioncancel\s*=', prefilter: 'ontransitioncancel', sample: '/p?x=<img src=x ontransitioncancel=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0335, name: 'Handler de evento ontransitionend', regex: '[\s"\''/;`]ontransitionend\s*=', prefilter: 'ontransitionend', sample: '/p?x=<img src=x ontransitionend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0336, name: 'Handler de evento ontransitionrun', regex: '[\s"\''/;`]ontransitionrun\s*=', prefilter: 'ontransitionrun', sample: '/p?x=<img src=x ontransitionrun=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0337, name: 'Handler de evento ontransitionstart', regex: '[\s"\''/;`]ontransitionstart\s*=', prefilter: 'ontransitionstart', sample: '/p?x=<img src=x ontransitionstart=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0338, name: 'Handler de evento onunhandledrejection', regex: '[\s"\''/;`]onunhandledrejection\s*=', prefilter: 'onunhandledrejection', sample: '/p?x=<img src=x onunhandledrejection=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0339, name: 'Handler de evento onunload', regex: '[\s"\''/;`]onunload\s*=', prefilter: 'onunload', sample: '/p?x=<img src=x onunload=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0340, name: 'Handler de evento onvolumechange', regex: '[\s"\''/;`]onvolumechange\s*=', prefilter: 'onvolumechange', sample: '/p?x=<img src=x onvolumechange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0341, name: 'Handler de evento onwaiting', regex: '[\s"\''/;`]onwaiting\s*=', prefilter: 'onwaiting', sample: '/p?x=<img src=x onwaiting=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0342, name: 'Handler de evento onwebkitanimationend', regex: '[\s"\''/;`]onwebkitanimationend\s*=', prefilter: 'onwebkitanimationend', sample: '/p?x=<img src=x onwebkitanimationend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0343, name: 'Handler de evento onwebkitanimationiteration', regex: '[\s"\''/;`]onwebkitanimationiteration\s*=', prefilter: 'onwebkitanimationiteration', sample: '/p?x=<img src=x onwebkitanimationiteration=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0344, name: 'Handler de evento onwebkitanimationstart', regex: '[\s"\''/;`]onwebkitanimationstart\s*=', prefilter: 'onwebkitanimationstart', sample: '/p?x=<img src=x onwebkitanimationstart=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0345, name: 'Handler de evento onwebkittransitionend', regex: '[\s"\''/;`]onwebkittransitionend\s*=', prefilter: 'onwebkittransitionend', sample: '/p?x=<img src=x onwebkittransitionend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0346, name: 'Handler de evento onwheel', regex: '[\s"\''/;`]onwheel\s*=', prefilter: 'onwheel', sample: '/p?x=<img src=x onwheel=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0347, name: 'Handler de evento onactivate', regex: '[\s"\''/;`]onactivate\s*=', prefilter: 'onactivate', sample: '/p?x=<img src=x onactivate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0348, name: 'Handler de evento onbeforeactivate', regex: '[\s"\''/;`]onbeforeactivate\s*=', prefilter: 'onbeforeactivate', sample: '/p?x=<img src=x onbeforeactivate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0349, name: 'Handler de evento onbeforedeactivate', regex: '[\s"\''/;`]onbeforedeactivate\s*=', prefilter: 'onbeforedeactivate', sample: '/p?x=<img src=x onbeforedeactivate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0350, name: 'Handler de evento ondeactivate', regex: '[\s"\''/;`]ondeactivate\s*=', prefilter: 'ondeactivate', sample: '/p?x=<img src=x ondeactivate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0351, name: 'Handler de evento onreadystatechange', regex: '[\s"\''/;`]onreadystatechange\s*=', prefilter: 'onreadystatechange', sample: '/p?x=<img src=x onreadystatechange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0352, name: 'Handler de evento onfilterchange', regex: '[\s"\''/;`]onfilterchange\s*=', prefilter: 'onfilterchange', sample: '/p?x=<img src=x onfilterchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0353, name: 'Handler de evento onpropertychange', regex: '[\s"\''/;`]onpropertychange\s*=', prefilter: 'onpropertychange', sample: '/p?x=<img src=x onpropertychange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0354, name: 'Handler de evento onmove', regex: '[\s"\''/;`]onmove\s*=', prefilter: 'onmove', sample: '/p?x=<img src=x onmove=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0355, name: 'Handler de evento onmoveend', regex: '[\s"\''/;`]onmoveend\s*=', prefilter: 'onmoveend', sample: '/p?x=<img src=x onmoveend=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0356, name: 'Handler de evento onmovestart', regex: '[\s"\''/;`]onmovestart\s*=', prefilter: 'onmovestart', sample: '/p?x=<img src=x onmovestart=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0357, name: 'Handler de evento onerrorupdate', regex: '[\s"\''/;`]onerrorupdate\s*=', prefilter: 'onerrorupdate', sample: '/p?x=<img src=x onerrorupdate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0358, name: 'Handler de evento onhelp', regex: '[\s"\''/;`]onhelp\s*=', prefilter: 'onhelp', sample: '/p?x=<img src=x onhelp=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0359, name: 'Handler de evento onlosecapture', regex: '[\s"\''/;`]onlosecapture\s*=', prefilter: 'onlosecapture', sample: '/p?x=<img src=x onlosecapture=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0360, name: 'Handler de evento onrowenter', regex: '[\s"\''/;`]onrowenter\s*=', prefilter: 'onrowenter', sample: '/p?x=<img src=x onrowenter=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0361, name: 'Handler de evento onrowexit', regex: '[\s"\''/;`]onrowexit\s*=', prefilter: 'onrowexit', sample: '/p?x=<img src=x onrowexit=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0362, name: 'Handler de evento onrowsdelete', regex: '[\s"\''/;`]onrowsdelete\s*=', prefilter: 'onrowsdelete', sample: '/p?x=<img src=x onrowsdelete=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0363, name: 'Handler de evento onrowsinserted', regex: '[\s"\''/;`]onrowsinserted\s*=', prefilter: 'onrowsinserted', sample: '/p?x=<img src=x onrowsinserted=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0364, name: 'Handler de evento onstop', regex: '[\s"\''/;`]onstop\s*=', prefilter: 'onstop', sample: '/p?x=<img src=x onstop=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0365, name: 'Handler de evento ondatasetchanged', regex: '[\s"\''/;`]ondatasetchanged\s*=', prefilter: 'ondatasetchanged', sample: '/p?x=<img src=x ondatasetchanged=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0366, name: 'Handler de evento ondataavailable', regex: '[\s"\''/;`]ondataavailable\s*=', prefilter: 'ondataavailable', sample: '/p?x=<img src=x ondataavailable=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0367, name: 'Handler de evento oncontrolselect', regex: '[\s"\''/;`]oncontrolselect\s*=', prefilter: 'oncontrolselect', sample: '/p?x=<img src=x oncontrolselect=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0368, name: 'Handler de evento onbeforeeditfocus', regex: '[\s"\''/;`]onbeforeeditfocus\s*=', prefilter: 'onbeforeeditfocus', sample: '/p?x=<img src=x onbeforeeditfocus=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0369, name: 'Handler de evento onbeforeupdate', regex: '[\s"\''/;`]onbeforeupdate\s*=', prefilter: 'onbeforeupdate', sample: '/p?x=<img src=x onbeforeupdate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0370, name: 'Handler de evento onafterupdate', regex: '[\s"\''/;`]onafterupdate\s*=', prefilter: 'onafterupdate', sample: '/p?x=<img src=x onafterupdate=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0371, name: 'Handler de evento onlayoutcomplete', regex: '[\s"\''/;`]onlayoutcomplete\s*=', prefilter: 'onlayoutcomplete', sample: '/p?x=<img src=x onlayoutcomplete=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0372, name: 'Handler de evento onoffline', regex: '[\s"\''/;`]onoffline\s*=', prefilter: 'onoffline', sample: '/p?x=<img src=x onoffline=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0373, name: 'Handler de evento ononline', regex: '[\s"\''/;`]ononline\s*=', prefilter: 'ononline', sample: '/p?x=<img src=x ononline=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0374, name: 'Handler de evento onsyncrestored', regex: '[\s"\''/;`]onsyncrestored\s*=', prefilter: 'onsyncrestored', sample: '/p?x=<img src=x onsyncrestored=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0375, name: 'Handler de evento onzoom', regex: '[\s"\''/;`]onzoom\s*=', prefilter: 'onzoom', sample: '/p?x=<img src=x onzoom=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0376, name: 'Handler de evento onbeforescriptexecute', regex: '[\s"\''/;`]onbeforescriptexecute\s*=', prefilter: 'onbeforescriptexecute', sample: '/p?x=<img src=x onbeforescriptexecute=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0377, name: 'Handler de evento onafterscriptexecute', regex: '[\s"\''/;`]onafterscriptexecute\s*=', prefilter: 'onafterscriptexecute', sample: '/p?x=<img src=x onafterscriptexecute=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0378, name: 'Handler de evento onmozfullscreenchange', regex: '[\s"\''/;`]onmozfullscreenchange\s*=', prefilter: 'onmozfullscreenchange', sample: '/p?x=<img src=x onmozfullscreenchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0379, name: 'Handler de evento onpointerlockchange', regex: '[\s"\''/;`]onpointerlockchange\s*=', prefilter: 'onpointerlockchange', sample: '/p?x=<img src=x onpointerlockchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0380, name: 'Handler de evento onvisibilitychange', regex: '[\s"\''/;`]onvisibilitychange\s*=', prefilter: 'onvisibilitychange', sample: '/p?x=<img src=x onvisibilitychange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0381, name: 'Handler de evento onsecuritypolicyviolation', regex: '[\s"\''/;`]onsecuritypolicyviolation\s*=', prefilter: 'onsecuritypolicyviolation', sample: '/p?x=<img src=x onsecuritypolicyviolation=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0382, name: 'Handler de evento onslotchange', regex: '[\s"\''/;`]onslotchange\s*=', prefilter: 'onslotchange', sample: '/p?x=<img src=x onslotchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0383, name: 'Handler de evento onkeystatuschange', regex: '[\s"\''/;`]onkeystatuschange\s*=', prefilter: 'onkeystatuschange', sample: '/p?x=<img src=x onkeystatuschange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0384, name: 'Handler de evento onencrypted', regex: '[\s"\''/;`]onencrypted\s*=', prefilter: 'onencrypted', sample: '/p?x=<img src=x onencrypted=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0385, name: 'Handler de evento onwaitingforkey', regex: '[\s"\''/;`]onwaitingforkey\s*=', prefilter: 'onwaitingforkey', sample: '/p?x=<img src=x onwaitingforkey=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0386, name: 'Handler de evento onmozpointerlockchange', regex: '[\s"\''/;`]onmozpointerlockchange\s*=', prefilter: 'onmozpointerlockchange', sample: '/p?x=<img src=x onmozpointerlockchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0387, name: 'Handler de evento onwebkitfullscreenchange', regex: '[\s"\''/;`]onwebkitfullscreenchange\s*=', prefilter: 'onwebkitfullscreenchange', sample: '/p?x=<img src=x onwebkitfullscreenchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0388, name: 'Handler de evento onwebkitmouseforcedown', regex: '[\s"\''/;`]onwebkitmouseforcedown\s*=', prefilter: 'onwebkitmouseforcedown', sample: '/p?x=<img src=x onwebkitmouseforcedown=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0389, name: 'Handler de evento onwebkitmouseforceup', regex: '[\s"\''/;`]onwebkitmouseforceup\s*=', prefilter: 'onwebkitmouseforceup', sample: '/p?x=<img src=x onwebkitmouseforceup=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0390, name: 'Handler de evento onwebkitmouseforcewillbegin', regex: '[\s"\''/;`]onwebkitmouseforcewillbegin\s*=', prefilter: 'onwebkitmouseforcewillbegin', sample: '/p?x=<img src=x onwebkitmouseforcewillbegin=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0391, name: 'Handler de evento onwebkitmouseforcechanged', regex: '[\s"\''/;`]onwebkitmouseforcechanged\s*=', prefilter: 'onwebkitmouseforcechanged', sample: '/p?x=<img src=x onwebkitmouseforcechanged=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0392, name: 'Handler de evento onwebkitplaybacktargetavailabilitychanged', regex: '[\s"\''/;`]onwebkitplaybacktargetavailabilitychanged\s*=', prefilter: 'onwebkitplaybacktargetavailabilitychanged', sample: '/p?x=<img src=x onwebkitplaybacktargetavailabilitychanged=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0393, name: 'Handler de evento ongotpointercapture', regex: '[\s"\''/;`]ongotpointercapture\s*=', prefilter: 'ongotpointercapture', sample: '/p?x=<img src=x ongotpointercapture=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0394, name: 'Handler de evento onlostpointercapture', regex: '[\s"\''/;`]onlostpointercapture\s*=', prefilter: 'onlostpointercapture', sample: '/p?x=<img src=x onlostpointercapture=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0395, name: 'Handler de evento onfullscreenerror', regex: '[\s"\''/;`]onfullscreenerror\s*=', prefilter: 'onfullscreenerror', sample: '/p?x=<img src=x onfullscreenerror=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0396, name: 'Handler de evento onpageswap', regex: '[\s"\''/;`]onpageswap\s*=', prefilter: 'onpageswap', sample: '/p?x=<img src=x onpageswap=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0397, name: 'Handler de evento onpagereveal', regex: '[\s"\''/;`]onpagereveal\s*=', prefilter: 'onpagereveal', sample: '/p?x=<img src=x onpagereveal=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0398, name: 'Handler de evento oncontentvisibilityautostatechange', regex: '[\s"\''/;`]oncontentvisibilityautostatechange\s*=', prefilter: 'oncontentvisibilityautostatechange', sample: '/p?x=<img src=x oncontentvisibilityautostatechange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0399, name: 'Handler de evento onscrollsnapchange', regex: '[\s"\''/;`]onscrollsnapchange\s*=', prefilter: 'onscrollsnapchange', sample: '/p?x=<img src=x onscrollsnapchange=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0400, name: 'Handler de evento onscrollsnapchanging', regex: '[\s"\''/;`]onscrollsnapchanging\s*=', prefilter: 'onscrollsnapchanging', sample: '/p?x=<img src=x onscrollsnapchanging=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0401, name: 'Handler de evento onbeforematch', regex: '[\s"\''/;`]onbeforematch\s*=', prefilter: 'onbeforematch', sample: '/p?x=<img src=x onbeforematch=alert(1)>', pl: 1 }
+  - { id: KW-SIG-XSS-0402, name: 'Handler de evento oncommand', regex: '[\s"\''/;`]oncommand\s*=', prefilter: 'oncommand', sample: '/p?x=<img src=x oncommand=alert(1)>', pl: 1 }

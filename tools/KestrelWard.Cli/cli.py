@@ -339,6 +339,58 @@ def cmd_validate_rules(args: argparse.Namespace) -> int:
     return 1 if errors > 0 else 0
 
 
+def cmd_signatures(args: argparse.Namespace) -> int:
+    """Relatório de cobertura do catálogo de assinaturas (Etapa 8): famílias, paranoia, OWASP, CWE e MITRE.
+
+    Lê os YAML do catálogo embutido (`src/KestrelWard.Core/Detection/Catalog/*.yaml`) ou de `--dir`.
+    Só leitura/contagem — a validação autoritativa (regex NonBacktracking, auto-teste de cada regra) é do
+    `SignatureCatalog` no KestrelWard.Core e dos testes .NET.
+    """
+    try:
+        import yaml  # PyYAML (opcional)
+    except ImportError:
+        print("[ERRO] PyYAML não está instalado ('pip install pyyaml').", file=sys.stderr)
+        return 2
+
+    files = sorted(args.dir.glob("*.yaml"))
+    if not files:
+        print(f"[ERRO] nenhum catálogo YAML em {args.dir}", file=sys.stderr)
+        return 2
+
+    rows = []
+    totals = Counter()
+    owasp, cwes, mitre = Counter(), Counter(), Counter()
+    for f in files:
+        doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        rules = doc.get("rules") or []
+        pl = Counter(int(r.get("pl", 1)) for r in rules)
+        kinds = Counter("regex" if r.get("regex") else "phrase" for r in rules)
+        rows.append((doc.get("family"), doc.get("category"), doc.get("owasp"), doc.get("cwe"), doc.get("mitre"),
+                     len(rules), pl[1], pl[2] + pl[3] + pl[4], kinds["regex"]))
+        totals.update({"rules": len(rules), "pl1": pl[1], "regex": kinds["regex"]})
+        for r in rules:
+            owasp[r.get("owasp") or doc.get("owasp")] += 1
+            cwes[r.get("cwe") or doc.get("cwe")] += 1
+            mitre[r.get("mitre") or doc.get("mitre")] += 1
+
+    if args.format == "json":
+        print(json.dumps({
+            "totals": dict(totals), "families": [dict(zip(
+                ("family", "category", "owasp", "cwe", "mitre", "rules", "pl1", "pl2plus", "regex"), r)) for r in rows],
+            "owasp": dict(owasp), "cwe": dict(cwes), "mitre": dict(mitre)}, indent=2, ensure_ascii=False))
+        return 0
+
+    print(f"# Catálogo de assinaturas KestrelWard — {totals['rules']} regras "
+          f"({totals['pl1']} em paranoia 1; {totals['regex']} regex NonBacktracking)\n")
+    print("| Família | Categoria | OWASP | CWE | MITRE | Regras | PL1 | PL2+ |")
+    print("|---|---|---|---|---|---:|---:|---:|")
+    for fam, cat, ow, cwe, mi, n, p1, p2, _ in sorted(rows, key=lambda r: -r[5]):
+        print(f"| `{fam}` | {cat} | {ow} | {cwe} | {mi} | {n} | {p1} | {p2} |")
+    print(f"\nOWASP Top 10 cobertas: {', '.join(sorted(k for k in owasp if k))}")
+    print(f"CWEs distintos: {len([k for k in cwes if k])} · técnicas MITRE distintas: {len([k for k in mitre if k])}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="kestrelward",
@@ -373,6 +425,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_val = sub.add_parser("validate-rules", help="Lint estrutural de pré-voo do YAML de Canary Traps (CI/pré-deploy).")
     p_val.add_argument("--file", type=Path, default=REPO_ROOT / "rules" / "attack-patterns" / "default-canary-rules.yaml")
     p_val.set_defaults(func=cmd_validate_rules)
+
+    p_sig = sub.add_parser("signatures", help="Relatório de cobertura do catálogo de assinaturas (OWASP/CWE/MITRE).")
+    p_sig.add_argument("--dir", type=Path, default=REPO_ROOT / "src" / "KestrelWard.Core" / "Detection" / "Catalog")
+    p_sig.add_argument("--format", choices=("md", "json"), default="md")
+    p_sig.set_defaults(func=cmd_signatures)
 
     return parser
 

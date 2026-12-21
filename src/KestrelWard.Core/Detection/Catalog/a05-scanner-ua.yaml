@@ -1,0 +1,131 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-SCANNER
+category: 'Automated Scanner / Attack Tool'
+owasp: 'A05:2021'
+cwe: CWE-200
+mitre: T1595.002
+severity: 2
+target: user_agent
+rules:
+  - { id: KW-SIG-SCANNER-0001, phrase: 'sqlmap', pl: 1 }
+  - { id: KW-SIG-SCANNER-0002, phrase: 'nikto', pl: 1 }
+  - { id: KW-SIG-SCANNER-0003, phrase: 'nuclei', pl: 1 }
+  - { id: KW-SIG-SCANNER-0004, phrase: 'masscan', pl: 1 }
+  - { id: KW-SIG-SCANNER-0005, phrase: 'zgrab', pl: 1 }
+  - { id: KW-SIG-SCANNER-0006, phrase: 'nmap scripting engine', pl: 1 }
+  - { id: KW-SIG-SCANNER-0007, phrase: 'nmap nse', pl: 1 }
+  - { id: KW-SIG-SCANNER-0008, phrase: 'acunetix', pl: 1 }
+  - { id: KW-SIG-SCANNER-0009, phrase: 'netsparker', pl: 1 }
+  - { id: KW-SIG-SCANNER-0010, phrase: 'invicti', pl: 1 }
+  - { id: KW-SIG-SCANNER-0011, phrase: 'wpscan', pl: 1 }
+  - { id: KW-SIG-SCANNER-0012, phrase: 'dirbuster', pl: 1 }
+  - { id: KW-SIG-SCANNER-0013, phrase: 'gobuster', pl: 1 }
+  - { id: KW-SIG-SCANNER-0014, phrase: 'feroxbuster', pl: 1 }
+  - { id: KW-SIG-SCANNER-0015, phrase: 'dirsearch', pl: 1 }
+  - { id: KW-SIG-SCANNER-0016, phrase: 'fuzz faster u fool', pl: 1 }
+  - { id: KW-SIG-SCANNER-0017, phrase: 'wfuzz', pl: 1 }
+  - { id: KW-SIG-SCANNER-0018, phrase: 'hydra', pl: 1 }
+  - { id: KW-SIG-SCANNER-0019, phrase: 'medusa', pl: 1 }
+  - { id: KW-SIG-SCANNER-0020, phrase: 'owasp zap', pl: 1 }
+  - { id: KW-SIG-SCANNER-0021, phrase: 'zaproxy', pl: 1 }
+  - { id: KW-SIG-SCANNER-0022, phrase: 'openvas', pl: 1 }
+  - { id: KW-SIG-SCANNER-0023, phrase: 'nessus', pl: 1 }
+  - { id: KW-SIG-SCANNER-0024, phrase: 'qualys', pl: 1 }
+  - { id: KW-SIG-SCANNER-0025, phrase: 'w3af', pl: 1 }
+  - { id: KW-SIG-SCANNER-0026, phrase: 'arachni', pl: 1 }
+  - { id: KW-SIG-SCANNER-0027, phrase: 'skipfish', pl: 1 }
+  - { id: KW-SIG-SCANNER-0028, phrase: 'commix', pl: 1 }
+  - { id: KW-SIG-SCANNER-0029, phrase: 'xsstrike', pl: 1 }
+  - { id: KW-SIG-SCANNER-0030, phrase: 'dalfox', pl: 1 }
+  - { id: KW-SIG-SCANNER-0031, phrase: 'tplmap', pl: 1 }
+  - { id: KW-SIG-SCANNER-0032, phrase: 'jaeles', pl: 1 }
+  - { id: KW-SIG-SCANNER-0033, phrase: 'whatweb', pl: 1 }
+  - { id: KW-SIG-SCANNER-0034, phrase: 'joomscan', pl: 1 }
+  - { id: KW-SIG-SCANNER-0035, phrase: 'droopescan', pl: 1 }
+  - { id: KW-SIG-SCANNER-0036, phrase: 'cmsmap', pl: 1 }
+  - { id: KW-SIG-SCANNER-0037, phrase: 'wapiti', pl: 1 }
+  - { id: KW-SIG-SCANNER-0038, phrase: 'vega/', pl: 1 }
+  - { id: KW-SIG-SCANNER-0039, phrase: 'paros', pl: 1 }
+  - { id: KW-SIG-SCANNER-0040, phrase: 'webinspect', pl: 1 }
+  - { id: KW-SIG-SCANNER-0041, phrase: 'appscan', pl: 1 }
+  - { id: KW-SIG-SCANNER-0042, phrase: 'grabber', pl: 1 }
+  - { id: KW-SIG-SCANNER-0043, phrase: 'metasploit', pl: 1 }
+  - { id: KW-SIG-SCANNER-0044, phrase: 'havij', pl: 1 }
+  - { id: KW-SIG-SCANNER-0045, phrase: 'fimap', pl: 1 }
+  - { id: KW-SIG-SCANNER-0046, phrase: 'sqlninja', pl: 1 }
+  - { id: KW-SIG-SCANNER-0047, phrase: 'bsqlbf', pl: 1 }
+  - { id: KW-SIG-SCANNER-0048, phrase: 'absinthe', pl: 1 }
+  - { id: KW-SIG-SCANNER-0049, phrase: 'pangolin', pl: 1 }
+  - { id: KW-SIG-SCANNER-0050, phrase: 'morfeus', pl: 1 }
+  - { id: KW-SIG-SCANNER-0051, phrase: 'zmeu', pl: 1 }
+  - { id: KW-SIG-SCANNER-0052, phrase: 'jorgee', pl: 1 }
+  - { id: KW-SIG-SCANNER-0053, phrase: 'struts-pwn', pl: 1 }
+  - { id: KW-SIG-SCANNER-0054, phrase: 'log4j-scan', pl: 1 }
+  - { id: KW-SIG-SCANNER-0055, phrase: 'interactsh', pl: 1 }
+  - { id: KW-SIG-SCANNER-0056, phrase: 'l9explore', pl: 1 }
+  - { id: KW-SIG-SCANNER-0057, phrase: 'l9tcpid', pl: 1 }
+  - { id: KW-SIG-SCANNER-0058, phrase: 'nimbostratus', pl: 1 }
+  - { id: KW-SIG-SCANNER-0059, phrase: 'httprint', pl: 1 }
+  - { id: KW-SIG-SCANNER-0060, phrase: 'webshag', pl: 1 }
+  - { id: KW-SIG-SCANNER-0061, phrase: 'uniscan', pl: 1 }
+  - { id: KW-SIG-SCANNER-0062, phrase: 'brutus', pl: 1 }
+  - { id: KW-SIG-SCANNER-0063, phrase: 'crowdstrike falcon sandbox', pl: 1 }
+  - { id: KW-SIG-SCANNER-0064, phrase: 'black widow', pl: 1 }
+  - { id: KW-SIG-SCANNER-0065, phrase: 'sitelockspider', pl: 1 }
+  - { id: KW-SIG-SCANNER-0066, phrase: 'muieblackcat', pl: 1 }
+  - { id: KW-SIG-SCANNER-0067, phrase: 'detectify', pl: 1 }
+  - { id: KW-SIG-SCANNER-0068, phrase: 'probely', pl: 1 }
+  - { id: KW-SIG-SCANNER-0069, phrase: 'intruder.io', pl: 1 }
+  - { id: KW-SIG-SCANNER-0070, phrase: 'hakrawler', pl: 1 }
+  - { id: KW-SIG-SCANNER-0071, phrase: 'katana/', pl: 1 }
+  - { id: KW-SIG-SCANNER-0072, phrase: 'gospider', pl: 1 }
+  - { id: KW-SIG-SCANNER-0073, phrase: 'nuclei - open-source', pl: 1 }
+  - { id: KW-SIG-SCANNER-0074, phrase: 'xray/', pl: 1 }
+  - { id: KW-SIG-SCANNER-0075, phrase: 'goby', pl: 1 }
+  - { id: KW-SIG-SCANNER-0076, phrase: 'afrog', pl: 1 }
+  - { id: KW-SIG-SCANNER-0077, phrase: 'pocsuite', pl: 1 }
+  - { id: KW-SIG-SCANNER-0078, phrase: 'osv-scanner', pl: 1 }
+  - { id: KW-SIG-SCANNER-0079, phrase: 'cyberscan', pl: 1 }
+  - { id: KW-SIG-SCANNER-0080, phrase: 'keydrop.io', pl: 1 }
+  - { id: KW-SIG-SCANNER-0081, phrase: 'webfuzz', pl: 1 }
+  - { id: KW-SIG-SCANNER-0082, phrase: 'sqlibf', pl: 1 }
+  - { id: KW-SIG-SCANNER-0083, phrase: 'cgichk', pl: 1 }
+  - { id: KW-SIG-SCANNER-0084, phrase: 'n-stealth', pl: 1 }
+  - { id: KW-SIG-SCANNER-0085, phrase: 'mysqloit', pl: 1 }
+  - { id: KW-SIG-SCANNER-0086, phrase: 'teh forest lobster', pl: 1 }
+  - { id: KW-SIG-SCANNER-0087, phrase: 'zgrab/0', pl: 1 }
+  - { id: KW-SIG-SCANNER-0088, phrase: 'mozilla/5.0 zgrab', pl: 1 }
+  - { id: KW-SIG-SCANNER-0089, phrase: 'masscan-ng', pl: 1 }
+  - { id: KW-SIG-SCANNER-0090, phrase: 'censysinspect', pl: 1 }
+  - { id: KW-SIG-SCANNER-0091, phrase: 'internet-measurement', pl: 1 }
+  - { id: KW-SIG-SCANNER-0092, phrase: 'expanse, a palo alto', pl: 1 }
+  - { id: KW-SIG-SCANNER-0093, phrase: 'netsystemsresearch', pl: 1 }
+  - { id: KW-SIG-SCANNER-0094, phrase: 'odin.io', pl: 1 }
+  - { id: KW-SIG-SCANNER-0095, phrase: 'leakix', pl: 1 }
+  - { id: KW-SIG-SCANNER-0096, name: 'Shellshock no User-Agent', phrase: '() {', pl: 1, severity: 5, cwe: CWE-78, mitre: T1190, references: ['CVE-2014-6271'] }
+  - { id: KW-SIG-SCANNER-0097, phrase: 'libwww-perl', pl: 2 }
+  - { id: KW-SIG-SCANNER-0098, phrase: 'lwp-trivial', pl: 2 }
+  - { id: KW-SIG-SCANNER-0099, phrase: 'shodan', pl: 2 }
+  - { id: KW-SIG-SCANNER-0100, phrase: 'expanse', pl: 2 }
+  - { id: KW-SIG-SCANNER-0101, phrase: 'censys', pl: 2 }
+  - { id: KW-SIG-SCANNER-0102, phrase: 'binaryedge', pl: 2 }
+  - { id: KW-SIG-SCANNER-0103, phrase: 'onyphe', pl: 2 }
+  - { id: KW-SIG-SCANNER-0104, phrase: 'zoomeye', pl: 2 }
+  - { id: KW-SIG-SCANNER-0105, phrase: 'fofa', pl: 2 }
+  - { id: KW-SIG-SCANNER-0106, phrase: 'python-requests', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0107, phrase: 'python-urllib', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0108, phrase: 'curl/', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0109, phrase: 'wget/', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0110, phrase: 'go-http-client', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0111, phrase: 'java/1.', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0112, phrase: 'java/11', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0113, phrase: 'java/17', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0114, phrase: 'libcurl', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0115, phrase: 'aiohttp', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0116, phrase: 'axios/', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0117, phrase: 'node-fetch', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0118, phrase: 'postmanruntime', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0119, phrase: 'insomnia', pl: 3, severity: 1 }
+  - { id: KW-SIG-SCANNER-0120, phrase: 'httpie', pl: 3, severity: 1 }

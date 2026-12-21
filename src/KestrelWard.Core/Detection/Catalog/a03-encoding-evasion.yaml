@@ -1,0 +1,48 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-EVASION
+category: 'Encoding Evasion'
+owasp: 'A03:2021'
+cwe: CWE-172
+mitre: T1027
+severity: 3
+target: url
+rules:
+  - { id: KW-SIG-EVASION-0001, phrase: '%00', pl: 1 }
+  - { id: KW-SIG-EVASION-0002, phrase: '%2500', pl: 1 }
+  - { id: KW-SIG-EVASION-0003, phrase: '%252e', pl: 1 }
+  - { id: KW-SIG-EVASION-0004, phrase: '%252f', pl: 1 }
+  - { id: KW-SIG-EVASION-0005, phrase: '%255c', pl: 1 }
+  - { id: KW-SIG-EVASION-0006, phrase: '%253c', pl: 1 }
+  - { id: KW-SIG-EVASION-0007, phrase: '%253e', pl: 1 }
+  - { id: KW-SIG-EVASION-0008, phrase: '%2527', pl: 1 }
+  - { id: KW-SIG-EVASION-0009, phrase: '%2522', pl: 1 }
+  - { id: KW-SIG-EVASION-0010, phrase: '%c0%af', pl: 1 }
+  - { id: KW-SIG-EVASION-0011, phrase: '%c0%ae', pl: 1 }
+  - { id: KW-SIG-EVASION-0012, phrase: '%c1%9c', pl: 1 }
+  - { id: KW-SIG-EVASION-0013, phrase: '%c1%1c', pl: 1 }
+  - { id: KW-SIG-EVASION-0014, phrase: '%e0%80%af', pl: 1 }
+  - { id: KW-SIG-EVASION-0015, phrase: '%f0%80%80%af', pl: 1 }
+  - { id: KW-SIG-EVASION-0016, phrase: '%u002e', pl: 1 }
+  - { id: KW-SIG-EVASION-0017, phrase: '%u002f', pl: 1 }
+  - { id: KW-SIG-EVASION-0018, phrase: '%u005c', pl: 1 }
+  - { id: KW-SIG-EVASION-0019, phrase: '%u0027', pl: 1 }
+  - { id: KW-SIG-EVASION-0020, phrase: '%u003c', pl: 1 }
+  - { id: KW-SIG-EVASION-0021, phrase: '%u2215', pl: 1 }
+  - { id: KW-SIG-EVASION-0022, phrase: '%u2216', pl: 1 }
+  - { id: KW-SIG-EVASION-0023, phrase: '%ef%bc%8f', pl: 1 }
+  - { id: KW-SIG-EVASION-0024, phrase: '%ef%bc%8e', pl: 1 }
+  - { id: KW-SIG-EVASION-0025, phrase: '%uff0e', pl: 1 }
+  - { id: KW-SIG-EVASION-0026, phrase: '%uff0f', pl: 1 }
+  - { id: KW-SIG-EVASION-0027, phrase: '\x00', pl: 1 }
+  - { id: KW-SIG-EVASION-0028, phrase: '%25%32%65', pl: 1 }
+  - { id: KW-SIG-EVASION-0029, phrase: '%%30%30', pl: 1 }
+  - { id: KW-SIG-EVASION-0030, phrase: '&#x2e;&#x2e;', pl: 1 }
+  - { id: KW-SIG-EVASION-0031, phrase: '\u0000', pl: 1 }
+  - { id: KW-SIG-EVASION-0032, phrase: '%e2%80%ae', pl: 2 }
+  - { id: KW-SIG-EVASION-0033, phrase: '%e2%80%8b', pl: 3, severity: 1 }
+  - { id: KW-SIG-EVASION-0034, phrase: '%ef%bb%bf', pl: 3, severity: 1 }
+  - { id: KW-SIG-EVASION-0035, name: 'UTF-8 overlong', regex: '%(?:c0|c1)%[89ab][0-9a-f]|%e0%[89][0-9a-f]|%f0%8[0-9a-f]|%(?:f8|fc)%[89ab][0-9a-f]', prefilter: '%', sample: '/x?p=%c0%ae', pl: 1 }
+  - { id: KW-SIG-EVASION-0036, name: 'Codificação %u (IIS)', regex: '%u[0-9a-f]{4}', prefilter: '%u', sample: '/x?p=%u0041', pl: 2 }
+  - { id: KW-SIG-EVASION-0037, name: 'Codificação tripla', regex: '%25(?:25)+[0-9a-f]{2}', prefilter: '%2525', sample: '/x?p=%25252e', pl: 1 }

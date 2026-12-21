@@ -1,0 +1,159 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-SSTI
+category: 'Server-Side Template Injection'
+owasp: 'A03:2021'
+cwe: CWE-1336
+mitre: T1190
+severity: 5
+target: url
+rules:
+  - { id: KW-SIG-SSTI-0001, phrase: '{{7*7}}', pl: 1 }
+  - { id: KW-SIG-SSTI-0002, phrase: '{{7*''7''}}', pl: 1 }
+  - { id: KW-SIG-SSTI-0003, phrase: '{{7*7', pl: 1 }
+  - { id: KW-SIG-SSTI-0004, phrase: '${7*7}', pl: 1 }
+  - { id: KW-SIG-SSTI-0005, phrase: '#{7*7}', pl: 1 }
+  - { id: KW-SIG-SSTI-0006, phrase: '<%= 7*7 %>', pl: 1 }
+  - { id: KW-SIG-SSTI-0007, phrase: '<%=7*7%>', pl: 1 }
+  - { id: KW-SIG-SSTI-0008, phrase: '${{7*7}}', pl: 1 }
+  - { id: KW-SIG-SSTI-0009, phrase: '{{=7*7}}', pl: 1 }
+  - { id: KW-SIG-SSTI-0010, phrase: '@(7*7)', pl: 1 }
+  - { id: KW-SIG-SSTI-0011, phrase: '[[${7*7}]]', pl: 1 }
+  - { id: KW-SIG-SSTI-0012, phrase: '{7*7}', pl: 1 }
+  - { id: KW-SIG-SSTI-0013, phrase: '*{7*7}', pl: 1 }
+  - { id: KW-SIG-SSTI-0014, phrase: '{{config', pl: 1 }
+  - { id: KW-SIG-SSTI-0015, phrase: '{{config.items()', pl: 1 }
+  - { id: KW-SIG-SSTI-0016, phrase: '{{self.', pl: 1 }
+  - { id: KW-SIG-SSTI-0017, phrase: '{{request.', pl: 1 }
+  - { id: KW-SIG-SSTI-0018, phrase: '{{url_for', pl: 1 }
+  - { id: KW-SIG-SSTI-0019, phrase: '{{get_flashed_messages', pl: 1 }
+  - { id: KW-SIG-SSTI-0020, phrase: '{{lipsum', pl: 1 }
+  - { id: KW-SIG-SSTI-0021, phrase: '{{cycler', pl: 1 }
+  - { id: KW-SIG-SSTI-0022, phrase: '{{joiner', pl: 1 }
+  - { id: KW-SIG-SSTI-0023, phrase: '{{namespace', pl: 1 }
+  - { id: KW-SIG-SSTI-0024, phrase: '{{range.', pl: 1 }
+  - { id: KW-SIG-SSTI-0025, phrase: '__class__', pl: 1 }
+  - { id: KW-SIG-SSTI-0026, phrase: '__mro__', pl: 1 }
+  - { id: KW-SIG-SSTI-0027, phrase: '__subclasses__', pl: 1 }
+  - { id: KW-SIG-SSTI-0028, phrase: '__globals__', pl: 1 }
+  - { id: KW-SIG-SSTI-0029, phrase: '__builtins__', pl: 1 }
+  - { id: KW-SIG-SSTI-0030, phrase: '__import__', pl: 1 }
+  - { id: KW-SIG-SSTI-0031, phrase: '__init__.__globals__', pl: 1 }
+  - { id: KW-SIG-SSTI-0032, phrase: '__base__', pl: 1 }
+  - { id: KW-SIG-SSTI-0033, phrase: '__bases__', pl: 1 }
+  - { id: KW-SIG-SSTI-0034, phrase: '__getattribute__', pl: 1 }
+  - { id: KW-SIG-SSTI-0035, phrase: '__dict__', pl: 1 }
+  - { id: KW-SIG-SSTI-0036, phrase: '__reduce__', pl: 1 }
+  - { id: KW-SIG-SSTI-0037, phrase: '__reduce_ex__', pl: 1 }
+  - { id: KW-SIG-SSTI-0038, phrase: '__loader__', pl: 1 }
+  - { id: KW-SIG-SSTI-0039, phrase: '__spec__', pl: 1 }
+  - { id: KW-SIG-SSTI-0040, phrase: '.mro()', pl: 1 }
+  - { id: KW-SIG-SSTI-0041, phrase: '|attr(', pl: 1 }
+  - { id: KW-SIG-SSTI-0042, phrase: '|attr ', pl: 1 }
+  - { id: KW-SIG-SSTI-0043, phrase: '{{''''.__class__', pl: 1 }
+  - { id: KW-SIG-SSTI-0044, phrase: '{{"".__class__', pl: 1 }
+  - { id: KW-SIG-SSTI-0045, phrase: '{{().__class__', pl: 1 }
+  - { id: KW-SIG-SSTI-0046, phrase: '{{[].__class__', pl: 1 }
+  - { id: KW-SIG-SSTI-0047, phrase: '{% import', pl: 1 }
+  - { id: KW-SIG-SSTI-0048, phrase: '{%import', pl: 1 }
+  - { id: KW-SIG-SSTI-0049, phrase: '{% include', pl: 1 }
+  - { id: KW-SIG-SSTI-0050, phrase: '{%include', pl: 1 }
+  - { id: KW-SIG-SSTI-0051, phrase: '{% extends', pl: 1 }
+  - { id: KW-SIG-SSTI-0052, phrase: '{% for x in', pl: 1 }
+  - { id: KW-SIG-SSTI-0053, phrase: '{% raw %}', pl: 1 }
+  - { id: KW-SIG-SSTI-0054, phrase: '{% debug %}', pl: 1 }
+  - { id: KW-SIG-SSTI-0055, phrase: '{%debug%}', pl: 1 }
+  - { id: KW-SIG-SSTI-0056, phrase: 'freemarker.template.utility.execute', pl: 1 }
+  - { id: KW-SIG-SSTI-0057, phrase: 'freemarker.template.utility.objectconstructor', pl: 1 }
+  - { id: KW-SIG-SSTI-0058, phrase: 'freemarker.template.utility.jythonruntime', pl: 1 }
+  - { id: KW-SIG-SSTI-0059, phrase: '?new()', pl: 1 }
+  - { id: KW-SIG-SSTI-0060, phrase: '<#assign', pl: 1 }
+  - { id: KW-SIG-SSTI-0061, phrase: '${product.getclass(', pl: 1 }
+  - { id: KW-SIG-SSTI-0062, phrase: '.getclass().forname(', pl: 1 }
+  - { id: KW-SIG-SSTI-0063, phrase: '$class.inspect', pl: 1 }
+  - { id: KW-SIG-SSTI-0064, phrase: '#set($', pl: 1 }
+  - { id: KW-SIG-SSTI-0065, phrase: '#foreach(', pl: 1 }
+  - { id: KW-SIG-SSTI-0066, phrase: 'velocity.runtime', pl: 1 }
+  - { id: KW-SIG-SSTI-0067, phrase: '$velocitycount', pl: 1 }
+  - { id: KW-SIG-SSTI-0068, phrase: '{php}', pl: 1 }
+  - { id: KW-SIG-SSTI-0069, phrase: '{/php}', pl: 1 }
+  - { id: KW-SIG-SSTI-0070, phrase: '{$smarty.version}', pl: 1 }
+  - { id: KW-SIG-SSTI-0071, phrase: '{system(', pl: 1 }
+  - { id: KW-SIG-SSTI-0072, phrase: '{self::getstreamvariable', pl: 1 }
+  - { id: KW-SIG-SSTI-0073, phrase: '_self.env.registerundefinedfiltercallback', pl: 1 }
+  - { id: KW-SIG-SSTI-0074, phrase: '_self.env.getfilter(', pl: 1 }
+  - { id: KW-SIG-SSTI-0075, phrase: '{{_self', pl: 1 }
+  - { id: KW-SIG-SSTI-0076, phrase: '{{app.request', pl: 1 }
+  - { id: KW-SIG-SSTI-0077, phrase: '{{dump(app)}}', pl: 1 }
+  - { id: KW-SIG-SSTI-0078, phrase: '*{t(', pl: 1 }
+  - { id: KW-SIG-SSTI-0079, phrase: '${t(', pl: 1 }
+  - { id: KW-SIG-SSTI-0080, phrase: '#{t(', pl: 1 }
+  - { id: KW-SIG-SSTI-0081, phrase: 'th:utext', pl: 1 }
+  - { id: KW-SIG-SSTI-0082, phrase: '__${', pl: 1 }
+  - { id: KW-SIG-SSTI-0083, phrase: '}__::', pl: 1 }
+  - { id: KW-SIG-SSTI-0084, phrase: '${#rt=', pl: 1 }
+  - { id: KW-SIG-SSTI-0085, phrase: '${{<%[%''"}}%\', pl: 1 }
+  - { id: KW-SIG-SSTI-0086, phrase: '<%import os%>', pl: 1 }
+  - { id: KW-SIG-SSTI-0087, phrase: '${self.module.cache.util.os', pl: 1 }
+  - { id: KW-SIG-SSTI-0088, phrase: '{%import os%}', pl: 1 }
+  - { id: KW-SIG-SSTI-0089, phrase: '{{#with "s" as |string|}}', pl: 1 }
+  - { id: KW-SIG-SSTI-0090, phrase: '{{#each conslist}}', pl: 1 }
+  - { id: KW-SIG-SSTI-0091, phrase: 'lookup string.sub', pl: 1 }
+  - { id: KW-SIG-SSTI-0092, phrase: '#{function(){', pl: 1 }
+  - { id: KW-SIG-SSTI-0093, phrase: '<%= system(', pl: 1 }
+  - { id: KW-SIG-SSTI-0094, phrase: '<%= `', pl: 1 }
+  - { id: KW-SIG-SSTI-0095, phrase: '<%= %x', pl: 1 }
+  - { id: KW-SIG-SSTI-0096, phrase: '<%= file.open', pl: 1 }
+  - { id: KW-SIG-SSTI-0097, phrase: 'erb.new(', pl: 1 }
+  - { id: KW-SIG-SSTI-0098, phrase: 'liquid::template', pl: 1 }
+  - { id: KW-SIG-SSTI-0099, phrase: 'jinja2.', pl: 1 }
+  - { id: KW-SIG-SSTI-0100, phrase: 'twig_template', pl: 1 }
+  - { id: KW-SIG-SSTI-0101, phrase: 'smarty_internal_', pl: 1 }
+  - { id: KW-SIG-SSTI-0102, phrase: '{{ variable.getclass', pl: 1 }
+  - { id: KW-SIG-SSTI-0103, phrase: 'jinjava', pl: 1 }
+  - { id: KW-SIG-SSTI-0104, phrase: 'handlebars.compile', pl: 1 }
+  - { id: KW-SIG-SSTI-0105, phrase: 'mustache.render', pl: 1 }
+  - { id: KW-SIG-SSTI-0106, phrase: 'pug.render', pl: 1 }
+  - { id: KW-SIG-SSTI-0107, phrase: 'ejs.render', pl: 1 }
+  - { id: KW-SIG-SSTI-0108, phrase: '${@ ', pl: 1 }
+  - { id: KW-SIG-SSTI-0109, phrase: '{{constructor.constructor', pl: 1 }
+  - { id: KW-SIG-SSTI-0110, phrase: 'constructor.constructor("return process', pl: 1 }
+  - { id: KW-SIG-SSTI-0111, phrase: 'constructor.constructor(''return process', pl: 1 }
+  - { id: KW-SIG-SSTI-0112, phrase: 'global.process.mainmodule', pl: 1 }
+  - { id: KW-SIG-SSTI-0113, phrase: 'process.mainmodule.require', pl: 1 }
+  - { id: KW-SIG-SSTI-0114, phrase: 'self._templatereference', pl: 1 }
+  - { id: KW-SIG-SSTI-0115, phrase: 'self.__init__', pl: 1 }
+  - { id: KW-SIG-SSTI-0116, phrase: 'request.application.__globals__', pl: 1 }
+  - { id: KW-SIG-SSTI-0117, phrase: 'request.environ', pl: 1 }
+  - { id: KW-SIG-SSTI-0118, phrase: 'config.__class__', pl: 1 }
+  - { id: KW-SIG-SSTI-0119, phrase: 'config.from_pyfile', pl: 1 }
+  - { id: KW-SIG-SSTI-0120, phrase: 'url_for.__globals__', pl: 1 }
+  - { id: KW-SIG-SSTI-0121, phrase: 'get_flashed_messages.__globals__', pl: 1 }
+  - { id: KW-SIG-SSTI-0122, phrase: 'lipsum.__globals__', pl: 1 }
+  - { id: KW-SIG-SSTI-0123, phrase: 'cycler.__init__', pl: 1 }
+  - { id: KW-SIG-SSTI-0124, phrase: 'joiner.__init__', pl: 1 }
+  - { id: KW-SIG-SSTI-0125, phrase: 'namespace.__init__', pl: 1 }
+  - { id: KW-SIG-SSTI-0126, phrase: '{{.}}', pl: 2 }
+  - { id: KW-SIG-SSTI-0127, phrase: '{{printf', pl: 2 }
+  - { id: KW-SIG-SSTI-0128, phrase: '{{template', pl: 2 }
+  - { id: KW-SIG-SSTI-0129, phrase: '{{call ', pl: 2 }
+  - { id: KW-SIG-SSTI-0130, phrase: '{{html ', pl: 2 }
+  - { id: KW-SIG-SSTI-0131, phrase: '{{js ', pl: 2 }
+  - { id: KW-SIG-SSTI-0132, phrase: '{{ site.', pl: 2 }
+  - { id: KW-SIG-SSTI-0133, phrase: '{%- ', pl: 2 }
+  - { id: KW-SIG-SSTI-0134, phrase: '{{- ', pl: 2 }
+  - { id: KW-SIG-SSTI-0135, phrase: '{{#with', pl: 2 }
+  - { id: KW-SIG-SSTI-0136, phrase: 'pebble.', pl: 2 }
+  - { id: KW-SIG-SSTI-0137, phrase: 'nunjucks.', pl: 2 }
+  - { id: KW-SIG-SSTI-0138, phrase: 'dot.template', pl: 2 }
+  - { id: KW-SIG-SSTI-0139, phrase: 'eta.render', pl: 2 }
+  - { id: KW-SIG-SSTI-0140, phrase: '<%- ', pl: 2 }
+  - { id: KW-SIG-SSTI-0141, phrase: '{% load ', pl: 2 }
+  - { id: KW-SIG-SSTI-0142, name: 'Expressão aritmética em template {{n*n}}', regex: '\{\{\s*\d+\s*[*+\-/]\s*[\''"]?\d+[\''"]?\s*\}\}', prefilter: '{{', sample: '/p?name={{ 9*9 }}', pl: 1 }
+  - { id: KW-SIG-SSTI-0143, name: 'Expressão aritmética ${n*n}', regex: '\$\{\s*\d+\s*[*+\-/]\s*\d+\s*\}', prefilter: '${', sample: '/p?name=${ 6*6 }', pl: 1 }
+  - { id: KW-SIG-SSTI-0144, name: 'Expressão aritmética #{n*n}', regex: '#\{\s*\d+\s*[*+\-/]\s*\d+\s*\}', prefilter: '#{', sample: '/p?name=#{ 6*6 }', pl: 1 }
+  - { id: KW-SIG-SSTI-0145, name: 'Expressão aritmética <%= n*n %>', regex: '<%=?\s*\d+\s*[*+\-/]\s*\d+\s*%>', prefilter: '<%', sample: '/p?name=<%= 6*6 %>', pl: 1 }
+  - { id: KW-SIG-SSTI-0146, name: 'Bloco de controle de template', regex: '\{%-?\s*(?:if|for|set|import|include|extends|macro|call|filter|block|with|raw|load|autoescape)\b', prefilter: '{%', sample: '/p?name={% set x=1 %}', pl: 1 }
+  - { id: KW-SIG-SSTI-0147, name: 'Atributo dunder encadeado', regex: '\.__[a-z]{3,20}__\.__[a-z]{3,20}__', prefilter: '__', sample: '/p?n=x.__class__.__base__', pl: 1 }
+  - { id: KW-SIG-SSTI-0148, name: 'Delimitador {{ }} genérico', regex: '\{\{[^}]{1,80}\}\}', prefilter: '{{', sample: '/p?name={{user}}', pl: 3 }

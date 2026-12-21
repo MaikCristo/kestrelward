@@ -47,7 +47,7 @@ O KestrelWard não é um WAF tradicional de assinatura: é um motor de **engano 
 |---|---|
 | Roubo e reuso de credenciais | **Canary Traps** expõem rotas isca que entregam **Canary Credentials** (`kw_canary_*`). Qualquer uso dessas credenciais é prova de comprometimento. |
 | Movimentação pós-exploração | **Defesa ativa**: no reuso de uma Canary Credential → `HTTP 403` + **contenção do IP** por `IpBlockMinutes`. |
-| Injeção (SQLi/XSS/Path Traversal/CMDi/LFI) | **Assinaturas nativas** (regex anti-ReDoS) sobre URL bruta e decodificada → enriquecem o OCSF (**detecção**, não bloqueiam). |
+| Injeção e sondagem (SQLi, XSS, Traversal, CMDi, LFI/RFI, SSTI, SSRF, XXE, desserialização, Log4Shell/JNDI, OGNL/SpEL, NoSQLi, CRLF, open redirect, LDAP/XPath, prototype pollution, web shells, scanners, endpoints de CVEs explorados) | **Catálogo de 3.196 assinaturas** YAML (Etapa 8) mapeadas a OWASP/CWE/MITRE, com normalização anti-evasão e regex NonBacktracking (anti-ReDoS) → enriquecem o OCSF (**detecção**, não bloqueiam). Ver `docs/SIGNATURE-CATALOG.md`. |
 | Fuzzing/varredura/payloads ofuscados | **ML não-supervisionado** (IsolationForest→ONNX) sobre features numéricas (entropia de URL, ratio de caracteres especiais, RPM por IP…). |
 | Enumeração silenciosa | **Goal Displacement**: iscas plausíveis desviam o atacante para alvos monitorados. |
 | Vazamento de PII em logs (LGPD) | **Sanitização OCSF**: CPFs, e-mails, tokens e segredos são mascarados antes de persistir. |
@@ -188,7 +188,11 @@ Seção `KestrelWard` do `appsettings.json` (ligada a `KestrelWardOptions`). Pri
 | `IpBlockMinutes` | `60` | Duração da contenção. |
 | `CanaryTokenPrefix` | `kw_canary_` | Prefixo rastreável das credenciais isca. |
 | `TrustForwardedForHeader` | `false` | **Mantenha `false`** e use `UseForwardedHeaders()` (evita spoof de IP). |
-| `SignatureInspectionEnabled` | `true` | Assinaturas SQLi/XSS/etc. (detecção). |
+| `SignatureInspectionEnabled` | `true` | Catálogo de assinaturas (detecção). |
+| `SignatureParanoiaLevel` | `1` | 1..4 (estilo OWASP CRS). 1 = quase-zero falso-positivo. |
+| `DisabledSignatureRules` | `[]` | Ids de regra (`KW-SIG-RECON-0001`) ou família (`KW-SIG-RECON`) a desligar. |
+| `SignatureCatalogPaths` | `[]` | YAMLs extras do operador (falha o startup se inválidos). |
+| `IncludeBuiltInSignatureCatalog` | `true` | Usa o catálogo embutido. |
 | `AnomalyDetectionEnabled` | `true` | Pontuação de anomalia (inerte sem backend ONNX). |
 | `SuspiciousUrlEntropyThreshold` | `4.2` | Limiar de entropia p/ sinalizar. |
 | `Engagement:SigningKey` | — | Chave HMAC do rótulo de engajamento (ver §10). |

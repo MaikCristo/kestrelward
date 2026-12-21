@@ -1,0 +1,80 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-WEBSHELL
+category: 'Web Shell Access'
+owasp: 'A05:2021'
+cwe: CWE-506
+mitre: T1505.003
+severity: 5
+target: path
+rules:
+  - { id: KW-SIG-WEBSHELL-0001, phrase: '/c99.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0002, phrase: '/c100.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0003, phrase: '/r57.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0004, phrase: '/r00t.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0005, phrase: '/shell.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0006, phrase: '/cmd.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0007, phrase: '/cmd.asp', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0008, phrase: '/cmd.aspx', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0009, phrase: '/cmd.jsp', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0010, phrase: '/cmdjsp.jsp', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0011, phrase: '/shell.aspx', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0012, phrase: '/shell.jsp', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0013, phrase: '/shell.asp', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0014, phrase: '/b374k', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0015, phrase: '/wso.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0016, phrase: '/wso2.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0017, phrase: '/wsoshell', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0018, phrase: '/alfacgiapi', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0019, phrase: '/alfa_data', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0020, phrase: '/alfa.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0021, phrase: '/indoxploit', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0022, phrase: '/adminer.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0023, phrase: '/adminer-', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0024, phrase: '/webadmin.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0025, phrase: '/phpspy', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0026, phrase: '/jspspy', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0027, phrase: '/aspxspy', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0028, phrase: '/antsword', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0029, phrase: '/behinder', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0030, phrase: '/laudanum', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0031, phrase: '/p0wny', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0032, phrase: '/weevely', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0033, phrase: '/sh.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0034, phrase: '/bypass.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0035, phrase: '/0x.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0036, phrase: '/backdoor.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0037, phrase: '/simple-backdoor', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0038, phrase: '/up.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0039, phrase: '/uploader.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0040, phrase: '/fm.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0041, phrase: '/filemanager.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0042, phrase: '/tinyfilemanager', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0043, phrase: '/mini.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0044, phrase: '/marijuana.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0045, phrase: '/priv8', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0046, phrase: '/zone-h', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0047, phrase: '/hacked.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0048, phrase: '/x.aspx', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0049, phrase: '/1.aspx', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0050, phrase: '/spy.aspx', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0051, phrase: '/xl.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0052, phrase: '/lufix', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0053, phrase: '/wp-content/uploads/shell', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0054, phrase: '/wp-content/uploads/cmd', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0055, phrase: '/wp-content/plugins/hellopress', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0056, phrase: '/wp-content/themes/twentytwenty/404.php', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0057, phrase: '/images/shell', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0058, phrase: '/uploads/shell', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0059, phrase: '/uploads/cmd', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0060, phrase: '/tmp/shell', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0061, phrase: '/.well-known/shell', pl: 1 }
+  - { id: KW-SIG-WEBSHELL-0062, phrase: '/upload.php', pl: 3 }
+  - { id: KW-SIG-WEBSHELL-0063, phrase: '/test.aspx', pl: 3 }
+  - { id: KW-SIG-WEBSHELL-0064, phrase: '/a.php', pl: 3 }
+  - { id: KW-SIG-WEBSHELL-0065, phrase: '/1.php', pl: 3 }
+  - { id: KW-SIG-WEBSHELL-0066, phrase: '/x.php', pl: 3 }
+  - { id: KW-SIG-WEBSHELL-0067, phrase: '/xx.php', pl: 3 }
+  - { id: KW-SIG-WEBSHELL-0068, phrase: '/z.php', pl: 3 }
+  - { id: KW-SIG-WEBSHELL-0069, name: 'Parâmetro de comando de web shell', regex: '[?&](?:cmd|command|exec|execute|shell|sh|run|c|e|pass|pwd|x)=\s*(?:id|whoami|uname|ls|dir|pwd|cat|ipconfig|ifconfig|netstat|ps|echo)\b', prefilter: '=', sample: '/upload/img.php?cmd=whoami', pl: 1, target: url }

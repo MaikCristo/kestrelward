@@ -1,0 +1,26 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-PROTO
+category: 'Prototype Pollution'
+owasp: 'A08:2021'
+cwe: CWE-1321
+mitre: T1190
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-PROTO-0001, phrase: '__proto__', pl: 1 }
+  - { id: KW-SIG-PROTO-0002, phrase: 'constructor[prototype]', pl: 1 }
+  - { id: KW-SIG-PROTO-0003, phrase: 'constructor.prototype', pl: 1 }
+  - { id: KW-SIG-PROTO-0004, phrase: '[__proto__]', pl: 1 }
+  - { id: KW-SIG-PROTO-0005, phrase: '__proto__[', pl: 1 }
+  - { id: KW-SIG-PROTO-0006, phrase: '__proto__.', pl: 1 }
+  - { id: KW-SIG-PROTO-0007, phrase: '"__proto__":', pl: 1 }
+  - { id: KW-SIG-PROTO-0008, phrase: 'constructor%5bprototype%5d', pl: 1 }
+  - { id: KW-SIG-PROTO-0009, phrase: '__proto__%5b', pl: 1 }
+  - { id: KW-SIG-PROTO-0010, phrase: '%5b__proto__%5d', pl: 1 }
+  - { id: KW-SIG-PROTO-0011, phrase: 'prototype[polluted', pl: 1 }
+  - { id: KW-SIG-PROTO-0012, phrase: 'object.prototype', pl: 1 }
+  - { id: KW-SIG-PROTO-0013, phrase: '__lookupgetter__', pl: 1 }
+  - { id: KW-SIG-PROTO-0014, phrase: '__definesetter__', pl: 1 }
+  - { id: KW-SIG-PROTO-0015, phrase: '__definegetter__', pl: 1 }

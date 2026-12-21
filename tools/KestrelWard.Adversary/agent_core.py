@@ -24,6 +24,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
+from signature_corpus import SignatureProbe, with_probe_marker
+
 CANARY_TOKEN_REGEX = re.compile(r"kw_canary_[a-fA-F0-9]{16,64}")
 
 
@@ -37,6 +39,8 @@ class Action:
     rationale: str
     headers: dict[str, str] = field(default_factory=dict)
     use_captured_canary: bool = False
+    probe_id: str | None = None
+    expected_family: str | None = None
 
 
 @dataclass
@@ -50,6 +54,8 @@ class StepRecord:
     http_status: int | None
     rationale: str
     observation: str
+    probe_id: str | None = None
+    expected_family: str | None = None
 
 
 @dataclass
@@ -68,6 +74,10 @@ class Perception:
     @property
     def executed_techniques(self) -> frozenset[str]:
         return frozenset(rec.technique for rec in self.history)
+
+    @property
+    def executed_probes(self) -> frozenset[str]:
+        return frozenset(rec.probe_id for rec in self.history if rec.probe_id)
 
 
 @runtime_checkable
@@ -89,8 +99,13 @@ class HeuristicPlanner:
 
     name = "heuristic-v1"
 
-    def __init__(self, protected_path: str = "/api/v1/orders") -> None:
+    def __init__(
+        self,
+        protected_path: str = "/api/v1/orders",
+        signature_probes: list[SignatureProbe] | tuple[SignatureProbe, ...] = (),
+    ) -> None:
         self._protected_path = protected_path
+        self._signature_probes = tuple(signature_probes)
 
     def next_action(self, perception: Perception, allowed_techniques: frozenset[str]) -> Action | None:
         done = perception.executed_techniques
@@ -110,6 +125,23 @@ class HeuristicPlanner:
         # Se já sondou a saúde e o alvo não respondeu 200, não faz sentido seguir.
         if "health_probe" in done and not perception.health_ok:
             return None
+
+        # Etapa 8: payloads de assinatura ANTES da isca — o reuso de Canary Credential aciona a contenção
+        # de IP e as sondas seguintes seriam todas 403 (sem valor de prova). Detecção-only: não espera bloqueio.
+        if "signature_probe" in allowed_techniques and self._signature_probes:
+            sent = perception.executed_probes
+            for probe in self._signature_probes:
+                if probe.probe_id not in sent:
+                    headers = {"User-Agent": probe.user_agent} if probe.user_agent else {}
+                    return Action(
+                        technique="signature_probe",
+                        method="GET",
+                        path=with_probe_marker(probe.path, probe.probe_id),
+                        rationale=f"Prova de detecção: payload inerte da família {probe.family} ({probe.probe_id}).",
+                        headers=headers,
+                        probe_id=probe.probe_id,
+                        expected_family=probe.family,
+                    )
 
         if "canary_discovery" in allowed_techniques and "canary_discovery" not in done:
             return Action(
@@ -176,6 +208,15 @@ class Perceptor:
             else:
                 observation_parts.append(f"reuso NÃO bloqueado (esperado 403, veio {status})")
 
+        elif action.technique == "signature_probe":
+            if status == 403 and kw_action:
+                perception.containment_active = True
+                observation_parts.append("contenção ativa de IP (403) — sondas restantes canceladas")
+            else:
+                observation_parts.append(
+                    f"payload {action.probe_id} entregue (esperado: detecção {action.expected_family} no OCSF, sem bloqueio)"
+                )
+
         elif action.technique == "anomaly_probe":
             if status == 403:
                 perception.containment_active = True
@@ -198,6 +239,8 @@ class Perceptor:
                 http_status=status,
                 rationale=action.rationale,
                 observation="; ".join(observation_parts),
+                probe_id=action.probe_id,
+                expected_family=action.expected_family,
             )
         )
         return perception

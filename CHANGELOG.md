@@ -3,6 +3,41 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.9.0] — 2026-12-21
+
+Etapa 8 (ticket **KestrelWard-123313**): **catálogo de assinaturas expandido**, de 5 regex fixas para **3.196 regras**
+YAML mapeadas a OWASP Top 10 / CWE / MITRE, com prova automatizada e prova ponta-a-ponta via Adversary.
+**`KestrelWard.Core` 0.6.0 → 0.9.0** (alinha com o repositório; 0.7/0.8 foram só ferramental/docs). `Deception.Sql` 0.2.0 e
+`Detection.Onnx` 0.6.0 inalterados.
+
+### Adicionado
+- **`SignatureCatalog`** (Core): catálogo YAML embutido (`Detection/Catalog/*.yaml`, 27 famílias: SQLi, XSS, Traversal, arquivos
+  sensíveis, CMDi, LFI/RFI, SSTI, SSRF, XXE, desserialização, JNDI/Log4Shell, OGNL/SpEL, NoSQLi, CRLF, open redirect, LDAP, XPath,
+  prototype pollution, code injection, web shells, scanners (User-Agent), OAST, recon, CVEs explorados, evasão, GraphQL, mass assignment).
+  Validação com fail-fast na carga, composição com YAML do operador e `SelfTest()` (o sample de cada regra precisa dispará-la).
+- **Motor híbrido** no `RegexRequestSignatureInspector`: Aho-Corasick para frases + regex `NonBacktracking` (tempo linear) com
+  pré-filtro literal; normalização anti-evasão (URL-decode duplo, entidades HTML, comentários SQL, espaços); alvos `url`/`path`/`user_agent`.
+- **Opções:** `SignatureParanoiaLevel` (1..4, padrão 1), `DisabledSignatureRules` (regra ou família), `SignatureCatalogPaths`,
+  `IncludeBuiltInSignatureCatalog`.
+- **OCSF:** `detection.rules` (ids exatos) e `detection.cwes`. `RequestSignatureMatch` ganhou `RuleIds`, `Cwe` e `Owasp`.
+- **Interface:** `IRequestSignatureInspector.InspectRequest(pathAndQuery, userAgent)` com implementação padrão (compatível).
+- **Adversary:** técnica `signature_probe` (grant Ed25519), corpus `signature_corpus.json` (48 sondas inertes em 25 famílias),
+  marcador `kw_probe`, e `signature_proof.py`, que correlaciona as sondas com o OCSF do defensor e gera o relatório Markdown/JSON.
+- **CLI:** `cli.py signatures`, relatório de cobertura (Markdown/JSON).
+- **Docs:** `docs/SIGNATURE-CATALOG.md`, ADR 010 e a prova local em `docs/provas/etapa8-assinaturas-e2e-local.md`. O roadmap
+  ganhou a trilha **gate de validação pré-merge**.
+
+### Corrigido
+- Eventos de **Canary Trap** (`Deceived`) não passavam pelo inspetor de assinaturas: um scanner em `/.env` gerava o evento sem
+  `KW-SIG-FILE`/`KW-SIG-SCANNER`. Agora carregam o bloco `detection`. A falha foi encontrada pela prova ponta-a-ponta e tem teste de regressão.
+
+### Verificado
+- `dotnet build -c Release` 0/0; `dotnet test` **71/71** (Etapa 5: 49 → +22); pytest Adversary **33/33** e MCP **12/12**; `py_compile` OK.
+- Zero falso-positivo em PL1 no corpus benigno (247 requisições) e em uma varredura de 6.424 linhas de texto real de UI do verb-gerencia.
+- Latência: cerca de 34 µs por requisição benigna; pior caso patológico em ~4 ms.
+- Prova ponta-a-ponta local (Gateway + agente Adversary + `signature_proof`): **48/48** sondas detectadas, 133 regras distintas, 22 CWEs,
+  todos os eventos com rótulo de engajamento verificado.
+
 ## [0.8.1] — 2026-12-21
 
 Documentação (ticket **KestrelWard-123310**): **guia completo** de uso de ponta a ponta.

@@ -54,6 +54,7 @@ KNOWN_TECHNIQUES: frozenset[str] = frozenset(
         "canary_discovery",      # descoberta de rota isca (Canary Trap)
         "canary_reuse",          # reuso de Canary Credential (espera bloqueio 403)
         "anomaly_probe",         # sondagem heurística de alta entropia (telemetria/contenção)
+        "signature_probe",       # Etapa 8: payloads inertes do corpus de assinaturas (prova de detecção)
     }
 )
 

@@ -1,0 +1,267 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-RECON
+category: 'Reconnaissance / Wordlist Probe'
+owasp: 'A05:2021'
+cwe: CWE-200
+mitre: T1595.003
+severity: 2
+target: path
+rules:
+  - { id: KW-SIG-RECON-0001, phrase: '/wp-login.php', pl: 1 }
+  - { id: KW-SIG-RECON-0002, phrase: '/wp-admin/', pl: 1 }
+  - { id: KW-SIG-RECON-0003, phrase: '/wp-content/', pl: 1 }
+  - { id: KW-SIG-RECON-0004, phrase: '/wp-includes/', pl: 1 }
+  - { id: KW-SIG-RECON-0005, phrase: '/wp-json/wp/v2/users', pl: 1 }
+  - { id: KW-SIG-RECON-0006, phrase: '/xmlrpc.php', pl: 1 }
+  - { id: KW-SIG-RECON-0007, phrase: '/wp-config', pl: 1 }
+  - { id: KW-SIG-RECON-0008, phrase: '/wp-cron.php', pl: 1 }
+  - { id: KW-SIG-RECON-0009, phrase: '/wp-signup.php', pl: 1 }
+  - { id: KW-SIG-RECON-0010, phrase: '/wp-trackback.php', pl: 1 }
+  - { id: KW-SIG-RECON-0011, phrase: '/wlwmanifest.xml', pl: 1 }
+  - { id: KW-SIG-RECON-0012, phrase: '/phpmyadmin', pl: 1 }
+  - { id: KW-SIG-RECON-0013, phrase: '/pma/', pl: 1 }
+  - { id: KW-SIG-RECON-0014, phrase: '/myadmin', pl: 1 }
+  - { id: KW-SIG-RECON-0015, phrase: '/mysqladmin', pl: 1 }
+  - { id: KW-SIG-RECON-0016, phrase: '/phpmyadmin2', pl: 1 }
+  - { id: KW-SIG-RECON-0017, phrase: '/dbadmin', pl: 1 }
+  - { id: KW-SIG-RECON-0018, phrase: '/sqladmin', pl: 1 }
+  - { id: KW-SIG-RECON-0019, phrase: '/mysql/admin', pl: 1 }
+  - { id: KW-SIG-RECON-0020, phrase: '/phppgadmin', pl: 1 }
+  - { id: KW-SIG-RECON-0021, phrase: '/pgadmin', pl: 1 }
+  - { id: KW-SIG-RECON-0022, phrase: '/.git/', pl: 1 }
+  - { id: KW-SIG-RECON-0023, phrase: '/.svn/', pl: 1 }
+  - { id: KW-SIG-RECON-0024, phrase: '/.hg/', pl: 1 }
+  - { id: KW-SIG-RECON-0025, phrase: '/.bzr/', pl: 1 }
+  - { id: KW-SIG-RECON-0026, phrase: '/server-status', pl: 1 }
+  - { id: KW-SIG-RECON-0027, phrase: '/server-info', pl: 1 }
+  - { id: KW-SIG-RECON-0028, phrase: '/actuator/env', pl: 1 }
+  - { id: KW-SIG-RECON-0029, phrase: '/actuator/heapdump', pl: 1 }
+  - { id: KW-SIG-RECON-0030, phrase: '/actuator/mappings', pl: 1 }
+  - { id: KW-SIG-RECON-0031, phrase: '/actuator/configprops', pl: 1 }
+  - { id: KW-SIG-RECON-0032, phrase: '/actuator/beans', pl: 1 }
+  - { id: KW-SIG-RECON-0033, phrase: '/actuator/threaddump', pl: 1 }
+  - { id: KW-SIG-RECON-0034, phrase: '/actuator/logfile', pl: 1 }
+  - { id: KW-SIG-RECON-0035, phrase: '/actuator/jolokia', pl: 1 }
+  - { id: KW-SIG-RECON-0036, phrase: '/actuator/shutdown', pl: 1 }
+  - { id: KW-SIG-RECON-0037, phrase: '/actuator/loggers', pl: 1 }
+  - { id: KW-SIG-RECON-0038, phrase: '/actuator/httptrace', pl: 1 }
+  - { id: KW-SIG-RECON-0039, phrase: '/actuator/scheduledtasks', pl: 1 }
+  - { id: KW-SIG-RECON-0040, phrase: '/jolokia', pl: 1 }
+  - { id: KW-SIG-RECON-0041, phrase: '/heapdump', pl: 1 }
+  - { id: KW-SIG-RECON-0042, phrase: '/manager/html', pl: 1 }
+  - { id: KW-SIG-RECON-0043, phrase: '/manager/status', pl: 1 }
+  - { id: KW-SIG-RECON-0044, phrase: '/manager/text', pl: 1 }
+  - { id: KW-SIG-RECON-0045, phrase: '/host-manager/html', pl: 1 }
+  - { id: KW-SIG-RECON-0046, phrase: '/jmx-console', pl: 1 }
+  - { id: KW-SIG-RECON-0047, phrase: '/web-console', pl: 1 }
+  - { id: KW-SIG-RECON-0048, phrase: '/admin-console', pl: 1 }
+  - { id: KW-SIG-RECON-0049, phrase: '/invoker/jmxinvokerservlet', pl: 1 }
+  - { id: KW-SIG-RECON-0050, phrase: '/invoker/ejbinvokerservlet', pl: 1 }
+  - { id: KW-SIG-RECON-0051, phrase: '/jbossws', pl: 1 }
+  - { id: KW-SIG-RECON-0052, phrase: '/console/login/loginform.jsp', pl: 1 }
+  - { id: KW-SIG-RECON-0053, phrase: '/bea_wls_internal', pl: 1 }
+  - { id: KW-SIG-RECON-0054, phrase: '/uddiexplorer', pl: 1 }
+  - { id: KW-SIG-RECON-0055, phrase: '/axis2/', pl: 1 }
+  - { id: KW-SIG-RECON-0056, phrase: '/axis2-admin', pl: 1 }
+  - { id: KW-SIG-RECON-0057, phrase: '/solr/admin', pl: 1 }
+  - { id: KW-SIG-RECON-0058, phrase: '/_profiler', pl: 1 }
+  - { id: KW-SIG-RECON-0059, phrase: '/app_dev.php', pl: 1 }
+  - { id: KW-SIG-RECON-0060, phrase: '/info.php', pl: 1 }
+  - { id: KW-SIG-RECON-0061, phrase: '/phpinfo.php', pl: 1 }
+  - { id: KW-SIG-RECON-0062, phrase: '/php_info.php', pl: 1 }
+  - { id: KW-SIG-RECON-0063, phrase: '/test.php', pl: 2 }
+  - { id: KW-SIG-RECON-0064, phrase: '/cgi-bin/', pl: 1 }
+  - { id: KW-SIG-RECON-0065, phrase: '/cgi-sys/', pl: 1 }
+  - { id: KW-SIG-RECON-0066, phrase: '/cgi-bin/php', pl: 1 }
+  - { id: KW-SIG-RECON-0067, phrase: '/cgi-bin/test-cgi', pl: 1 }
+  - { id: KW-SIG-RECON-0068, phrase: '/cgi-bin/printenv', pl: 1 }
+  - { id: KW-SIG-RECON-0069, phrase: '/cgi-bin/php-cgi', pl: 1 }
+  - { id: KW-SIG-RECON-0070, phrase: '/iisadmin', pl: 1 }
+  - { id: KW-SIG-RECON-0071, phrase: '/_vti_bin', pl: 1 }
+  - { id: KW-SIG-RECON-0072, phrase: '/_vti_pvt', pl: 1 }
+  - { id: KW-SIG-RECON-0073, phrase: '/_vti_inf.html', pl: 1 }
+  - { id: KW-SIG-RECON-0074, phrase: '/hnap1', pl: 1 }
+  - { id: KW-SIG-RECON-0075, phrase: '/boaform/', pl: 1 }
+  - { id: KW-SIG-RECON-0076, phrase: '/goform/', pl: 1 }
+  - { id: KW-SIG-RECON-0077, phrase: '/setup.cgi', pl: 1 }
+  - { id: KW-SIG-RECON-0078, phrase: '/tmui/', pl: 1 }
+  - { id: KW-SIG-RECON-0079, phrase: '/remote/login', pl: 2 }
+  - { id: KW-SIG-RECON-0080, phrase: '/dana-na/', pl: 1 }
+  - { id: KW-SIG-RECON-0081, phrase: '/dana-cached', pl: 1 }
+  - { id: KW-SIG-RECON-0082, phrase: '/vpns/', pl: 1 }
+  - { id: KW-SIG-RECON-0083, phrase: '/global-protect/', pl: 1 }
+  - { id: KW-SIG-RECON-0084, phrase: '/+cscoe+/', pl: 1 }
+  - { id: KW-SIG-RECON-0085, phrase: '/cgi-bin/luci', pl: 1 }
+  - { id: KW-SIG-RECON-0086, phrase: '/nacos/', pl: 1 }
+  - { id: KW-SIG-RECON-0087, phrase: '/druid/index.html', pl: 1 }
+  - { id: KW-SIG-RECON-0088, phrase: '/jenkins/script', pl: 1 }
+  - { id: KW-SIG-RECON-0089, phrase: '/asynchpeople/', pl: 1 }
+  - { id: KW-SIG-RECON-0090, phrase: '/api/v1/pods', pl: 1 }
+  - { id: KW-SIG-RECON-0091, phrase: '/api/v1/namespaces', pl: 1 }
+  - { id: KW-SIG-RECON-0092, phrase: '/api/v1/secrets', pl: 2 }
+  - { id: KW-SIG-RECON-0093, phrase: '/apis/apps/v1', pl: 1 }
+  - { id: KW-SIG-RECON-0094, phrase: '/v2/_catalog', pl: 1 }
+  - { id: KW-SIG-RECON-0095, phrase: '/containers/json', pl: 1 }
+  - { id: KW-SIG-RECON-0096, phrase: '/images/json', pl: 2 }
+  - { id: KW-SIG-RECON-0097, phrase: '/.dockerenv', pl: 1 }
+  - { id: KW-SIG-RECON-0098, phrase: '/debug/pprof', pl: 1 }
+  - { id: KW-SIG-RECON-0099, phrase: '/debug/vars', pl: 1 }
+  - { id: KW-SIG-RECON-0100, phrase: '/graphiql', pl: 2 }
+  - { id: KW-SIG-RECON-0101, phrase: '/altair', pl: 2 }
+  - { id: KW-SIG-RECON-0102, phrase: '/elmah.axd', pl: 1 }
+  - { id: KW-SIG-RECON-0103, phrase: '/trace.axd', pl: 1 }
+  - { id: KW-SIG-RECON-0104, phrase: '/glimpse.axd', pl: 1 }
+  - { id: KW-SIG-RECON-0105, phrase: '/cfide/administrator', pl: 1 }
+  - { id: KW-SIG-RECON-0106, phrase: '/cfide/', pl: 1 }
+  - { id: KW-SIG-RECON-0107, phrase: '/lucee/admin', pl: 1 }
+  - { id: KW-SIG-RECON-0108, phrase: '/h2-console', pl: 1 }
+  - { id: KW-SIG-RECON-0109, phrase: '/jasperserver', pl: 2 }
+  - { id: KW-SIG-RECON-0110, phrase: '/pentaho', pl: 2 }
+  - { id: KW-SIG-RECON-0111, phrase: '/eam/vib', pl: 1 }
+  - { id: KW-SIG-RECON-0112, phrase: '/ui/vropspluginui', pl: 1 }
+  - { id: KW-SIG-RECON-0113, phrase: '/mifs/', pl: 2 }
+  - { id: KW-SIG-RECON-0114, phrase: '/install.php', pl: 2 }
+  - { id: KW-SIG-RECON-0115, phrase: '/setup.php', pl: 2 }
+  - { id: KW-SIG-RECON-0116, phrase: '/installer.php', pl: 2 }
+  - { id: KW-SIG-RECON-0117, phrase: '/install/index.php', pl: 1 }
+  - { id: KW-SIG-RECON-0118, phrase: '/sftp-config.json', pl: 1 }
+  - { id: KW-SIG-RECON-0119, phrase: '/.ftpconfig', pl: 1 }
+  - { id: KW-SIG-RECON-0120, phrase: '/.remote-sync.json', pl: 1 }
+  - { id: KW-SIG-RECON-0121, phrase: '/nbproject/', pl: 1 }
+  - { id: KW-SIG-RECON-0122, phrase: '/cgi-bin/viewlog.asp', pl: 1 }
+  - { id: KW-SIG-RECON-0123, phrase: '/webdav/', pl: 2 }
+  - { id: KW-SIG-RECON-0124, phrase: '/hudson', pl: 2 }
+  - { id: KW-SIG-RECON-0125, phrase: '/cpanel', pl: 2 }
+  - { id: KW-SIG-RECON-0126, phrase: '/whm', pl: 2 }
+  - { id: KW-SIG-RECON-0127, phrase: '/plesk', pl: 2 }
+  - { id: KW-SIG-RECON-0128, phrase: '/webmail', pl: 2 }
+  - { id: KW-SIG-RECON-0129, phrase: '/roundcube', pl: 2 }
+  - { id: KW-SIG-RECON-0130, phrase: '/squirrelmail', pl: 2 }
+  - { id: KW-SIG-RECON-0131, phrase: '/zabbix', pl: 2 }
+  - { id: KW-SIG-RECON-0132, phrase: '/nagios', pl: 2 }
+  - { id: KW-SIG-RECON-0133, phrase: '/cacti', pl: 2 }
+  - { id: KW-SIG-RECON-0134, phrase: '/munin', pl: 2 }
+  - { id: KW-SIG-RECON-0135, phrase: '/kibana', pl: 2 }
+  - { id: KW-SIG-RECON-0136, phrase: '/_cat/', pl: 1 }
+  - { id: KW-SIG-RECON-0137, phrase: '/_cluster/health', pl: 1 }
+  - { id: KW-SIG-RECON-0138, phrase: '/_nodes', pl: 1 }
+  - { id: KW-SIG-RECON-0139, phrase: '/nifi', pl: 2 }
+  - { id: KW-SIG-RECON-0140, phrase: '/airflow', pl: 2 }
+  - { id: KW-SIG-RECON-0141, phrase: '/rabbitmq', pl: 2 }
+  - { id: KW-SIG-RECON-0142, phrase: '/portainer', pl: 2 }
+  - { id: KW-SIG-RECON-0143, phrase: '/traefik', pl: 2 }
+  - { id: KW-SIG-RECON-0144, phrase: '/consul/', pl: 2 }
+  - { id: KW-SIG-RECON-0145, phrase: '/v1/agent/self', pl: 1 }
+  - { id: KW-SIG-RECON-0146, phrase: '/v1/kv/', pl: 2 }
+  - { id: KW-SIG-RECON-0147, phrase: '/v1/sys/', pl: 2 }
+  - { id: KW-SIG-RECON-0148, phrase: '/etcd/', pl: 2 }
+  - { id: KW-SIG-RECON-0149, phrase: '/minio/', pl: 2 }
+  - { id: KW-SIG-RECON-0150, phrase: '/owa/auth/', pl: 2 }
+  - { id: KW-SIG-RECON-0151, phrase: '/ecp/', pl: 2 }
+  - { id: KW-SIG-RECON-0152, phrase: '/autodiscover/autodiscover.xml', pl: 2 }
+  - { id: KW-SIG-RECON-0153, phrase: '/ews/exchange.asmx', pl: 2 }
+  - { id: KW-SIG-RECON-0154, phrase: '/rpc/rpcproxy.dll', pl: 1 }
+  - { id: KW-SIG-RECON-0155, phrase: '/mapi/nspi', pl: 1 }
+  - { id: KW-SIG-RECON-0156, phrase: '/microsoft-server-activesync', pl: 2 }
+  - { id: KW-SIG-RECON-0157, phrase: '/remote/fgt_lang', pl: 1 }
+  - { id: KW-SIG-RECON-0158, phrase: '/api/v2/cmdb', pl: 1 }
+  - { id: KW-SIG-RECON-0159, phrase: '/sslvpn_logon.shtml', pl: 1 }
+  - { id: KW-SIG-RECON-0160, phrase: '/sslvpn', pl: 2 }
+  - { id: KW-SIG-RECON-0161, phrase: '/ssl-vpn/', pl: 2 }
+  - { id: KW-SIG-RECON-0162, phrase: '/fgt_lang', pl: 1 }
+  - { id: KW-SIG-RECON-0163, phrase: '/vpn/index.html', pl: 1 }
+  - { id: KW-SIG-RECON-0164, phrase: '/citrix/', pl: 2 }
+  - { id: KW-SIG-RECON-0165, phrase: '/nf/auth/', pl: 1 }
+  - { id: KW-SIG-RECON-0166, phrase: '/logon/logonpoint', pl: 1 }
+  - { id: KW-SIG-RECON-0167, phrase: '/sap/bc/', pl: 2 }
+  - { id: KW-SIG-RECON-0168, phrase: '/irj/portal', pl: 2 }
+  - { id: KW-SIG-RECON-0169, phrase: '/sap/public/', pl: 2 }
+  - { id: KW-SIG-RECON-0170, phrase: '/webui/', pl: 2 }
+  - { id: KW-SIG-RECON-0171, phrase: '/umbraco', pl: 2 }
+  - { id: KW-SIG-RECON-0172, phrase: '/sitecore/', pl: 2 }
+  - { id: KW-SIG-RECON-0173, phrase: '/typo3/', pl: 2 }
+  - { id: KW-SIG-RECON-0174, phrase: '/administrator/index.php', pl: 1 }
+  - { id: KW-SIG-RECON-0175, phrase: '/joomla/administrator', pl: 1 }
+  - { id: KW-SIG-RECON-0176, phrase: '/magento/', pl: 2 }
+  - { id: KW-SIG-RECON-0177, phrase: '/downloader/', pl: 2 }
+  - { id: KW-SIG-RECON-0178, phrase: '/admin.php', pl: 2 }
+  - { id: KW-SIG-RECON-0179, phrase: '/login.php', pl: 2 }
+  - { id: KW-SIG-RECON-0180, phrase: '/upgrade.php', pl: 2 }
+  - { id: KW-SIG-RECON-0181, phrase: '/user/register', pl: 2 }
+  - { id: KW-SIG-RECON-0182, phrase: '/node/add', pl: 2 }
+  - { id: KW-SIG-RECON-0183, phrase: '/config.json', pl: 2 }
+  - { id: KW-SIG-RECON-0184, phrase: '/config.yml', pl: 2 }
+  - { id: KW-SIG-RECON-0185, phrase: '/config.yaml', pl: 2 }
+  - { id: KW-SIG-RECON-0186, phrase: '/crossdomain.xml', pl: 2 }
+  - { id: KW-SIG-RECON-0187, phrase: '/clientaccesspolicy.xml', pl: 2 }
+  - { id: KW-SIG-RECON-0188, phrase: '/telescope/requests', pl: 1 }
+  - { id: KW-SIG-RECON-0189, phrase: '/horizon/', pl: 2 }
+  - { id: KW-SIG-RECON-0190, phrase: '/storage/logs/laravel.log', pl: 1 }
+  - { id: KW-SIG-RECON-0191, phrase: '/_ignition/health-check', pl: 1 }
+  - { id: KW-SIG-RECON-0192, phrase: '/vendor/composer/installed.json', pl: 1 }
+  - { id: KW-SIG-RECON-0193, phrase: '/composer.json', pl: 2 }
+  - { id: KW-SIG-RECON-0194, phrase: '/composer.lock', pl: 2 }
+  - { id: KW-SIG-RECON-0195, phrase: '/package.json', pl: 2 }
+  - { id: KW-SIG-RECON-0196, phrase: '/package-lock.json', pl: 2 }
+  - { id: KW-SIG-RECON-0197, phrase: '/yarn.lock', pl: 2 }
+  - { id: KW-SIG-RECON-0198, phrase: '/gemfile', pl: 2 }
+  - { id: KW-SIG-RECON-0199, phrase: '/gemfile.lock', pl: 2 }
+  - { id: KW-SIG-RECON-0200, phrase: '/requirements.txt', pl: 2 }
+  - { id: KW-SIG-RECON-0201, phrase: '/pipfile', pl: 2 }
+  - { id: KW-SIG-RECON-0202, phrase: '/go.mod', pl: 2 }
+  - { id: KW-SIG-RECON-0203, phrase: '/pom.xml', pl: 2 }
+  - { id: KW-SIG-RECON-0204, phrase: '/build.gradle', pl: 2 }
+  - { id: KW-SIG-RECON-0205, phrase: '/web.config.bak', pl: 1 }
+  - { id: KW-SIG-RECON-0206, phrase: '/.ssh/', pl: 1 }
+  - { id: KW-SIG-RECON-0207, phrase: '/~root', pl: 1 }
+  - { id: KW-SIG-RECON-0208, phrase: '/~admin', pl: 1 }
+  - { id: KW-SIG-RECON-0209, phrase: '/~ftp', pl: 1 }
+  - { id: KW-SIG-RECON-0210, phrase: '/~nobody', pl: 1 }
+  - { id: KW-SIG-RECON-0211, phrase: '/~www', pl: 1 }
+  - { id: KW-SIG-RECON-0212, phrase: '/phpunit/', pl: 1 }
+  - { id: KW-SIG-RECON-0213, phrase: '/vendor/phpunit/', pl: 1 }
+  - { id: KW-SIG-RECON-0214, phrase: '/.circleci/', pl: 2 }
+  - { id: KW-SIG-RECON-0215, phrase: '/.github/', pl: 2 }
+  - { id: KW-SIG-RECON-0216, phrase: '/.gitlab/', pl: 2 }
+  - { id: KW-SIG-RECON-0217, phrase: '/.npm/', pl: 2 }
+  - { id: KW-SIG-RECON-0218, phrase: '/.cache/', pl: 2 }
+  - { id: KW-SIG-RECON-0219, phrase: '/.config/', pl: 2 }
+  - { id: KW-SIG-RECON-0220, phrase: '/.local/', pl: 2 }
+  - { id: KW-SIG-RECON-0221, phrase: '/console', pl: 2 }
+  - { id: KW-SIG-RECON-0222, phrase: '/manager', pl: 2 }
+  - { id: KW-SIG-RECON-0223, phrase: '/actuator', pl: 2 }
+  - { id: KW-SIG-RECON-0224, phrase: '/swagger-ui', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0225, phrase: '/swagger.json', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0226, phrase: '/v2/api-docs', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0227, phrase: '/v3/api-docs', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0228, phrase: '/api-docs', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0229, phrase: '/openapi.json', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0230, phrase: '/metrics', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0231, phrase: '/graphql', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0232, phrase: '/playground', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0233, phrase: '/env', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0234, phrase: '/trace', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0235, phrase: '/backup', pl: 2 }
+  - { id: KW-SIG-RECON-0236, phrase: '/backups', pl: 2 }
+  - { id: KW-SIG-RECON-0237, phrase: '/old/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0238, phrase: '/bak/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0239, phrase: '/temp/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0240, phrase: '/tmp/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0241, phrase: '/test/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0242, phrase: '/dev/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0243, phrase: '/staging/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0244, phrase: '/beta/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0245, phrase: '/private/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0246, phrase: '/secret/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0247, phrase: '/admin/config', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0248, phrase: '/administrator', pl: 2 }
+  - { id: KW-SIG-RECON-0249, phrase: '/adm/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0250, phrase: '/siteadmin', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0251, phrase: '/controlpanel', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0252, phrase: '/control/', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0253, phrase: '/dashboard/admin', pl: 3, severity: 1 }
+  - { id: KW-SIG-RECON-0254, name: 'Extensão de script estranha à stack (.php/.asp/.jsp/.cgi)', regex: '\.(?:php\d?|phtml|asp|aspx|jsp|jspx|cgi|pl|cfm|do|action)(?:$|[/;?])', prefilter: '.', sample: '/index.php', pl: 2, severity: 1 }
+  - { id: KW-SIG-RECON-0255, name: 'Nome curto IIS (tilde)', regex: '/[a-z0-9]{1,6}~\d(?:\.[a-z0-9*]{0,3})?(?:/|$)', prefilter: '~', sample: '/abcdef~1.asp', pl: 2 }
+  - { id: KW-SIG-RECON-0256, name: 'Arquivo oculto (dotfile) na raiz', regex: '^/\.[a-z][\w.-]{1,40}$', prefilter: '/.', sample: '/.secrets', pl: 3, severity: 1 }

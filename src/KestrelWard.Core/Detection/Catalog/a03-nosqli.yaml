@@ -1,0 +1,103 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-NOSQLI
+category: 'NoSQL Injection'
+owasp: 'A03:2021'
+cwe: CWE-943
+mitre: T1190
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-NOSQLI-0001, name: 'Operador MongoDB $ne em parâmetro', phrase: '[$ne]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0002, name: 'Operador MongoDB $eq em parâmetro', phrase: '[$eq]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0003, name: 'Operador MongoDB $gt em parâmetro', phrase: '[$gt]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0004, name: 'Operador MongoDB $gte em parâmetro', phrase: '[$gte]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0005, name: 'Operador MongoDB $lt em parâmetro', phrase: '[$lt]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0006, name: 'Operador MongoDB $lte em parâmetro', phrase: '[$lte]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0007, name: 'Operador MongoDB $in em parâmetro', phrase: '[$in]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0008, name: 'Operador MongoDB $nin em parâmetro', phrase: '[$nin]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0009, name: 'Operador MongoDB $regex em parâmetro', phrase: '[$regex]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0010, name: 'Operador MongoDB $where em parâmetro', phrase: '[$where]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0011, name: 'Operador MongoDB $exists em parâmetro', phrase: '[$exists]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0012, name: 'Operador MongoDB $or em parâmetro', phrase: '[$or]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0013, name: 'Operador MongoDB $and em parâmetro', phrase: '[$and]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0014, name: 'Operador MongoDB $nor em parâmetro', phrase: '[$nor]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0015, name: 'Operador MongoDB $not em parâmetro', phrase: '[$not]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0016, name: 'Operador MongoDB $expr em parâmetro', phrase: '[$expr]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0017, name: 'Operador MongoDB $elemmatch em parâmetro', phrase: '[$elemmatch]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0018, name: 'Operador MongoDB $size em parâmetro', phrase: '[$size]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0019, name: 'Operador MongoDB $type em parâmetro', phrase: '[$type]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0020, name: 'Operador MongoDB $all em parâmetro', phrase: '[$all]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0021, name: 'Operador MongoDB $mod em parâmetro', phrase: '[$mod]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0022, name: 'Operador MongoDB $text em parâmetro', phrase: '[$text]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0023, name: 'Operador MongoDB $search em parâmetro', phrase: '[$search]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0024, name: 'Operador MongoDB $jsonschema em parâmetro', phrase: '[$jsonschema]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0025, name: 'Operador MongoDB $function em parâmetro', phrase: '[$function]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0026, name: 'Operador MongoDB $accumulator em parâmetro', phrase: '[$accumulator]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0027, name: 'Operador MongoDB $lookup em parâmetro', phrase: '[$lookup]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0028, name: 'Operador MongoDB $merge em parâmetro', phrase: '[$merge]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0029, name: 'Operador MongoDB $out em parâmetro', phrase: '[$out]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0030, name: 'Operador MongoDB $options em parâmetro', phrase: '[$options]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0031, name: 'Operador MongoDB $comment em parâmetro', phrase: '[$comment]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0032, name: 'Operador MongoDB $slice em parâmetro', phrase: '[$slice]', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0033, name: 'Operador MongoDB $ne em JSON', phrase: '"$ne":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0034, name: 'Operador MongoDB $gt em JSON', phrase: '"$gt":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0035, name: 'Operador MongoDB $gte em JSON', phrase: '"$gte":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0036, name: 'Operador MongoDB $lt em JSON', phrase: '"$lt":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0037, name: 'Operador MongoDB $regex em JSON', phrase: '"$regex":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0038, name: 'Operador MongoDB $where em JSON', phrase: '"$where":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0039, name: 'Operador MongoDB $exists em JSON', phrase: '"$exists":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0040, name: 'Operador MongoDB $or em JSON', phrase: '"$or":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0041, name: 'Operador MongoDB $nin em JSON', phrase: '"$nin":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0042, name: 'Operador MongoDB $function em JSON', phrase: '"$function":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0043, name: 'Operador MongoDB $expr em JSON', phrase: '"$expr":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0044, name: 'Operador MongoDB $lookup em JSON', phrase: '"$lookup":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0045, name: 'Operador MongoDB $accumulator em JSON', phrase: '"$accumulator":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0046, name: 'Operador MongoDB $in em JSON', phrase: '"$in":', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0047, phrase: 'db.getcollection(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0048, phrase: 'db.getcollectionnames(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0049, phrase: 'db.dropdatabase(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0050, phrase: 'db.admincommand(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0051, phrase: 'db.runcommand(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0052, phrase: 'db.getsiblingdb(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0053, phrase: 'db.eval(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0054, phrase: 'db.users.find', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0055, phrase: 'db.collection.find', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0056, phrase: 'this.password', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0057, phrase: 'tojson(this)', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0058, phrase: ''';return true', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0059, phrase: '";return true', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0060, phrase: '''||''1''==''1', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0061, phrase: '"||"1"=="1', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0062, phrase: '''||1==1', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0063, phrase: '||1==1//', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0064, phrase: ''';sleep(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0065, phrase: '";sleep(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0066, phrase: '$where": "sleep(', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0067, phrase: '$where: ''1', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0068, phrase: '_all_docs', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0069, phrase: '_users/_all_docs', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0070, phrase: '/_utils/', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0071, phrase: '/_config/', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0072, phrase: 'flushall', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0073, phrase: 'config set dir', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0074, phrase: 'config set dbfilename', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0075, phrase: 'slaveof ', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0076, phrase: 'replicaof ', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0077, phrase: 'eval "redis', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0078, phrase: 'debug sleep', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0079, phrase: '[$regex]=.*', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0080, phrase: '[$ne]=1', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0081, phrase: 'true, $where:', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0082, phrase: ', $or: [', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0083, phrase: 'emit(this', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0084, phrase: 'this.username', pl: 2 }
+  - { id: KW-SIG-NOSQLI-0085, phrase: 'this.email', pl: 2 }
+  - { id: KW-SIG-NOSQLI-0086, phrase: 'objectid(', pl: 2 }
+  - { id: KW-SIG-NOSQLI-0087, phrase: 'module load', pl: 2 }
+  - { id: KW-SIG-NOSQLI-0088, phrase: 'script load', pl: 2 }
+  - { id: KW-SIG-NOSQLI-0089, phrase: 'return this.', pl: 2 }
+  - { id: KW-SIG-NOSQLI-0090, phrase: 'mapreduce', pl: 2 }
+  - { id: KW-SIG-NOSQLI-0091, name: 'Operador $ em chave de query', regex: '[?&][\w.]{1,40}\[\$[a-z]{2,15}\]', prefilter: '[$', sample: '/login?user[$ne]=x', pl: 1 }
+  - { id: KW-SIG-NOSQLI-0092, name: 'Operador $ em JSON', regex: '"\$[a-z]{2,15}"\s*:', prefilter: '"$', sample: '/q?f={"$foo":1}', pl: 2 }

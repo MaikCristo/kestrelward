@@ -1,4 +1,4 @@
-namespace KestrelWard.Core.Tests;
+﻿namespace KestrelWard.Core.Tests;
 
 using System.Net;
 using System.Net.Http.Headers;
@@ -356,6 +356,38 @@ public sealed class CanaryDeceptionAndBlockingTests : IAsyncLifetime
                 Directory.Delete(dir, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public async Task Etapa8_EventosOcsf_CarregamRegrasECwe_InclusiveNaIsca()
+    {
+        // Sonda com assinatura numa rota comum (detecção-only: segue para o backend).
+        var sqli = new HttpRequestMessage(HttpMethod.Get, "/api/v1/orders?id=1%20UNION%20SELECT%20password%20FROM%20users");
+        sqli.Headers.Add("X-Forwarded-For", "198.51.100.80");
+        (await _client.SendAsync(sqli)).StatusCode.Should().Be(HttpStatusCode.OK, "assinatura não bloqueia por si só");
+
+        // Sonda que cai numa ROTA ISCA (/.env) com User-Agent de scanner: o evento de deception também deve
+        // carregar o bloco de detecção (regressão encontrada na prova ponta-a-ponta da Etapa 8).
+        var lure = new HttpRequestMessage(HttpMethod.Get, "/.env");
+        lure.Headers.Add("X-Forwarded-For", "198.51.100.81");
+        lure.Headers.UserAgent.ParseAdd("sqlmap/1.8");
+        (await _client.SendAsync(lure)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        await _host.Services.GetRequiredService<IOcsfSecurityLogger>().FlushAsync();
+        var events = (await File.ReadAllLinesAsync(_logFilePath)).Select(l => JsonDocument.Parse(l).RootElement).ToList();
+
+        var sqliEvent = events.Single(e => e.GetProperty("src_endpoint").GetProperty("ip").GetString() == "198.51.100.80");
+        var det = sqliEvent.GetProperty("detection");
+        det.GetProperty("signatures").EnumerateArray().Select(x => x.GetString()).Should().Contain("KW-SIG-SQLI");
+        det.GetProperty("rules").EnumerateArray().Select(x => x.GetString()).Should().Contain(r => r!.StartsWith("KW-SIG-SQLI-"));
+        det.GetProperty("cwes").EnumerateArray().Select(x => x.GetString()).Should().Contain("CWE-89");
+
+        var lureEvent = events.Single(e => e.GetProperty("action").GetString() == "Deceived"
+            && e.GetProperty("src_endpoint").GetProperty("ip").GetString() == "198.51.100.81");
+        lureEvent.GetProperty("finding_info").GetProperty("rule_id").GetString().Should().Be("KW-CANARY-002");
+        var lureDet = lureEvent.GetProperty("detection");
+        lureDet.GetProperty("signatures").EnumerateArray().Select(x => x.GetString())
+            .Should().Contain(new[] { "KW-SIG-FILE", "KW-SIG-SCANNER" });
     }
 
     private static string LocateRulesYaml()

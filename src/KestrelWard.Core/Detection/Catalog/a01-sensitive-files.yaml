@@ -1,0 +1,417 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-FILE
+category: 'Sensitive File Access'
+owasp: 'A01:2021'
+cwe: CWE-538
+mitre: T1083
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-FILE-0001, phrase: '/etc/passwd', pl: 1 }
+  - { id: KW-SIG-FILE-0002, phrase: '/etc/shadow', pl: 1 }
+  - { id: KW-SIG-FILE-0003, phrase: '/etc/gshadow', pl: 1 }
+  - { id: KW-SIG-FILE-0004, phrase: '/etc/group', pl: 1 }
+  - { id: KW-SIG-FILE-0005, phrase: '/etc/hosts', pl: 1 }
+  - { id: KW-SIG-FILE-0006, phrase: '/etc/hostname', pl: 1 }
+  - { id: KW-SIG-FILE-0007, phrase: '/etc/issue', pl: 1 }
+  - { id: KW-SIG-FILE-0008, phrase: '/etc/motd', pl: 1 }
+  - { id: KW-SIG-FILE-0009, phrase: '/etc/crontab', pl: 1 }
+  - { id: KW-SIG-FILE-0010, phrase: '/etc/sudoers', pl: 1 }
+  - { id: KW-SIG-FILE-0011, phrase: '/etc/fstab', pl: 1 }
+  - { id: KW-SIG-FILE-0012, phrase: '/etc/mtab', pl: 1 }
+  - { id: KW-SIG-FILE-0013, phrase: '/etc/resolv.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0014, phrase: '/etc/nsswitch.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0015, phrase: '/etc/ssh/sshd_config', pl: 1 }
+  - { id: KW-SIG-FILE-0016, phrase: '/etc/ssh/ssh_config', pl: 1 }
+  - { id: KW-SIG-FILE-0017, phrase: '/etc/ssh/ssh_host', pl: 1 }
+  - { id: KW-SIG-FILE-0018, phrase: '/etc/master.passwd', pl: 1 }
+  - { id: KW-SIG-FILE-0019, phrase: '/etc/security/passwd', pl: 1 }
+  - { id: KW-SIG-FILE-0020, phrase: '/etc/apache2/apache2.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0021, phrase: '/etc/apache2/sites-enabled', pl: 1 }
+  - { id: KW-SIG-FILE-0022, phrase: '/etc/httpd/conf/httpd.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0023, phrase: '/etc/nginx/nginx.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0024, phrase: '/etc/nginx/sites-enabled', pl: 1 }
+  - { id: KW-SIG-FILE-0025, phrase: '/etc/nginx/conf.d', pl: 1 }
+  - { id: KW-SIG-FILE-0026, phrase: '/etc/mysql/my.cnf', pl: 1 }
+  - { id: KW-SIG-FILE-0027, phrase: '/etc/my.cnf', pl: 1 }
+  - { id: KW-SIG-FILE-0028, phrase: '/etc/php/', pl: 1 }
+  - { id: KW-SIG-FILE-0029, phrase: '/etc/php.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0030, phrase: '/etc/redis/redis.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0031, phrase: '/etc/redis.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0032, phrase: '/etc/postgresql/', pl: 1 }
+  - { id: KW-SIG-FILE-0033, phrase: '/etc/kubernetes/', pl: 1 }
+  - { id: KW-SIG-FILE-0034, phrase: '/etc/docker/daemon.json', pl: 1 }
+  - { id: KW-SIG-FILE-0035, phrase: '/etc/environment', pl: 1 }
+  - { id: KW-SIG-FILE-0036, phrase: '/etc/profile', pl: 1 }
+  - { id: KW-SIG-FILE-0037, phrase: '/etc/bash.bashrc', pl: 1 }
+  - { id: KW-SIG-FILE-0038, phrase: '/etc/os-release', pl: 1 }
+  - { id: KW-SIG-FILE-0039, phrase: '/etc/lsb-release', pl: 1 }
+  - { id: KW-SIG-FILE-0040, phrase: '/etc/redhat-release', pl: 1 }
+  - { id: KW-SIG-FILE-0041, phrase: '/etc/debian_version', pl: 1 }
+  - { id: KW-SIG-FILE-0042, phrase: '/etc/alpine-release', pl: 1 }
+  - { id: KW-SIG-FILE-0043, phrase: '/etc/inittab', pl: 1 }
+  - { id: KW-SIG-FILE-0044, phrase: '/etc/exports', pl: 1 }
+  - { id: KW-SIG-FILE-0045, phrase: '/etc/samba/smb.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0046, phrase: '/etc/openvpn/', pl: 1 }
+  - { id: KW-SIG-FILE-0047, phrase: '/etc/wireguard/', pl: 1 }
+  - { id: KW-SIG-FILE-0048, phrase: '/etc/ssl/private', pl: 1 }
+  - { id: KW-SIG-FILE-0049, phrase: '/etc/letsencrypt/', pl: 1 }
+  - { id: KW-SIG-FILE-0050, phrase: '/etc/pki/', pl: 1 }
+  - { id: KW-SIG-FILE-0051, phrase: '/etc/krb5.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0052, phrase: '/etc/krb5.keytab', pl: 1 }
+  - { id: KW-SIG-FILE-0053, phrase: '/etc/ldap/', pl: 1 }
+  - { id: KW-SIG-FILE-0054, phrase: '/etc/openldap/', pl: 1 }
+  - { id: KW-SIG-FILE-0055, phrase: '/etc/vsftpd.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0056, phrase: '/etc/proftpd', pl: 1 }
+  - { id: KW-SIG-FILE-0057, phrase: '/etc/aliases', pl: 1 }
+  - { id: KW-SIG-FILE-0058, phrase: '/etc/sysconfig/', pl: 1 }
+  - { id: KW-SIG-FILE-0059, phrase: '/etc/rc.local', pl: 1 }
+  - { id: KW-SIG-FILE-0060, phrase: '/etc/init.d/', pl: 1 }
+  - { id: KW-SIG-FILE-0061, phrase: '/etc/systemd/', pl: 1 }
+  - { id: KW-SIG-FILE-0062, phrase: '/etc/cron.d', pl: 1 }
+  - { id: KW-SIG-FILE-0063, phrase: '/etc/cron.daily', pl: 1 }
+  - { id: KW-SIG-FILE-0064, phrase: '/etc/at.allow', pl: 1 }
+  - { id: KW-SIG-FILE-0065, phrase: '/etc/login.defs', pl: 1 }
+  - { id: KW-SIG-FILE-0066, phrase: '/etc/pam.d/', pl: 1 }
+  - { id: KW-SIG-FILE-0067, phrase: '/etc/selinux/', pl: 1 }
+  - { id: KW-SIG-FILE-0068, phrase: '/etc/audit/', pl: 1 }
+  - { id: KW-SIG-FILE-0069, phrase: '/etc/shells', pl: 1 }
+  - { id: KW-SIG-FILE-0070, phrase: '/etc/networks', pl: 1 }
+  - { id: KW-SIG-FILE-0071, phrase: '/etc/machine-id', pl: 1 }
+  - { id: KW-SIG-FILE-0072, phrase: '/etc/timezone', pl: 1 }
+  - { id: KW-SIG-FILE-0073, phrase: '/etc/sysctl.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0074, phrase: '/etc/modules', pl: 1 }
+  - { id: KW-SIG-FILE-0075, phrase: '/etc/hosts.allow', pl: 1 }
+  - { id: KW-SIG-FILE-0076, phrase: '/etc/hosts.deny', pl: 1 }
+  - { id: KW-SIG-FILE-0077, phrase: '/etc/ftpusers', pl: 1 }
+  - { id: KW-SIG-FILE-0078, phrase: '/etc/haproxy/haproxy.cfg', pl: 1 }
+  - { id: KW-SIG-FILE-0079, phrase: '/etc/squid/squid.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0080, phrase: '/etc/tomcat', pl: 1 }
+  - { id: KW-SIG-FILE-0081, phrase: '/etc/supervisor', pl: 1 }
+  - { id: KW-SIG-FILE-0082, phrase: '/etc/rabbitmq', pl: 1 }
+  - { id: KW-SIG-FILE-0083, phrase: '/etc/mongod.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0084, phrase: '/etc/elasticsearch', pl: 1 }
+  - { id: KW-SIG-FILE-0085, phrase: '/etc/grafana/grafana.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0086, phrase: '/etc/gitlab/gitlab.rb', pl: 1 }
+  - { id: KW-SIG-FILE-0087, phrase: '/etc/jenkins', pl: 1 }
+  - { id: KW-SIG-FILE-0088, phrase: '/etc/consul', pl: 1 }
+  - { id: KW-SIG-FILE-0089, phrase: '/etc/vault', pl: 1 }
+  - { id: KW-SIG-FILE-0090, phrase: '/proc/self/environ', pl: 1 }
+  - { id: KW-SIG-FILE-0091, phrase: '/proc/self/cmdline', pl: 1 }
+  - { id: KW-SIG-FILE-0092, phrase: '/proc/self/status', pl: 1 }
+  - { id: KW-SIG-FILE-0093, phrase: '/proc/self/maps', pl: 1 }
+  - { id: KW-SIG-FILE-0094, phrase: '/proc/self/fd/', pl: 1 }
+  - { id: KW-SIG-FILE-0095, phrase: '/proc/self/cwd', pl: 1 }
+  - { id: KW-SIG-FILE-0096, phrase: '/proc/self/exe', pl: 1 }
+  - { id: KW-SIG-FILE-0097, phrase: '/proc/self/mounts', pl: 1 }
+  - { id: KW-SIG-FILE-0098, phrase: '/proc/self/root', pl: 1 }
+  - { id: KW-SIG-FILE-0099, phrase: '/proc/self/stat', pl: 1 }
+  - { id: KW-SIG-FILE-0100, phrase: '/proc/self/cgroup', pl: 1 }
+  - { id: KW-SIG-FILE-0101, phrase: '/proc/version', pl: 1 }
+  - { id: KW-SIG-FILE-0102, phrase: '/proc/cpuinfo', pl: 1 }
+  - { id: KW-SIG-FILE-0103, phrase: '/proc/meminfo', pl: 1 }
+  - { id: KW-SIG-FILE-0104, phrase: '/proc/mounts', pl: 1 }
+  - { id: KW-SIG-FILE-0105, phrase: '/proc/net/tcp', pl: 1 }
+  - { id: KW-SIG-FILE-0106, phrase: '/proc/net/udp', pl: 1 }
+  - { id: KW-SIG-FILE-0107, phrase: '/proc/net/arp', pl: 1 }
+  - { id: KW-SIG-FILE-0108, phrase: '/proc/net/route', pl: 1 }
+  - { id: KW-SIG-FILE-0109, phrase: '/proc/net/fib_trie', pl: 1 }
+  - { id: KW-SIG-FILE-0110, phrase: '/proc/net/unix', pl: 1 }
+  - { id: KW-SIG-FILE-0111, phrase: '/proc/sched_debug', pl: 1 }
+  - { id: KW-SIG-FILE-0112, phrase: '/proc/1/environ', pl: 1 }
+  - { id: KW-SIG-FILE-0113, phrase: '/proc/1/cmdline', pl: 1 }
+  - { id: KW-SIG-FILE-0114, phrase: '/proc/kcore', pl: 1 }
+  - { id: KW-SIG-FILE-0115, phrase: '/proc/partitions', pl: 1 }
+  - { id: KW-SIG-FILE-0116, phrase: '/proc/config.gz', pl: 1 }
+  - { id: KW-SIG-FILE-0117, phrase: '/proc/modules', pl: 1 }
+  - { id: KW-SIG-FILE-0118, phrase: '/proc/loadavg', pl: 1 }
+  - { id: KW-SIG-FILE-0119, phrase: '/proc/uptime', pl: 1 }
+  - { id: KW-SIG-FILE-0120, phrase: '/sys/class/net/', pl: 1 }
+  - { id: KW-SIG-FILE-0121, phrase: '/sys/kernel/', pl: 1 }
+  - { id: KW-SIG-FILE-0122, phrase: '/sys/firmware/', pl: 1 }
+  - { id: KW-SIG-FILE-0123, phrase: '/dev/kmem', pl: 1 }
+  - { id: KW-SIG-FILE-0124, phrase: '/dev/mem', pl: 1 }
+  - { id: KW-SIG-FILE-0125, phrase: '/var/log/apache2/access.log', pl: 1 }
+  - { id: KW-SIG-FILE-0126, phrase: '/var/log/apache2/error.log', pl: 1 }
+  - { id: KW-SIG-FILE-0127, phrase: '/var/log/apache/access.log', pl: 1 }
+  - { id: KW-SIG-FILE-0128, phrase: '/var/log/httpd/access_log', pl: 1 }
+  - { id: KW-SIG-FILE-0129, phrase: '/var/log/httpd/error_log', pl: 1 }
+  - { id: KW-SIG-FILE-0130, phrase: '/var/log/nginx/access.log', pl: 1 }
+  - { id: KW-SIG-FILE-0131, phrase: '/var/log/nginx/error.log', pl: 1 }
+  - { id: KW-SIG-FILE-0132, phrase: '/var/log/auth.log', pl: 1 }
+  - { id: KW-SIG-FILE-0133, phrase: '/var/log/secure', pl: 1 }
+  - { id: KW-SIG-FILE-0134, phrase: '/var/log/messages', pl: 1 }
+  - { id: KW-SIG-FILE-0135, phrase: '/var/log/syslog', pl: 1 }
+  - { id: KW-SIG-FILE-0136, phrase: '/var/log/mail.log', pl: 1 }
+  - { id: KW-SIG-FILE-0137, phrase: '/var/log/maillog', pl: 1 }
+  - { id: KW-SIG-FILE-0138, phrase: '/var/log/vsftpd.log', pl: 1 }
+  - { id: KW-SIG-FILE-0139, phrase: '/var/log/sshd.log', pl: 1 }
+  - { id: KW-SIG-FILE-0140, phrase: '/var/log/wtmp', pl: 1 }
+  - { id: KW-SIG-FILE-0141, phrase: '/var/log/btmp', pl: 1 }
+  - { id: KW-SIG-FILE-0142, phrase: '/var/log/lastlog', pl: 1 }
+  - { id: KW-SIG-FILE-0143, phrase: '/var/log/dmesg', pl: 1 }
+  - { id: KW-SIG-FILE-0144, phrase: '/var/log/kern.log', pl: 1 }
+  - { id: KW-SIG-FILE-0145, phrase: '/var/log/cron', pl: 1 }
+  - { id: KW-SIG-FILE-0146, phrase: '/var/log/audit/audit.log', pl: 1 }
+  - { id: KW-SIG-FILE-0147, phrase: '/var/run/secrets/kubernetes.io', pl: 1 }
+  - { id: KW-SIG-FILE-0148, phrase: '/run/secrets/', pl: 1 }
+  - { id: KW-SIG-FILE-0149, phrase: '/var/run/docker.sock', pl: 1 }
+  - { id: KW-SIG-FILE-0150, phrase: '/var/lib/mysql/', pl: 1 }
+  - { id: KW-SIG-FILE-0151, phrase: '/var/lib/postgresql/', pl: 1 }
+  - { id: KW-SIG-FILE-0152, phrase: '/var/lib/docker/', pl: 1 }
+  - { id: KW-SIG-FILE-0153, phrase: '/var/lib/kubelet/', pl: 1 }
+  - { id: KW-SIG-FILE-0154, phrase: '/var/spool/cron', pl: 1 }
+  - { id: KW-SIG-FILE-0155, phrase: '/var/mail/', pl: 1 }
+  - { id: KW-SIG-FILE-0156, phrase: '/var/www/html/', pl: 1 }
+  - { id: KW-SIG-FILE-0157, phrase: '/usr/local/etc/', pl: 1 }
+  - { id: KW-SIG-FILE-0158, phrase: '/usr/local/apache2/conf', pl: 1 }
+  - { id: KW-SIG-FILE-0159, phrase: '/opt/lampp/etc', pl: 1 }
+  - { id: KW-SIG-FILE-0160, phrase: '/opt/tomcat/conf', pl: 1 }
+  - { id: KW-SIG-FILE-0161, phrase: '/root/.bash_history', pl: 1 }
+  - { id: KW-SIG-FILE-0162, phrase: '/root/.ssh/', pl: 1 }
+  - { id: KW-SIG-FILE-0163, phrase: '/root/.aws/', pl: 1 }
+  - { id: KW-SIG-FILE-0164, phrase: '/root/.kube/', pl: 1 }
+  - { id: KW-SIG-FILE-0165, phrase: 'win.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0166, phrase: 'system.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0167, phrase: 'boot.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0168, phrase: 'windows/system32', pl: 1 }
+  - { id: KW-SIG-FILE-0169, phrase: 'windows\system32', pl: 1 }
+  - { id: KW-SIG-FILE-0170, phrase: 'system32/drivers/etc/hosts', pl: 1 }
+  - { id: KW-SIG-FILE-0171, phrase: 'system32\drivers\etc\hosts', pl: 1 }
+  - { id: KW-SIG-FILE-0172, phrase: 'system32\config\sam', pl: 1 }
+  - { id: KW-SIG-FILE-0173, phrase: 'system32/config/sam', pl: 1 }
+  - { id: KW-SIG-FILE-0174, phrase: 'system32\config\system', pl: 1 }
+  - { id: KW-SIG-FILE-0175, phrase: '/repair/sam', pl: 1 }
+  - { id: KW-SIG-FILE-0176, phrase: 'windows/repair', pl: 1 }
+  - { id: KW-SIG-FILE-0177, phrase: 'windows\repair', pl: 1 }
+  - { id: KW-SIG-FILE-0178, phrase: 'windows/panther', pl: 1 }
+  - { id: KW-SIG-FILE-0179, phrase: 'windows\panther', pl: 1 }
+  - { id: KW-SIG-FILE-0180, phrase: 'inetpub/wwwroot', pl: 1 }
+  - { id: KW-SIG-FILE-0181, phrase: 'inetpub\wwwroot', pl: 1 }
+  - { id: KW-SIG-FILE-0182, phrase: 'inetpub/logs', pl: 1 }
+  - { id: KW-SIG-FILE-0183, phrase: 'applicationhost.config', pl: 1 }
+  - { id: KW-SIG-FILE-0184, phrase: 'machine.config', pl: 1 }
+  - { id: KW-SIG-FILE-0185, phrase: 'web.config', pl: 1 }
+  - { id: KW-SIG-FILE-0186, phrase: 'global.asax', pl: 1 }
+  - { id: KW-SIG-FILE-0187, phrase: 'appsettings.json', pl: 1 }
+  - { id: KW-SIG-FILE-0188, phrase: 'appsettings.development.json', pl: 1 }
+  - { id: KW-SIG-FILE-0189, phrase: 'appsettings.production.json', pl: 1 }
+  - { id: KW-SIG-FILE-0190, phrase: 'appsettings.staging.json', pl: 1 }
+  - { id: KW-SIG-FILE-0191, phrase: 'connectionstrings.config', pl: 1 }
+  - { id: KW-SIG-FILE-0192, phrase: 'sysprep.inf', pl: 1 }
+  - { id: KW-SIG-FILE-0193, phrase: 'sysprep.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0194, phrase: 'unattend.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0195, phrase: 'unattended.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0196, phrase: 'autounattend.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0197, phrase: 'ntds.dit', pl: 1 }
+  - { id: KW-SIG-FILE-0198, phrase: 'windows/debug/netsetup.log', pl: 1 }
+  - { id: KW-SIG-FILE-0199, phrase: 'windows\debug\netsetup.log', pl: 1 }
+  - { id: KW-SIG-FILE-0200, phrase: 'windows/win.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0201, phrase: 'windows\win.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0202, phrase: 'windows/system32/inetsrv', pl: 1 }
+  - { id: KW-SIG-FILE-0203, phrase: 'windows\system32\inetsrv', pl: 1 }
+  - { id: KW-SIG-FILE-0204, phrase: 'programdata/microsoft', pl: 1 }
+  - { id: KW-SIG-FILE-0205, phrase: 'pagefile.sys', pl: 1 }
+  - { id: KW-SIG-FILE-0206, phrase: 'hiberfil.sys', pl: 1 }
+  - { id: KW-SIG-FILE-0207, phrase: '$recycle.bin', pl: 1 }
+  - { id: KW-SIG-FILE-0208, phrase: 'documents and settings/administrator', pl: 1 }
+  - { id: KW-SIG-FILE-0209, phrase: 'system volume information', pl: 1 }
+  - { id: KW-SIG-FILE-0210, phrase: 'users/administrator', pl: 2 }
+  - { id: KW-SIG-FILE-0211, phrase: 'users\administrator', pl: 2 }
+  - { id: KW-SIG-FILE-0212, phrase: 'php.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0213, phrase: 'httpd.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0214, phrase: 'nginx.conf', pl: 1 }
+  - { id: KW-SIG-FILE-0215, phrase: 'my.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0216, phrase: '.htaccess', pl: 1 }
+  - { id: KW-SIG-FILE-0217, phrase: '.htpasswd', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0218, phrase: '.user.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0219, phrase: 'wp-config.php', pl: 1 }
+  - { id: KW-SIG-FILE-0220, phrase: 'wp-config.bak', pl: 1 }
+  - { id: KW-SIG-FILE-0221, phrase: 'wp-config.php.bak', pl: 1 }
+  - { id: KW-SIG-FILE-0222, phrase: 'wp-config.old', pl: 1 }
+  - { id: KW-SIG-FILE-0223, phrase: 'wp-config.php~', pl: 1 }
+  - { id: KW-SIG-FILE-0224, phrase: 'wp-config.txt', pl: 1 }
+  - { id: KW-SIG-FILE-0225, phrase: 'configuration.php', pl: 1 }
+  - { id: KW-SIG-FILE-0226, phrase: 'localsettings.php', pl: 1 }
+  - { id: KW-SIG-FILE-0227, phrase: 'config.inc.php', pl: 1 }
+  - { id: KW-SIG-FILE-0228, phrase: 'database.yml', pl: 1 }
+  - { id: KW-SIG-FILE-0229, phrase: 'secrets.yml', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0230, phrase: 'master.key', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0231, phrase: 'credentials.yml.enc', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0232, phrase: '.env.local', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0233, phrase: '.env.production', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0234, phrase: '.env.prod', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0235, phrase: '.env.dev', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0236, phrase: '.env.development', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0237, phrase: '.env.staging', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0238, phrase: '.env.backup', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0239, phrase: '.env.bak', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0240, phrase: '.env.example', pl: 2, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0241, phrase: '.env.save', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0242, phrase: '.env.old', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0243, phrase: '.git/config', pl: 1 }
+  - { id: KW-SIG-FILE-0244, phrase: '.git/head', pl: 1 }
+  - { id: KW-SIG-FILE-0245, phrase: '.git/index', pl: 1 }
+  - { id: KW-SIG-FILE-0246, phrase: '.git/logs/', pl: 1 }
+  - { id: KW-SIG-FILE-0247, phrase: '.git/refs/', pl: 1 }
+  - { id: KW-SIG-FILE-0248, phrase: '.git/packed-refs', pl: 1 }
+  - { id: KW-SIG-FILE-0249, phrase: '.git/description', pl: 1 }
+  - { id: KW-SIG-FILE-0250, phrase: '.git/info/exclude', pl: 1 }
+  - { id: KW-SIG-FILE-0251, phrase: '.git/fetch_head', pl: 1 }
+  - { id: KW-SIG-FILE-0252, phrase: '.git/orig_head', pl: 1 }
+  - { id: KW-SIG-FILE-0253, phrase: '.git/hooks', pl: 1 }
+  - { id: KW-SIG-FILE-0254, phrase: '.git-credentials', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0255, phrase: '.gitconfig', pl: 1 }
+  - { id: KW-SIG-FILE-0256, phrase: '.svn/entries', pl: 1 }
+  - { id: KW-SIG-FILE-0257, phrase: '.svn/wc.db', pl: 1 }
+  - { id: KW-SIG-FILE-0258, phrase: '.hg/hgrc', pl: 1 }
+  - { id: KW-SIG-FILE-0259, phrase: '.hg/store', pl: 1 }
+  - { id: KW-SIG-FILE-0260, phrase: '.bzr/branch', pl: 1 }
+  - { id: KW-SIG-FILE-0261, phrase: 'cvs/root', pl: 1 }
+  - { id: KW-SIG-FILE-0262, phrase: 'cvs/entries', pl: 1 }
+  - { id: KW-SIG-FILE-0263, phrase: '.ds_store', pl: 1 }
+  - { id: KW-SIG-FILE-0264, phrase: '.idea/workspace.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0265, phrase: '.idea/datasources.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0266, phrase: '.vscode/settings.json', pl: 1 }
+  - { id: KW-SIG-FILE-0267, phrase: '.vscode/launch.json', pl: 1 }
+  - { id: KW-SIG-FILE-0268, phrase: '.vscode/sftp.json', pl: 1 }
+  - { id: KW-SIG-FILE-0269, phrase: 'sftp-config.json', pl: 1 }
+  - { id: KW-SIG-FILE-0270, phrase: '.ftpconfig', pl: 1 }
+  - { id: KW-SIG-FILE-0271, phrase: '.remote-sync.json', pl: 1 }
+  - { id: KW-SIG-FILE-0272, phrase: 'filezilla.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0273, phrase: 'sitemanager.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0274, phrase: 'recentservers.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0275, phrase: 'winscp.ini', pl: 1 }
+  - { id: KW-SIG-FILE-0276, phrase: '.bash_history', pl: 1 }
+  - { id: KW-SIG-FILE-0277, phrase: '.zsh_history', pl: 1 }
+  - { id: KW-SIG-FILE-0278, phrase: '.mysql_history', pl: 1 }
+  - { id: KW-SIG-FILE-0279, phrase: '.psql_history', pl: 1 }
+  - { id: KW-SIG-FILE-0280, phrase: '.python_history', pl: 1 }
+  - { id: KW-SIG-FILE-0281, phrase: '.sqlite_history', pl: 1 }
+  - { id: KW-SIG-FILE-0282, phrase: '.rediscli_history', pl: 1 }
+  - { id: KW-SIG-FILE-0283, phrase: '.node_repl_history', pl: 1 }
+  - { id: KW-SIG-FILE-0284, phrase: '.lesshst', pl: 2 }
+  - { id: KW-SIG-FILE-0285, phrase: '.viminfo', pl: 2 }
+  - { id: KW-SIG-FILE-0286, phrase: '.bashrc', pl: 2 }
+  - { id: KW-SIG-FILE-0287, phrase: '.zshrc', pl: 2 }
+  - { id: KW-SIG-FILE-0288, phrase: '.ssh/id_rsa', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0289, phrase: 'id_rsa', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0290, phrase: 'id_dsa', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0291, phrase: 'id_ecdsa', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0292, phrase: 'id_ed25519', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0293, phrase: 'id_rsa.pub', pl: 2, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0294, phrase: '.ssh/authorized_keys', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0295, phrase: 'authorized_keys', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0296, phrase: '.ssh/known_hosts', pl: 1 }
+  - { id: KW-SIG-FILE-0297, phrase: 'known_hosts', pl: 2 }
+  - { id: KW-SIG-FILE-0298, phrase: '.ssh/config', pl: 1 }
+  - { id: KW-SIG-FILE-0299, phrase: '.aws/credentials', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0300, phrase: '.aws/config', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0301, phrase: '.azure/accesstokens.json', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0302, phrase: '.azure/azureprofile.json', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0303, phrase: '.config/gcloud', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0304, phrase: 'application_default_credentials.json', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0305, phrase: 'credentials.db', pl: 2, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0306, phrase: 'access_tokens.db', pl: 2, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0307, phrase: '.kube/config', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0308, phrase: 'kubeconfig', pl: 2, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0309, phrase: '.docker/config.json', pl: 1 }
+  - { id: KW-SIG-FILE-0310, phrase: '.dockercfg', pl: 1 }
+  - { id: KW-SIG-FILE-0311, phrase: '.npmrc', pl: 1 }
+  - { id: KW-SIG-FILE-0312, phrase: '.yarnrc', pl: 1 }
+  - { id: KW-SIG-FILE-0313, phrase: '.pypirc', pl: 1 }
+  - { id: KW-SIG-FILE-0314, phrase: '.netrc', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0315, phrase: '_netrc', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0316, phrase: '.pgpass', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0317, phrase: '.my.cnf', pl: 1 }
+  - { id: KW-SIG-FILE-0318, phrase: '.s3cfg', pl: 1 }
+  - { id: KW-SIG-FILE-0319, phrase: '.boto', pl: 1 }
+  - { id: KW-SIG-FILE-0320, phrase: '.vault-token', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0321, phrase: '.terraformrc', pl: 1 }
+  - { id: KW-SIG-FILE-0322, phrase: 'terraform.tfstate', pl: 1 }
+  - { id: KW-SIG-FILE-0323, phrase: 'terraform.tfstate.backup', pl: 1 }
+  - { id: KW-SIG-FILE-0324, phrase: '.terraform/', pl: 1 }
+  - { id: KW-SIG-FILE-0325, phrase: 'secrets.json', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0326, phrase: 'secret.json', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0327, phrase: 'service-account.json', pl: 1 }
+  - { id: KW-SIG-FILE-0328, phrase: 'serviceaccount.json', pl: 1 }
+  - { id: KW-SIG-FILE-0329, phrase: 'client_secret.json', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0330, phrase: 'client_secrets.json', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0331, phrase: 'firebase.json', pl: 2 }
+  - { id: KW-SIG-FILE-0332, phrase: 'google-services.json', pl: 2 }
+  - { id: KW-SIG-FILE-0333, phrase: 'googleservice-info.plist', pl: 2 }
+  - { id: KW-SIG-FILE-0334, phrase: 'keystore.jks', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0335, phrase: '.keystore', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0336, phrase: 'server.key', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0337, phrase: 'private.key', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0338, phrase: 'privkey.pem', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0339, phrase: 'privatekey.pem', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0340, phrase: 'cert.key', pl: 2, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0341, phrase: 'ssl.key', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0342, phrase: 'server.pem', pl: 2, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0343, phrase: 'tls.key', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0344, phrase: 'id_rsa.ppk', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0345, phrase: '.ssh/id_ed25519', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0346, phrase: '.gnupg/', pl: 1 }
+  - { id: KW-SIG-FILE-0347, phrase: 'secring.gpg', pl: 1 }
+  - { id: KW-SIG-FILE-0348, phrase: 'pubring.kbx', pl: 1 }
+  - { id: KW-SIG-FILE-0349, phrase: '.kdbx', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0350, phrase: 'keepass.kdbx', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0351, phrase: 'wallet.dat', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0352, phrase: '.htdigest', pl: 1 }
+  - { id: KW-SIG-FILE-0353, phrase: 'tomcat-users.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0354, phrase: 'server.xml', pl: 2 }
+  - { id: KW-SIG-FILE-0355, phrase: 'context.xml', pl: 2 }
+  - { id: KW-SIG-FILE-0356, phrase: 'web-inf/web.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0357, phrase: 'meta-inf/manifest.mf', pl: 1 }
+  - { id: KW-SIG-FILE-0358, phrase: 'web-inf/classes/', pl: 1 }
+  - { id: KW-SIG-FILE-0359, phrase: 'applicationcontext.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0360, phrase: 'jboss-web.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0361, phrase: 'weblogic.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0362, phrase: 'struts.xml', pl: 2 }
+  - { id: KW-SIG-FILE-0363, phrase: 'hibernate.cfg.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0364, phrase: 'persistence.xml', pl: 2 }
+  - { id: KW-SIG-FILE-0365, phrase: 'log4j.properties', pl: 2 }
+  - { id: KW-SIG-FILE-0366, phrase: 'log4j2.xml', pl: 2 }
+  - { id: KW-SIG-FILE-0367, phrase: 'logback.xml', pl: 2 }
+  - { id: KW-SIG-FILE-0368, phrase: 'application.properties', pl: 2 }
+  - { id: KW-SIG-FILE-0369, phrase: 'application.yml', pl: 2 }
+  - { id: KW-SIG-FILE-0370, phrase: 'application-prod.yml', pl: 1 }
+  - { id: KW-SIG-FILE-0371, phrase: 'application-dev.yml', pl: 1 }
+  - { id: KW-SIG-FILE-0372, phrase: 'bootstrap.yml', pl: 2 }
+  - { id: KW-SIG-FILE-0373, phrase: 'settings.py', pl: 2 }
+  - { id: KW-SIG-FILE-0374, phrase: 'local_settings.py', pl: 1 }
+  - { id: KW-SIG-FILE-0375, phrase: 'config.py', pl: 2 }
+  - { id: KW-SIG-FILE-0376, phrase: 'wsgi.py', pl: 2 }
+  - { id: KW-SIG-FILE-0377, phrase: 'manage.py', pl: 2 }
+  - { id: KW-SIG-FILE-0378, phrase: 'settings.php', pl: 2 }
+  - { id: KW-SIG-FILE-0379, phrase: 'parameters.yml', pl: 2 }
+  - { id: KW-SIG-FILE-0380, phrase: 'parameters.php', pl: 2 }
+  - { id: KW-SIG-FILE-0381, phrase: 'app/etc/env.php', pl: 1 }
+  - { id: KW-SIG-FILE-0382, phrase: 'app/etc/local.xml', pl: 1 }
+  - { id: KW-SIG-FILE-0383, phrase: 'local.xml', pl: 2 }
+  - { id: KW-SIG-FILE-0384, phrase: 'config/database.php', pl: 2 }
+  - { id: KW-SIG-FILE-0385, phrase: 'config/app.php', pl: 2 }
+  - { id: KW-SIG-FILE-0386, phrase: '.travis.yml', pl: 2 }
+  - { id: KW-SIG-FILE-0387, phrase: '.gitlab-ci.yml', pl: 2 }
+  - { id: KW-SIG-FILE-0388, phrase: 'jenkinsfile', pl: 2 }
+  - { id: KW-SIG-FILE-0389, phrase: 'bitbucket-pipelines.yml', pl: 2 }
+  - { id: KW-SIG-FILE-0390, phrase: 'azure-pipelines.yml', pl: 2, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0391, phrase: '.circleci/config.yml', pl: 2 }
+  - { id: KW-SIG-FILE-0392, phrase: '.github/workflows', pl: 2 }
+  - { id: KW-SIG-FILE-0393, phrase: 'docker-compose.yml', pl: 2 }
+  - { id: KW-SIG-FILE-0394, phrase: 'docker-compose.override.yml', pl: 2 }
+  - { id: KW-SIG-FILE-0395, phrase: 'dockerfile', pl: 2 }
+  - { id: KW-SIG-FILE-0396, phrase: '.dockerignore', pl: 2 }
+  - { id: KW-SIG-FILE-0397, phrase: 'vagrantfile', pl: 2 }
+  - { id: KW-SIG-FILE-0398, phrase: 'ansible.cfg', pl: 2 }
+  - { id: KW-SIG-FILE-0399, phrase: 'hosts.ini', pl: 2 }
+  - { id: KW-SIG-FILE-0400, phrase: 'inventory.ini', pl: 2 }
+  - { id: KW-SIG-FILE-0401, name: 'Arquivo .env', regex: '(?:^|/|=|%2f|%3d)\.env(?:\.[a-z]{1,12})?(?:$|[?&#/])', prefilter: '.env', sample: '/.env', pl: 1, mitre: T1552.001 }
+  - { id: KW-SIG-FILE-0402, name: 'Dump/backup de banco', regex: '[\w-]{1,40}\.(?:sql|sql\.gz|sql\.zip|sql\.bak|dump|db\.bak|mdb|accdb|sqlite3?|bak\.sql)(?:$|[?&#])', prefilter: '.', sample: '/backup/db.sql', pl: 2 }
+  - { id: KW-SIG-FILE-0403, name: 'Arquivo de backup/temporário', regex: '\.(?:bak|old|orig|save|swp|swo|tmp|backup|copy|dist|~)(?:$|[?&#])', prefilter: '.', sample: '/index.php.bak', pl: 2 }
+  - { id: KW-SIG-FILE-0404, name: 'Arquivo compactado de backup', regex: '/(?:backup|backups|site|www|wwwroot|htdocs|public_html|db|database|dump|data|web|app|source|src)\.(?:zip|tar|tar\.gz|tgz|rar|7z|gz)(?:$|[?&#])', prefilter: '/', sample: '/backup.zip', pl: 1 }
+  - { id: KW-SIG-FILE-0405, name: 'Chave/certificado privado', regex: '\.(?:pem|key|pfx|p12|jks|keystore|ppk|ovpn|kdbx|asc|gpg)(?:$|[?&#])', prefilter: '.', sample: '/files/server.pfx', pl: 2 }
+  - { id: KW-SIG-FILE-0406, name: 'Log de aplicação', regex: '/(?:logs?|var/log)/[\w./-]{1,80}\.log(?:$|[?&#])', prefilter: '.log', sample: '/logs/app/error.log', pl: 2 }

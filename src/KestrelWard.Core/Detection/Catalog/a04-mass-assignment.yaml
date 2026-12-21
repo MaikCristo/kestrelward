@@ -1,0 +1,36 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-MASSASSIGN
+category: 'Mass Assignment / Privilege Parameter'
+owasp: 'A04:2021'
+cwe: CWE-915
+mitre: T1068
+severity: 3
+target: url
+rules:
+  - { id: KW-SIG-MASSASSIGN-0001, phrase: 'isadmin=true', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0002, phrase: 'is_admin=1', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0003, phrase: 'is_admin=true', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0004, phrase: 'isadmin=1', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0005, phrase: 'role=admin', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0006, phrase: 'roles[]=admin', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0007, phrase: 'roles%5b%5d=admin', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0008, phrase: 'admin=true', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0009, phrase: 'admin=1', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0010, phrase: 'user[role]=admin', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0011, phrase: 'user%5brole%5d=admin', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0012, phrase: 'user[admin]=', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0013, phrase: 'user[is_admin]=', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0014, phrase: 'is_superuser=', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0015, phrase: 'superuser=true', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0016, phrase: 'is_staff=true', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0017, phrase: 'permissions[]=', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0018, phrase: 'account_type=admin', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0019, phrase: 'usertype=admin', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0020, phrase: 'group=administrators', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0021, phrase: 'access_level=admin', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0022, phrase: 'privilege=admin', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0023, phrase: '"is_admin":true', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0024, phrase: '"isadmin":true', pl: 3 }
+  - { id: KW-SIG-MASSASSIGN-0025, phrase: '"role":"admin"', pl: 3 }

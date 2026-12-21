@@ -110,9 +110,7 @@ public sealed class CanaryTrapMiddleware
         // Etapa 5: detecção por assinaturas (SQLi/XSS/etc.) e por modelo de anomalia (ex.: ONNX).
         // Somente detecção/telemetria — NÃO altera o fluxo nem bloqueia; apenas enriquece o evento OCSF.
         var pathAndQuery = string.Concat(requestPath, context.Request.QueryString.Value ?? string.Empty);
-        var signatures = opts.SignatureInspectionEnabled
-            ? _signatureInspector.Inspect(pathAndQuery)
-            : (IReadOnlyList<RequestSignatureMatch>)Array.Empty<RequestSignatureMatch>();
+        var signatures = InspectSignatures(context, pathAndQuery, opts);
         var anomaly = opts.AnomalyDetectionEnabled ? _anomalyEngine.Score(features) : AnomalyScore.Inert;
 
         await _next(context);
@@ -209,11 +207,7 @@ public sealed class CanaryTrapMiddleware
                 FindingInfo = findingInfo,
                 MlFeatures = features,
                 Engagement = engagement.ToOcsf(),
-                Detection = new OcsfDetection(
-                    ModelLoaded: anomaly.ModelLoaded,
-                    ModelFlaggedAnomaly: modelFlaggedAnomaly,
-                    AnomalyScore: Math.Round(anomaly.Score, 4),
-                    Signatures: signatures.Select(s => s.SignatureId).ToArray())
+                Detection = BuildDetection(anomaly, signatures)
             };
 
             _ocsfLogger.Enqueue(evt);
@@ -229,6 +223,12 @@ public sealed class CanaryTrapMiddleware
         var requestPath = context.Request.Path.Value ?? "/";
         var canaryRecord = _credentialStore.IssueToken(rule.Id, requestPath, sourceIp);
         var features = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: true);
+
+        // Etapa 8: a isca também recebe a inspeção de assinaturas — correlaciona a deception (ex.: /.env) com o
+        // indicador nomeado/CWE do catálogo. Somente telemetria: não altera a resposta enganosa.
+        var pathAndQuery = string.Concat(requestPath, context.Request.QueryString.Value ?? string.Empty);
+        var signatures = InspectSignatures(context, pathAndQuery, opts);
+        var anomaly = opts.AnomalyDetectionEnabled ? _anomalyEngine.Score(features) : AnomalyScore.Inert;
 
         if (rule.DelayMs > 0)
         {
@@ -262,7 +262,8 @@ public sealed class CanaryTrapMiddleware
                 CanaryToken: canaryRecord.Token,
                 CanaryCarrier: "canary_lure_response"),
             MlFeatures = features,
-            Engagement = EngagementLabel.FromContext(context).ToOcsf()
+            Engagement = EngagementLabel.FromContext(context).ToOcsf(),
+            Detection = BuildDetection(anomaly, signatures)
         };
 
         _ocsfLogger.Enqueue(ocsfEvent);
@@ -281,6 +282,22 @@ public sealed class CanaryTrapMiddleware
 
         await context.Response.WriteAsync(responseBody, context.RequestAborted);
     }
+
+    private IReadOnlyList<RequestSignatureMatch> InspectSignatures(HttpContext context, string pathAndQuery, KestrelWardOptions opts) =>
+        opts.SignatureInspectionEnabled
+            ? _signatureInspector.InspectRequest(pathAndQuery, context.Request.Headers.UserAgent.ToString())
+            : Array.Empty<RequestSignatureMatch>();
+
+    private static OcsfDetection BuildDetection(AnomalyScore anomaly, IReadOnlyList<RequestSignatureMatch> signatures) =>
+        new(
+            ModelLoaded: anomaly.ModelLoaded,
+            ModelFlaggedAnomaly: anomaly.ModelLoaded && anomaly.IsAnomaly,
+            AnomalyScore: Math.Round(anomaly.Score, 4),
+            Signatures: signatures.Select(s => s.SignatureId).ToArray())
+        {
+            Rules = signatures.SelectMany(s => s.RuleIds).ToArray(),
+            Cwes = signatures.Select(s => s.Cwe).OfType<string>().Distinct(StringComparer.Ordinal).ToArray(),
+        };
 
     private static string RenderDeceptivePayload(CanaryRule rule, CanaryTokenRecord record, string environmentName)
     {
