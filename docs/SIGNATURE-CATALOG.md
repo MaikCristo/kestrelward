@@ -43,7 +43,7 @@ Para gerar a tabela atualizada, rode `python tools/KestrelWard.Cli/cli.py signat
 | `KW-SIG-GRAPHQL` | Introspecção GraphQL | A05 | CWE-200 | 11 | 0 |
 
 **Lacunas assumidas:** A02 (falhas criptográficas), A07 (falhas de autenticação) e A09 (falhas de
-log/monitoração) **não** se detectam por assinatura de URL. Abuso de autenticação/API fica para a Etapa 9.
+log/monitoração) **não** se detectam por assinatura de URL. Bloqueio por assinatura de alta fidelidade entra na Etapa 9, abuso de autenticação/API na Etapa 10 e inspeção de corpo na Etapa 17 (paridade com o CRS).
 O catálogo também não inspeciona o **corpo** da requisição. Ele olha a URL, a query e o User-Agent: ler o
 corpo no hot-path exige bufferização, e isso é uma decisão separada (ver ADR 010).
 

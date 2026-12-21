@@ -49,7 +49,7 @@ Opções consideradas:
 
 - **Positivas:** 3.196 regras (2.645 em PL1) em 27 famílias e 23 CWEs; cerca de 34 µs por requisição benigna;
   pior caso patológico em ~4 ms; regras auditáveis em YAML e revisáveis em PR; prova automatizada a cada build;
-  base pronta para as Etapas 11 (threat-intel com aprovação humana gera YAML) e 9 (abuso de API).
+  base pronta para as Etapas 9 (resposta graduada usa `rules`/severidade/PL), 13 (threat-intel com aprovação humana gera YAML) e 17 (paridade com o CRS).
 - **Negativas e limites:** não inspeciona o **corpo** da requisição (exigiria bufferização no hot-path, que é uma
   decisão separada); não cobre A02, A07 e A09 (não são detectáveis por assinatura de URL); um catálogo curado
   não substitui o CRS completo. As frases dependem da normalização: ofuscações fora das transformações
