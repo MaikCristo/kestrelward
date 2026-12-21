@@ -11,6 +11,23 @@ O **KestrelWard** combina **Cyber Deception** (*Canary Traps* + *Goal Displaceme
 
 Graças ao **KestrelWard.Gateway** (baseado em Microsoft YARP), ele protege aplicações em **qualquer linguagem** (C#/.NET, Java/Spring, Node.js, Python, Go) ou pode ser embutido nativamente em apps ASP.NET Core.
 
+Ele também traz um **catálogo de 3.196 assinaturas de ataque** (OWASP Top 10, CWE, MITRE ATT&CK) com motor anti-ReDoS e
+zero falso-positivo medido no nível padrão. É só detecção e telemetria: o bloqueio continua a cargo da deception.
+Detalhes em [`docs/SIGNATURE-CATALOG.md`](docs/SIGNATURE-CATALOG.md).
+
+## Origem
+
+O KestrelWard está em desenvolvimento e melhoria contínua **há meses**. Ele não nasceu como produto. Começou
+**embutido no `verb-gerencia`**, o ERP que o autor criou para a gestão do negócio da esposa, como a camada de
+defesa daquele sistema real: iscas, contenção de atacantes e telemetria de cada tentativa. Depois de **validado na
+prática ali**, com tráfego e ataques de verdade num ambiente de segurança dedicado, o motor foi **desacoplado** do
+ERP e liberado como biblioteca open source para a comunidade, para proteger outras aplicações .NET e, via Gateway,
+aplicações em qualquer linguagem.
+
+O compromisso que veio dessa origem também vale aqui: o KestrelWard **não promete "bloquear qualquer ataque"**.
+Ele promete detectar pós-exploração com quase-zero falso-positivo e **medir** a própria melhoria, provando cada
+capacidade com o agente de ataque controlado (`KestrelWard.Adversary`) antes de afirmá-la.
+
 ---
 
 ## Estrutura do Repositório
