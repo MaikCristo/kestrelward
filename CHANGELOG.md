@@ -3,6 +3,13 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.8.1] — 2026-12-21
+
+Documentação (ticket **KestrelWard-123310**): **guia completo** de uso de ponta a ponta.
+
+### Adicionado
+- **`docs/GUIA-COMPLETO.md`:** o que o KestrelWard previne; componentes e "edições" (defesa, defesa+teste, teste); instalação/download dos pacotes; ativação (`AddKestrelWard`/`UseKestrelWard`) e referência de configuração; execução em ambiente seguro SEC na GCP (exemplo `verb-gerencia-sectest`); defesa em produção; leitura de logs OCSF; como o agente **aprende** (IsolationForest→ONNX); distinção entre **ataques de teste** (rótulo de engajamento) e **ataques reais**; uso do MCP e da LLM Blue Team; visão honesta de "como a LLM funciona"; roadmap de melhorias; e como **plugar outras IAs** (Ollama/Llama, DeepSeek, Claude, Gemini) na defesa e no ataque, com guarda-trilhos.
+
 ## [0.8.0] — 2026-12-21
 
 Etapa 7 (ticket **KestrelWard-123309**): **empacotamento de release publish-ready**. Padronização dos metadados NuGet dos três pacotes e geração de artefatos reproduzíveis (nupkg + snupkg), prontos para consumo em feed privado e para o SEC da GCP — sem alterar versões nem o runtime. (Versões mantidas: `Core 0.6.0`, `Deception.Sql 0.2.0`, `Detection.Onnx 0.6.0`.)
