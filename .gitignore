@@ -76,3 +76,8 @@ reports/
 .env.*
 appsettings.Local.json
 KILL_SWITCH
+
+# Artefatos de empacotamento NuGet (Etapa 7) — gerados por `dotnet pack`, nunca versionados
+dist/
+*.nupkg
+*.snupkg

@@ -3,6 +3,22 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.8.0] — 2026-12-21
+
+Etapa 7 (ticket **KestrelWard-123309**): **empacotamento de release publish-ready**. Padronização dos metadados NuGet dos três pacotes e geração de artefatos reproduzíveis (nupkg + snupkg), prontos para consumo em feed privado e para o SEC da GCP — sem alterar versões nem o runtime. (Versões mantidas: `Core 0.6.0`, `Deception.Sql 0.2.0`, `Detection.Onnx 0.6.0`.)
+
+### Adicionado
+- **`Directory.Build.props`** na raiz: metadados comuns de todos os pacotes — `Authors`, `Company`, `Product`, `Copyright`, `PackageLicenseExpression=Apache-2.0`, `PackageProjectUrl`, `RepositoryUrl`/`RepositoryType`, `PackageTags` e `PackageReadmeFile` (empacota o `README.md`).
+- **Builds reproduzíveis:** `Deterministic=true` + `EmbedUntrackedSources=true` — o `.nuspec` embute `RepositoryUrl` e o commit de origem.
+- **Pacotes de símbolos `.snupkg`** (`IncludeSymbols` + `SymbolPackageFormat=snupkg`) para depuração.
+- **`docs/PUBLISHING.md`:** guia de release (gerar, validar e publicar com `dotnet nuget push`) — a publicação é manual/explícita, nunca automática.
+- **`.gitignore`:** `dist/`, `*.nupkg`, `*.snupkg` (artefatos de build não versionados).
+
+### Notas
+- Propriedades que poderiam gerar avisos (`GenerateDocumentationFile`, `Nullable`) ficaram **fora** do `Directory.Build.props`, por projeto, para preservar o gate de **0 avisos** (inclusive no projeto de testes).
+- **Prontidão GCP/SEC:** o `Dockerfile` do verb copia a pasta `packages/`, então o `Core 0.6.0` entra na imagem sem mudança de config; o pipeline `cloudbuild-security.yaml` já liga o KestrelWard no SEC. Ver `C:\verb\docs\runbooks\kestrelward-sec-gcp-deploy.md`.
+- Verificado: `dotnet build -c Release` 0/0, `dotnet test` 49/49, `dotnet pack` dos 3 pacotes (6 artefatos), `.nuspec` validado (README, licença, repositório, dependências).
+
 ## [0.7.0] — 2026-12-21
 
 Etapa 6 (ticket **KestrelWard-123307**): **autenticação no servidor MCP**. O `KestrelWard.McpServer` passa a exigir um **token de capacidade** com escopos para expor telemetria de segurança e disparar ações — fechando o acesso que antes era aberto a qualquer cliente MCP conectado. (Ferramental Python; `KestrelWard.Core` permanece em `0.6.0`.)
