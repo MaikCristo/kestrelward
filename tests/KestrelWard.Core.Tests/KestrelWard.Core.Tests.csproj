@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\KestrelWard.Core\KestrelWard.Core.csproj" />
     <ProjectReference Include="..\..\src\KestrelWard.Gateway\KestrelWard.Gateway.csproj" />
     <ProjectReference Include="..\..\src\KestrelWard.Deception.Sql\KestrelWard.Deception.Sql.csproj" />
+    <ProjectReference Include="..\..\src\KestrelWard.Detection.Onnx\KestrelWard.Detection.Onnx.csproj" />
   </ItemGroup>
 
 </Project>

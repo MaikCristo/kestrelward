@@ -151,6 +151,19 @@ public sealed class KestrelWardOptions
     public bool TrustForwardedForHeader { get; set; }
 
     /// <summary>
+    /// Etapa 5: habilita a inspeção de assinaturas de ataque (SQLi/XSS/Path Traversal/etc.) sobre a URL/query.
+    /// Padrão: <c>true</c>. É somente detecção/telemetria — enriquece o evento OCSF, não bloqueia por si só.
+    /// </summary>
+    public bool SignatureInspectionEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Etapa 5: habilita a pontuação pelo motor de detecção de anomalias (ex.: modelo ONNX via
+    /// <c>KestrelWard.Detection.Onnx</c>). Padrão: <c>true</c>. Sem um backend concreto registrado, o motor fica
+    /// inerte. É somente detecção/telemetria — não altera decisões de bloqueio.
+    /// </summary>
+    public bool AnomalyDetectionEnabled { get; set; } = true;
+
+    /// <summary>
     /// Opções do rótulo de engajamento (Etapa 2): identificação verificável de requisições de simulação
     /// de ataque autorizada, para o dataset rotulado. É <b>somente telemetria</b> — ver <see cref="EngagementLabelingOptions"/>.
     /// Vincula-se à subseção <c>KestrelWard:Engagement</c>.

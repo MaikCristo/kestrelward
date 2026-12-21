@@ -3,6 +3,30 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.6.0] — 2026-12-21
+
+Etapa 5 (ticket **KestrelWard-123306**): **motor de detecção** — assinaturas de ataque nativas no Core + inferência de anomalia por **ONNX** (pacote opt-in). O KestrelWard passa a classificar tráfego suspeito por dois sinais complementares, enriquecendo a telemetria OCSF. Ambos são **somente detecção**: não alteram decisões de bloqueio (que seguem atreladas ao reuso de Canary Credential).
+
+### Adicionado
+- **Camada de assinaturas** (`KestrelWard.Core.Detection`): `IRequestSignatureInspector` + `RegexRequestSignatureInspector` com assinaturas compiladas e **anti-ReDoS** (timeout de 50&#160;ms por regex) para SQLi, XSS, Path Traversal, Command Injection e LFI/RFI — inspirado no OWASP CRS/Coraza, porém nativo e minimalista (não é uma porta do Coraza/Go). Inspeciona a URL bruta e a decodificada (pega ofuscação por URL-encoding).
+- **Abstração do motor de anomalia**: `IAnomalyDetectionEngine` + `AnomalyScore` + `NullAnomalyDetectionEngine` (inerte por padrão). O Core não carrega dependência nativa de ML.
+- **Pacote opt-in `KestrelWard.Detection.Onnx`**: `OnnxAnomalyDetectionEngine` (via `Microsoft.ML.OnnxRuntime`) carrega o modelo IsolationForest exportado pelo `ml-pipeline` e pontua cada requisição; `AddKestrelWardOnnxDetection(...)` sobrescreve o motor inerte. Degradação graciosa: sem modelo/erro → inerte, nunca lança no hot-path. Modelo carregado uma vez (singleton); inferência CPU-only (respeita a regra do hot-path do CLAUDE.md).
+- **Bloco OCSF `detection`** em `OcsfSecurityEvent`: `{ model_loaded, model_flagged_anomaly, anomaly_score, signatures[] }`. Achados nomeados (`KW-SIG-*`, `KW-ANOMALY-001`) com MITRE ATT&CK e severidade; o evento prioriza a assinatura de maior severidade.
+- **Opções** `KestrelWard:SignatureInspectionEnabled` e `KestrelWard:AnomalyDetectionEnabled` (ambas padrão `true`).
+- **Testes**: 12 novos (8 de assinaturas + 4 do motor ONNX, incluindo degradação graciosa), total **49/49**.
+
+### Segurança
+- **Detecção, não enforcement.** Os dois motores apenas enriquecem a telemetria e elevam a severidade do evento; **não** bloqueiam por si só — preserva a postura de "sem surpresa de enforcement" e evita falso-positivo derrubando tráfego legítimo. O bloqueio continua exclusivo do reuso de Canary Credential.
+- Regex com timeout rígido (anti-ReDoS) e fail-open local por assinatura; a inferência ONNX é isolada por `try/catch` e degrada para inerte.
+
+### Como usar
+1. Treine/export e o modelo: `python ml-pipeline/train_anomaly_detector.py` (gera `ml-pipeline/models/kestrelward_anomaly.onnx`).
+2. No consumidor, após `AddKestrelWard(...)`, ative o ONNX: `services.AddKestrelWardOnnxDetection(configuration);` (seção `KestrelWard:Onnx`, ou delegate). Sem isso, as **assinaturas** já funcionam (motor de anomalia fica inerte).
+3. Os eventos OCSF passam a trazer o bloco `detection`; o pipeline ML e o SOC ganham sinais nomeados.
+
+### Alterado
+- Versão do pacote `KestrelWard.Core` elevada para `0.6.0`. Novo pacote `KestrelWard.Detection.Onnx` `0.6.0`.
+
 ## [0.5.0] — 2026-12-21
 
 Etapa 4 (ticket **KestrelWard-123305**): **ciclo de validação de regras de Cyber Deception**. Um validador autoritativo no `KestrelWard.Core` verifica, no startup e em CI, que cada Canary Trap realmente engana e alimenta a defesa ativa — transformando erros de configuração mudos (isca sem credencial isca rastreável, regra sombreada, caminho malformado) em feedback explícito.

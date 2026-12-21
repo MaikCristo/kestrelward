@@ -107,7 +107,27 @@ public sealed record OcsfSecurityEvent
     /// </summary>
     [JsonPropertyName("engagement")]
     public OcsfEngagement? Engagement { get; init; }
+
+    /// <summary>
+    /// Sinais do motor de detecção (Etapa 5): pontuação de anomalia do modelo ONNX e assinaturas de ataque
+    /// casadas. <c>null</c> quando nada foi avaliado. Somente detecção/telemetria — ver <see cref="OcsfDetection"/>.
+    /// </summary>
+    [JsonPropertyName("detection")]
+    public OcsfDetection? Detection { get; init; }
 }
+
+/// <summary>
+/// Sinais do motor de detecção (Etapa 5) gravados na telemetria OCSF.
+/// </summary>
+/// <remarks>
+/// <b>Somente detecção/telemetria:</b> não altera por si só decisões de bloqueio (que permanecem atreladas ao
+/// reuso de Canary Credential). Enriquece o evento para triagem no SOC e para o pipeline de ML.
+/// </remarks>
+public sealed record OcsfDetection(
+    [property: JsonPropertyName("model_loaded")] bool ModelLoaded,
+    [property: JsonPropertyName("model_flagged_anomaly")] bool ModelFlaggedAnomaly,
+    [property: JsonPropertyName("anomaly_score")] double AnomalyScore,
+    [property: JsonPropertyName("signatures")] IReadOnlyList<string> Signatures);
 
 /// <summary>
 /// Rótulo de engajamento gravado na telemetria OCSF para construção do dataset rotulado.

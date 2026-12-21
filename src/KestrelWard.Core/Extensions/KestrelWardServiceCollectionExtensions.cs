@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
+using KestrelWard.Core.Detection;
 using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Middleware;
@@ -92,6 +93,11 @@ public static class KestrelWardServiceCollectionExtensions
         services.TryAddSingleton<ICanaryStateStore, InMemoryCanaryStateStore>();
         services.AddSingleton<ICanaryCredentialStore, CanaryCredentialStore>();
         services.AddSingleton<IMlFeatureExtractor, MlFeatureExtractor>();
+        // Etapa 5: camada de detecção. Assinaturas nativas no Core; motor de anomalia inerte por padrão —
+        // um backend concreto (ex.: KestrelWard.Detection.Onnx) sobrescreve IAnomalyDetectionEngine
+        // registrando-se APÓS AddKestrelWard (a última resolução vence).
+        services.TryAddSingleton<IRequestSignatureInspector, RegexRequestSignatureInspector>();
+        services.TryAddSingleton<IAnomalyDetectionEngine, NullAnomalyDetectionEngine>();
         // Etapa 2: rótulo de engajamento (somente telemetria). Pode ser sobrescrito registrando
         // outro IEngagementLabeler APÓS AddKestrelWard.
         services.TryAddSingleton<IEngagementLabeler, HmacEngagementLabeler>();
