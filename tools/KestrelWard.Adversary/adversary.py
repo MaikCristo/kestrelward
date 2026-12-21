@@ -9,10 +9,16 @@ autorizado em `.authorized-targets.json`, verificando:
   3. Bloqueio ativo (HTTP 403 Forbidden) ao tentar reutilizar uma Canary Credential em endpoint protegido.
   4. Emissão de telemetria OCSF para anomalias heurísticas de URL.
 
+Modos:
+  - scenarios (padrão): executa os 4 cenários Purple Team fixos.
+  - agent (Etapa 3): laço autônomo Perceptor->Planner->Executor (`agent_core.py`) com planner
+    plugável, que EXIGE um grant de escopo assinado Ed25519 (`scope_grant.py`) como 4ª trava.
+
 Guardrails obrigatórios:
   - Allowlist estrita `.authorized-targets.json` + trava SHA-256 opcional (`KESTRELWARD_SCOPE_SHA256`)
   - Rate limiting configurável (teto rígido 10 req/s)
   - Checagem de arquivo `KILL_SWITCH` antes de CADA requisição
+  - (modo agent) Autorização de escopo assinada Ed25519: alvo + técnica + janela + orçamento
 """
 
 from __future__ import annotations
@@ -33,6 +39,12 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from agent_core import AgentLoop, HeuristicPlanner
+from scope_grant import (
+    ScopeGrantError,
+    load_and_verify_file,
+    load_public_key,
+)
 from scope_guard import KillSwitchTriggeredError, ScopeGuard, ScopeViolationError
 
 CANARY_TOKEN_REGEX = re.compile(r"kw_canary_[a-fA-F0-9]{16,64}")
@@ -256,6 +268,33 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default=3600,
         help="Validade (segundos) do token de engajamento assinado.",
     )
+    parser.add_argument(
+        "--mode",
+        choices=("scenarios", "agent"),
+        default="scenarios",
+        help=(
+            "scenarios (padrão): executa os 4 cenários Purple Team fixos (3 travas). "
+            "agent: laço autônomo Perceptor->Planner->Executor que EXIGE um grant assinado "
+            "Ed25519 (4ª trava, fail-closed)."
+        ),
+    )
+    parser.add_argument(
+        "--grant",
+        type=Path,
+        default=None,
+        help="Caminho do grant de escopo assinado (JSON). Obrigatório no modo agent.",
+    )
+    parser.add_argument(
+        "--issuer-pubkey",
+        default=None,
+        help="Chave pública hex do emissor do escopo (ou env KESTRELWARD_SCOPE_PUBLIC_KEY).",
+    )
+    parser.add_argument(
+        "--max-steps",
+        type=int,
+        default=12,
+        help="Limite de passos do laço autônomo (modo agent).",
+    )
     return parser.parse_args(argv)
 
 
@@ -274,9 +313,22 @@ def main(argv: list[str] | None = None) -> int:
             max_rps_override=args.max_rps,
         )
 
+        # Modo agent: verifica o grant assinado (4ª trava) ANTES de qualquer ação e, por padrão,
+        # amarra o engagement_id (Etapa 2) ao do grant para que o ground-truth do dataset
+        # corresponda exatamente à autorização assinada.
+        grant = None
+        if args.mode == "agent":
+            if args.grant is None:
+                print("[BLOQUEADO - ESCOPO] modo agent exige --grant <arquivo assinado>.", file=sys.stderr)
+                return 3
+            trusted_key = load_public_key(args.issuer_pubkey)
+            grant = load_and_verify_file(args.grant, trusted_key)
+            guard.attach_grant(grant)
+
         # Etapa 2: monta o rótulo de engajamento (ground-truth do dataset). A chave vem SÓ do ambiente.
         engagement_id = sanitize_engagement_id(
             args.engagement_id
+            or (grant.engagement_id if grant else None)
             or os.environ.get(ENGAGEMENT_ID_ENV)
             or f"eng-{int(time.time())}-{uuid.uuid4().hex[:8]}"
         )
@@ -292,6 +344,11 @@ def main(argv: list[str] | None = None) -> int:
             engagement_token=engagement_token,
         )
         print(f"[KestrelWard.Adversary] Escopo validado (SHA-256={guard.scope.policy_sha256[:12]}..., max_rps={guard.scope.max_requests_per_second})")
+        if grant is not None:
+            print(
+                f"[KestrelWard.Adversary] Grant Ed25519 VERIFICADO: subject='{grant.subject}', "
+                f"técnicas={sorted(grant.allowed_techniques)}, max_requests={grant.max_requests} (4ª trava ativa)."
+            )
         if engagement_token:
             print(f"[KestrelWard.Adversary] Engajamento '{engagement_id}' ASSINADO — requisições rotuladas como teste autorizado (verificável no defensor).")
         else:
@@ -299,7 +356,14 @@ def main(argv: list[str] | None = None) -> int:
                 f"[KestrelWard.Adversary] AVISO: {ENGAGEMENT_KEY_ENV} não definida — requisições NÃO serão rotuladas "
                 "(sem ground-truth verificável). Defina a chave HMAC compartilhada para rotular o dataset."
             )
+
+        if args.mode == "agent":
+            return _run_agent_mode(client, guard, args)
+
         results = run_purple_team_validation(client, args.protected_path)
+    except ScopeGrantError as exc:
+        print(f"[BLOQUEADO - GRANT] {exc}", file=sys.stderr)
+        return 3
     except ScopeViolationError as exc:
         print(f"[BLOQUEADO - ESCOPO] {exc}", file=sys.stderr)
         return 3
@@ -327,6 +391,38 @@ def main(argv: list[str] | None = None) -> int:
         args.json_out.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
     return 0 if all_passed else 1
+
+
+def _run_agent_mode(client: EthicalAdversaryClient, guard: ScopeGuard, args: argparse.Namespace) -> int:
+    """Executa o laço autônomo Perceptor->Planner->Executor (modo agent)."""
+    loop = AgentLoop(
+        client=client,
+        guard=guard,
+        target_url=args.target,
+        planner=HeuristicPlanner(protected_path=args.protected_path),
+        max_steps=args.max_steps,
+    )
+    result = loop.run()
+
+    print(f"[KestrelWard.Adversary] Laço autônomo '{result.planner}' — {result.stopped_reason}")
+    for rec in result.steps:
+        print(f"  [{rec.step}] {rec.technique} {rec.method} {rec.path} -> {rec.observation}")
+        print(f"      racional: {rec.rationale}")
+
+    if args.json_out:
+        payload: dict[str, Any] = {
+            "target": result.target,
+            "subject": result.subject,
+            "engagement_id": result.engagement_id,
+            "planner": result.planner,
+            "completed": result.completed,
+            "stopped_reason": result.stopped_reason,
+            "steps": [asdict(s) for s in result.steps],
+        }
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        args.json_out.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    return 0 if result.completed else 1
 
 
 if __name__ == "__main__":
