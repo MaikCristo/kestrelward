@@ -83,6 +83,9 @@ public static class KestrelWardServiceCollectionExtensions
     private static void RegisterCoreServices(IServiceCollection services)
     {
         services.AddSingleton<ICanaryRuleProvider, YamlCanaryRuleProvider>();
+        // Etapa 4: validação do catálogo de Canary Traps (estática) + hook de validação no startup.
+        services.TryAddSingleton<ICanaryRuleValidator, CanaryRuleValidator>();
+        services.AddSingleton<IHostedService, RuleValidationStartupService>();
         // Estado distribuível (tokens + blocklist de IP): em memória por padrão.
         // Um backend compartilhado (ex.: KestrelWard.Deception.Sql) pode sobrescrever ICanaryStateStore
         // registrando-o APÓS AddKestrelWard (a última resolução vence). O parsing permanece no Core.

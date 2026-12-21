@@ -3,6 +3,57 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.5.0] — 2026-12-21
+
+Etapa 4 (ticket **KestrelWard-123305**): **ciclo de validação de regras de Cyber Deception**. Um validador autoritativo no `KestrelWard.Core` verifica, no startup e em CI, que cada Canary Trap realmente engana e alimenta a defesa ativa — transformando erros de configuração mudos (isca sem credencial isca rastreável, regra sombreada, caminho malformado) em feedback explícito.
+
+> Nota de versão: o pacote `KestrelWard.Core` sobe de `0.3.0` para `0.5.0` para alinhar a versão do pacote à do repositório — a `0.4.0` cobriu apenas ferramental do Adversary (Etapa 3), sem alterar o Core.
+
+### Adicionado
+- **`CanaryRuleValidator`** (`ICanaryRuleValidator`) no Core: valida o catálogo de Canary Traps e devolve um `RuleValidationReport` estruturado (achados com severidade `Error`/`Warning` e código estável). Checagens: `KW-RULEVAL-EMPTY-ID`, `-DUP-ID`, `-NO-PATHS`, `-BAD-PATH`, `-DUP-PATH`, `-METHOD`, **`-NO-CANARY`** (erro: `response_body` sem `{{CANARY_TOKEN}}` quebra o bloqueio de reuso), `-STATUS`, `-SEVERITY`, `-MITRE`, `-DELAY` e **`-SHADOWED`** (regra morta, coberta por outra anterior). O sombreamento reutiliza o próprio `YamlCanaryRuleProvider.Match` (fonte única de verdade do matcher).
+- **`RuleValidationStartupService`** (`IHostedService`): no startup, valida as regras e registra os achados no log; com fail-fast opcional.
+- **Opções** `KestrelWard:ValidateRulesOnStartup` (padrão `true`, apenas loga) e `KestrelWard:ThrowOnInvalidRulesAtStartup` (padrão `false`, aborta o boot se houver erros).
+- **CLI `validate-rules`** (`tools/KestrelWard.Cli/cli.py`): lint estrutural de pré-voo do YAML para CI/pré-deploy (subconjunto das checagens; usa PyYAML se presente). **Complementa, não substitui**, o validador autoritativo do Core.
+- **Testes**: 15 novos testes xUnit do validador, incluindo um que garante que o catálogo embarcado `default-canary-rules.yaml` valida sem erros.
+
+### Segurança
+- **A checagem `KW-RULEVAL-NO-CANARY` é a mais crítica:** uma isca sem `{{CANARY_TOKEN}}` responde de forma verossímil, mas não emite credencial isca rastreável — então o reuso jamais seria bloqueado (403). Antes, essa falha era silenciosa; agora é um **erro** visível no boot (e pode abortar o deploy via fail-fast).
+- A detecção de sombreamento (`KW-RULEVAL-SHADOWED`) evita a falsa sensação de cobertura por regras que nunca são alcançadas.
+
+### Como usar
+1. **CI / pré-deploy:** `python tools/KestrelWard.Cli/cli.py validate-rules --file rules/attack-patterns/default-canary-rules.yaml` (exit code ≠ 0 em erros).
+2. **Runtime:** a validação roda automaticamente no startup (loga os achados). Para bloquear o deploy em caso de erro, defina `KestrelWard:ThrowOnInvalidRulesAtStartup=true`.
+3. **Programático:** injete `ICanaryRuleValidator` e chame `Validate(provider.GetRules())`.
+
+### Alterado
+- Versão do pacote `KestrelWard.Core` elevada para `0.5.0`.
+
+## [0.4.0] — 2026-12-21
+
+Etapa 3 (ticket **KestrelWard-123304**): **escopo assinado (Ed25519) + laço de agente plugável** no `KestrelWard.Adversary`. O agente ofensivo controlado ganha um laço autônomo **Perceptor → Planner → Executor** e uma **4ª trava**: nenhuma ação autônoma sem uma autorização criptograficamente assinada. (Ferramental do Adversary; `KestrelWard.Core` permanece em `0.3.0`.)
+
+### Adicionado
+- **`ed25519_pure.py`** — Ed25519 (RFC 8032) em Python puro, *stdlib-only* (só `hashlib`/`os`). Correção validada por vetor conhecido e por **interop com a lib `cryptography`** quando presente.
+- **`scope_grant.py`** — autorização de escopo **assinada (Ed25519)**: `ScopeGrant` cobre alvos, técnicas permitidas, janela temporal e **orçamento de requisições**, assinado sobre a forma canônica (JSON ordenado). CLI do emissor **offline**: `keygen`, `issue`, `inspect`. A semente privada vem SOMENTE da env `KESTRELWARD_SCOPE_SIGNING_SEED`.
+- **4ª trava no `ScopeGuard`** (`authorize_action`): no modo autônomo, recusa (fail-closed) qualquer ação sem grant válido, não vigente/expirado, fora de alvo/técnica autorizados, ou acima do orçamento. **Aditiva** — as travas 1–3 (allowlist+DNS, rate limit, kill-switch) continuam aplicadas em cada requisição.
+- **`agent_core.py`** — laço **Perceptor → Planner → Executor** com `Planner` plugável. Padrão `HeuristicPlanner`: determinístico, **offline (sem LLM)**, reativo (encerra cedo quando o defensor aciona contenção de IP).
+- **`adversary.py`**: novo `--mode {scenarios,agent}` (padrão `scenarios`, inalterado), `--grant`, `--issuer-pubkey` (ou env `KESTRELWARD_SCOPE_PUBLIC_KEY`), `--max-steps`. No modo `agent`, o `engagement_id` passa a ser, por padrão, o do grant — amarrando o ground-truth da Etapa 2 à autorização assinada.
+- **Testes** (`test_ed25519.py`, `test_scope_grant.py`, `test_agent_core.py`): vetor Ed25519 + interop, round-trip de assinatura, adulteração/chave errada/janela/orçamento recusados, e o laço reativo com cliente simulado.
+
+### Segurança
+- **Separação de privilégio.** O emissor guarda a semente privada (offline); o host do agente só tem a chave pública e **não consegue forjar a própria autorização** (vantagem do assimétrico sobre o HMAC simétrico da Etapa 2).
+- **Ed25519 complementa, não substitui, o HMAC da Etapa 2** (defesa em profundidade): Ed25519 governa *autorização* (4ª trava, verificada pelo agente); HMAC governa *rotulagem* por requisição (telemetria, verificada pelo defensor). Ver [ADR 005](docs/adr/005-signed-scope-and-agent-loop.md).
+- **Autonomia fail-closed.** O modo `agent` recusa execução sem grant assinado; a assinatura cobre a forma canônica (qualquer adulteração de alvo/técnica/janela/orçamento invalida o grant); a chave pública embutida no arquivo é só identificação — a verificação usa sempre a chave confiável configurada fora de banda.
+
+### Como usar
+1. **Emissor (offline):** gere o par de chaves — `python tools/KestrelWard.Adversary/scope_grant.py keygen`. Guarde a semente privada em cofre; publique a chave pública.
+2. **Emissor (offline):** emita um grant limitado —
+   `KESTRELWARD_SCOPE_SIGNING_SEED=<hex> python tools/KestrelWard.Adversary/scope_grant.py issue --subject "red-team" --target localhost --technique health_probe --technique canary_discovery --ttl 3600 --max-requests 50 --out grant.json`.
+3. **Host do agente (ambiente autorizado):** rode o laço autônomo —
+   `KESTRELWARD_SCOPE_PUBLIC_KEY=<hex> python tools/KestrelWard.Adversary/adversary.py --mode agent --grant grant.json --target http://localhost:8080`.
+   Opcionalmente, defina também `KESTRELWARD_ENGAGEMENT_KEY` (Etapa 2) para rotular o dataset.
+4. Verifique um grant a qualquer momento: `python tools/KestrelWard.Adversary/scope_grant.py inspect --grant grant.json --issuer-pubkey <hex>`.
+
 ## [0.3.0] — 2026-12-19
 
 Etapa 2 (ticket **KestrelWard-123303**): **rótulo de engajamento** — o alicerce do dataset rotulado. Cada requisição pode carregar um identificador de engajamento assinado; o KestrelWard o verifica e grava o rótulo (ground-truth) em cada evento OCSF, distinguindo tráfego de **simulação de ataque autorizada** de tráfego real não rotulado.

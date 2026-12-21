@@ -7,6 +7,7 @@ Comandos para times de Engenharia, SegInfo e Decisão:
   - ml-status: exibe a curva de evolução do modelo IsolationForest/ONNX (training_history.jsonl).
   - report:    gera relatório executivo e técnico (Markdown/JSON) com rotas visadas e plano de correção.
   - posture:   executa checagem passiva e não-destrutiva de postura HTTP OWASP (headers + canary) sob ScopeGuard.
+  - validate-rules: lint estrutural de pré-voo do YAML de Canary Traps (complementa o validador autoritativo do Core).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -254,6 +256,89 @@ def cmd_posture(args: argparse.Namespace) -> int:
     return 0 if failures == 0 else 1
 
 
+_MITRE_RE = re.compile(r"^T\d{4}(\.\d{3})?$")
+
+
+def cmd_validate_rules(args: argparse.Namespace) -> int:
+    """Lint estrutural de pré-voo do catálogo de Canary Traps (YAML), para CI/pré-deploy.
+
+    NÃO é o validador autoritativo — esse é o `CanaryRuleValidator` em KestrelWard.Core, que roda no
+    startup da aplicação. Este comando é um atalho leve (subconjunto de checagens) para pegar erros
+    grosseiros antes do deploy sem precisar subir o .NET.
+    """
+    try:
+        import yaml  # PyYAML (opcional)
+    except ImportError:
+        print(
+            "[ERRO] PyYAML não está instalado. Instale com 'pip install pyyaml' para usar o lint de pré-voo, "
+            "ou confie no validador autoritativo do KestrelWard.Core (executado no startup).",
+            file=sys.stderr,
+        )
+        return 2
+
+    if not args.file.is_file():
+        print(f"[ERRO] arquivo de regras não encontrado: {args.file}", file=sys.stderr)
+        return 2
+
+    try:
+        doc = yaml.safe_load(args.file.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        print(f"[ERRO] YAML inválido em {args.file}: {exc}", file=sys.stderr)
+        return 2
+
+    rules = doc.get("rules") or []
+    findings: list[tuple[str, str, str, str]] = []  # (severity, code, rule_id, message)
+    seen_ids: dict[str, int] = {}
+
+    def err(rid, code, msg):
+        findings.append(("ERRO", code, rid, msg))
+
+    def warn(rid, code, msg):
+        findings.append(("AVISO", code, rid, msg))
+
+    for idx, rule in enumerate(rules):
+        rid = str(rule.get("id") or f"<índice {idx}>")
+        if not rule.get("id"):
+            err(rid, "KW-RULEVAL-EMPTY-ID", "regra sem 'id'.")
+        elif rule["id"] in seen_ids:
+            err(rid, "KW-RULEVAL-DUP-ID", f"'id' duplicado (já no índice {seen_ids[rule['id']]}).")
+        else:
+            seen_ids[rule["id"]] = idx
+
+        paths = rule.get("paths") or []
+        if not paths:
+            err(rid, "KW-RULEVAL-NO-PATHS", "regra sem 'paths'; nunca será acionada.")
+        for p in paths:
+            if not isinstance(p, str) or not p.startswith("/"):
+                err(rid, "KW-RULEVAL-BAD-PATH", f"caminho '{p}' deve começar com '/'.")
+            elif "*" in p and not p.endswith("/*"):
+                err(rid, "KW-RULEVAL-BAD-PATH", f"curinga inválido em '{p}' (só sufixo '/*').")
+
+        body = rule.get("response_body") or ""
+        if "{{CANARY_TOKEN}}" not in body:
+            err(rid, "KW-RULEVAL-NO-CANARY",
+                "'response_body' sem {{CANARY_TOKEN}}: sem credencial isca rastreável, o reuso não é bloqueado.")
+
+        status = int(rule.get("status_code", 200))
+        if not 200 <= status <= 299:
+            warn(rid, "KW-RULEVAL-STATUS", f"'status_code' {status} não é 2xx (isca menos crível).")
+
+        mitre = str(rule.get("mitre_attack_id") or "")
+        if not _MITRE_RE.match(mitre):
+            warn(rid, "KW-RULEVAL-MITRE", f"'mitre_attack_id' ausente/mal formatado: '{mitre}'.")
+
+    errors = sum(1 for f in findings if f[0] == "ERRO")
+    warns = sum(1 for f in findings if f[0] == "AVISO")
+
+    print(f"=== KestrelWard — Lint de pré-voo de Canary Traps ({len(rules)} regra(s)) | {args.file} ===")
+    if not findings:
+        print("  [OK] nenhum problema estrutural encontrado.")
+    for sev, code, rid, msg in findings:
+        print(f"  [{sev}] {code} regra '{rid}': {msg}")
+    print(f"--- {errors} erro(s), {warns} aviso(s) ---")
+    return 1 if errors > 0 else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="kestrelward",
@@ -284,6 +369,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_pos.add_argument("--target", default="http://localhost:8080")
     p_pos.add_argument("--allowlist", type=Path, default=REPO_ROOT / ".authorized-targets.json")
     p_pos.set_defaults(func=cmd_posture)
+
+    p_val = sub.add_parser("validate-rules", help="Lint estrutural de pré-voo do YAML de Canary Traps (CI/pré-deploy).")
+    p_val.add_argument("--file", type=Path, default=REPO_ROOT / "rules" / "attack-patterns" / "default-canary-rules.yaml")
+    p_val.set_defaults(func=cmd_validate_rules)
 
     return parser
 

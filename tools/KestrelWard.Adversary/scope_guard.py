@@ -1,12 +1,16 @@
 """
 KestrelWard.Adversary — Cryptographic Scope Guard, Rate Limiter & Kill-Switch.
 
-Implementa as 3 travas obrigatórias de governança ética para execução controlada
+Implementa as travas obrigatórias de governança ética para execução controlada
 em ambientes autorizados (DEV / SEC / Docker interno):
   1. Allowlist estrita validada contra `.authorized-targets.json` (hostname + IP resolvido + CIDRs)
      com suporte a trava criptográfica SHA-256 (`KESTRELWARD_SCOPE_SHA256`).
   2. Rate limiter com teto rígido (impede uso como ferramenta de negação de serviço).
   3. Verificação síncrona de arquivo `KILL_SWITCH` antes de cada requisição HTTP.
+  4. (Etapa 3) Autorização de escopo ASSINADA (Ed25519) — obrigatória no modo autônomo:
+     nenhuma ação sem um grant válido, dentro da janela temporal, cujo alvo e técnica
+     estejam explicitamente autorizados, e dentro do orçamento de requisições. Ver
+     `scope_grant.py`. Aditiva e fail-closed: jamais relaxa as travas 1–3.
 """
 
 from __future__ import annotations
@@ -21,6 +25,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 from urllib.parse import urlparse
+
+from scope_grant import ScopeGrant
 
 
 class ScopeViolationError(PermissionError):
@@ -57,10 +63,60 @@ class ScopeGuard:
         self._kill_switch_paths = [p.resolve() for p in kill_switch_paths]
         self._scope = self._load_and_verify_scope(max_rps_override)
         self._last_request_monotonic: float = 0.0
+        self._grant: ScopeGrant | None = None
+        self._grant_requests_used: int = 0
 
     @property
     def scope(self) -> AuthorizedScope:
         return self._scope
+
+    @property
+    def grant(self) -> ScopeGrant | None:
+        return self._grant
+
+    def attach_grant(self, grant: ScopeGrant) -> None:
+        """Vincula um grant Ed25519 JÁ VERIFICADO (4ª trava). A verificação da assinatura é
+        responsabilidade de `scope_grant.verify_grant`; aqui ele apenas passa a reger as ações."""
+        self._grant = grant
+        self._grant_requests_used = 0
+
+    def require_grant(self) -> ScopeGrant:
+        if self._grant is None:
+            raise ScopeViolationError(
+                "Modo autônomo exige um grant de escopo assinado (Ed25519). Nenhum grant vinculado — "
+                "execução recusada (Fail-Closed). Ver scope_grant.py."
+            )
+        return self._grant
+
+    def authorize_action(self, target_url: str, technique: str) -> None:
+        """4ª trava: valida janela temporal, alvo, técnica e orçamento contra o grant assinado.
+
+        É ADITIVA às travas 1–3: `validate_target_url` (allowlist+DNS), rate limit e kill-switch
+        continuam sendo aplicados independentemente em cada requisição."""
+        grant = self.require_grant()
+
+        now = time.time()
+        if now < grant.not_before:
+            raise ScopeViolationError(f"Grant ainda não vigente (not_before={grant.not_before}, agora={int(now)}).")
+        if now > grant.not_after:
+            raise ScopeViolationError(f"Grant EXPIRADO (not_after={grant.not_after}, agora={int(now)}). Execução recusada.")
+
+        hostname = (urlparse(target_url).hostname or "").strip().lower()
+        if hostname not in grant.target_hosts:
+            raise ScopeViolationError(
+                f"Alvo '{hostname}' não autorizado pelo grant assinado. Autorizados: {sorted(grant.target_hosts)}."
+            )
+
+        if technique not in grant.allowed_techniques:
+            raise ScopeViolationError(
+                f"Técnica '{technique}' não autorizada pelo grant. Autorizadas: {sorted(grant.allowed_techniques)}."
+            )
+
+        if self._grant_requests_used >= grant.max_requests:
+            raise ScopeViolationError(
+                f"Orçamento do grant esgotado ({grant.max_requests} requisições). Execução recusada."
+            )
+        self._grant_requests_used += 1
 
     def _load_and_verify_scope(self, max_rps_override: float | None) -> AuthorizedScope:
         if not self._allowlist_path.is_file():
