@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
+using KestrelWard.Core.Detection;
 using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Rules;
@@ -32,6 +33,8 @@ public sealed class CanaryTrapMiddleware
     private readonly ICanaryAuthHandler _canaryAuthHandler;
     private readonly IMlFeatureExtractor _featureExtractor;
     private readonly IEngagementLabeler _engagementLabeler;
+    private readonly IRequestSignatureInspector _signatureInspector;
+    private readonly IAnomalyDetectionEngine _anomalyEngine;
     private readonly IOcsfSecurityLogger _ocsfLogger;
     private readonly IOptions<KestrelWardOptions> _options;
     private readonly ILogger<CanaryTrapMiddleware> _logger;
@@ -46,6 +49,8 @@ public sealed class CanaryTrapMiddleware
         ICanaryAuthHandler canaryAuthHandler,
         IMlFeatureExtractor featureExtractor,
         IEngagementLabeler engagementLabeler,
+        IRequestSignatureInspector signatureInspector,
+        IAnomalyDetectionEngine anomalyEngine,
         IOcsfSecurityLogger ocsfLogger,
         IOptions<KestrelWardOptions> options,
         ILogger<CanaryTrapMiddleware> logger)
@@ -56,6 +61,8 @@ public sealed class CanaryTrapMiddleware
         _canaryAuthHandler = canaryAuthHandler ?? throw new ArgumentNullException(nameof(canaryAuthHandler));
         _featureExtractor = featureExtractor ?? throw new ArgumentNullException(nameof(featureExtractor));
         _engagementLabeler = engagementLabeler ?? throw new ArgumentNullException(nameof(engagementLabeler));
+        _signatureInspector = signatureInspector ?? throw new ArgumentNullException(nameof(signatureInspector));
+        _anomalyEngine = anomalyEngine ?? throw new ArgumentNullException(nameof(anomalyEngine));
         _ocsfLogger = ocsfLogger ?? throw new ArgumentNullException(nameof(ocsfLogger));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -99,6 +106,15 @@ public sealed class CanaryTrapMiddleware
 
         // 3. Fluxo normal (encaminha ao próximo middleware / YARP) + telemetria ML/OCSF para requisições anômalas ou modo coleta total
         var features = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: false);
+
+        // Etapa 5: detecção por assinaturas (SQLi/XSS/etc.) e por modelo de anomalia (ex.: ONNX).
+        // Somente detecção/telemetria — NÃO altera o fluxo nem bloqueia; apenas enriquece o evento OCSF.
+        var pathAndQuery = string.Concat(requestPath, context.Request.QueryString.Value ?? string.Empty);
+        var signatures = opts.SignatureInspectionEnabled
+            ? _signatureInspector.Inspect(pathAndQuery)
+            : (IReadOnlyList<RequestSignatureMatch>)Array.Empty<RequestSignatureMatch>();
+        var anomaly = opts.AnomalyDetectionEnabled ? _anomalyEngine.Score(features) : AnomalyScore.Inert;
+
         await _next(context);
 
         var isHeuristicAnomaly =
@@ -119,15 +135,67 @@ public sealed class CanaryTrapMiddleware
             return;
         }
 
-        if (opts.LogAllRequests || isHeuristicAnomaly)
+        var hasSignature = signatures.Count > 0;
+        var modelFlaggedAnomaly = anomaly.ModelLoaded && anomaly.IsAnomaly;
+        var isSuspicious = isHeuristicAnomaly || hasSignature || modelFlaggedAnomaly;
+
+        if (opts.LogAllRequests || isSuspicious)
         {
+            var topSignature = hasSignature
+                ? signatures.OrderByDescending(s => s.SeverityId).First()
+                : null;
+
+            var severityId = 1;
+            if (isHeuristicAnomaly)
+            {
+                severityId = Math.Max(severityId, 3);
+            }
+            if (modelFlaggedAnomaly)
+            {
+                severityId = Math.Max(severityId, 4);
+            }
+            if (topSignature is not null)
+            {
+                severityId = Math.Max(severityId, topSignature.SeverityId);
+            }
+
+            // Achado prioriza a assinatura nomeada (maior valor forense), depois o modelo, depois a heurística.
+            var findingInfo =
+                topSignature is not null
+                    ? new OcsfFindingInfo(
+                        RuleId: topSignature.SignatureId,
+                        Title: $"Assinatura de ataque detectada: {topSignature.Category}",
+                        MitreAttackId: topSignature.MitreAttackId,
+                        CanaryTokenId: null,
+                        CanaryToken: null,
+                        CanaryCarrier: null)
+                    : modelFlaggedAnomaly
+                        ? new OcsfFindingInfo(
+                            RuleId: "KW-ANOMALY-001",
+                            Title: "Anomalia detectada pelo modelo de ML (ONNX)",
+                            MitreAttackId: "T1190",
+                            CanaryTokenId: null,
+                            CanaryToken: null,
+                            CanaryCarrier: null)
+                        : isHeuristicAnomaly
+                            ? new OcsfFindingInfo(
+                                RuleId: "KW-HEURISTIC-001",
+                                Title: "Anomalia heurística de URL (alta entropia ou caracteres de injeção)",
+                                MitreAttackId: "T1190",
+                                CanaryTokenId: null,
+                                CanaryToken: null,
+                                CanaryCarrier: null)
+                            : null;
+
             var evt = new OcsfSecurityEvent
             {
                 ActivityId = 1,
-                SeverityId = isHeuristicAnomaly ? 3 : 1,
+                SeverityId = severityId,
                 StatusId = context.Response.StatusCode >= 400 ? 2 : 1,
                 Action = "Allowed",
-                Disposition = isHeuristicAnomaly ? "Heuristic Anomaly Observed" : "Normal Traffic Observed",
+                Disposition = isSuspicious
+                    ? "Suspicious Traffic Observed (detection-only)"
+                    : "Normal Traffic Observed",
                 Environment = opts.EnvironmentName,
                 SrcEndpoint = new OcsfEndpoint(sourceIp, context.Connection.RemotePort),
                 HttpRequest = new OcsfHttpRequest(
@@ -138,17 +206,14 @@ public sealed class CanaryTrapMiddleware
                     HeadersSanitized: PiiSanitizer.SanitizeHeaders(context.Request.Headers, opts.CanaryTokenPrefix),
                     BodyLength: Math.Max(0L, context.Request.ContentLength ?? 0L)),
                 HttpResponse = new OcsfHttpResponse(context.Response.StatusCode),
-                FindingInfo = isHeuristicAnomaly
-                    ? new OcsfFindingInfo(
-                        RuleId: "KW-HEURISTIC-001",
-                        Title: "Anomalia heurística de URL (alta entropia ou caracteres de injeção)",
-                        MitreAttackId: "T1190",
-                        CanaryTokenId: null,
-                        CanaryToken: null,
-                        CanaryCarrier: null)
-                    : null,
+                FindingInfo = findingInfo,
                 MlFeatures = features,
-                Engagement = engagement.ToOcsf()
+                Engagement = engagement.ToOcsf(),
+                Detection = new OcsfDetection(
+                    ModelLoaded: anomaly.ModelLoaded,
+                    ModelFlaggedAnomaly: modelFlaggedAnomaly,
+                    AnomalyScore: Math.Round(anomaly.Score, 4),
+                    Signatures: signatures.Select(s => s.SignatureId).ToArray())
             };
 
             _ocsfLogger.Enqueue(evt);
