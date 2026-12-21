@@ -157,6 +157,29 @@ public sealed class KestrelWardOptions
     public bool SignatureInspectionEnabled { get; set; } = true;
 
     /// <summary>
+    /// Etapa 8: nível de paranoia do catálogo de assinaturas (1..4, estilo OWASP CRS). Padrão: <c>1</c> —
+    /// apenas regras de quase-zero falso-positivo. Níveis maiores ativam indicadores mais agressivos.
+    /// </summary>
+    public int SignatureParanoiaLevel { get; set; } = 1;
+
+    /// <summary>
+    /// Etapa 8: inclui o catálogo de assinaturas embutido no pacote (OWASP Top 10 + CWE + MITRE). Padrão: <c>true</c>.
+    /// </summary>
+    public bool IncludeBuiltInSignatureCatalog { get; set; } = true;
+
+    /// <summary>
+    /// Etapa 8: arquivos YAML adicionais de assinaturas do operador (mesmo formato do catálogo embutido).
+    /// Um arquivo inválido falha o startup (fail-fast) — nunca o hot-path.
+    /// </summary>
+    public List<string> SignatureCatalogPaths { get; set; } = new();
+
+    /// <summary>
+    /// Etapa 8: ids de regras de assinatura desativadas (ex.: <c>KW-SIG-RECON-0042</c>) para ajuste fino de
+    /// falso-positivo sem editar o catálogo.
+    /// </summary>
+    public List<string> DisabledSignatureRules { get; set; } = new();
+
+    /// <summary>
     /// Etapa 5: habilita a pontuação pelo motor de detecção de anomalias (ex.: modelo ONNX via
     /// <c>KestrelWard.Detection.Onnx</c>). Padrão: <c>true</c>. Sem um backend concreto registrado, o motor fica
     /// inerte. É somente detecção/telemetria — não altera decisões de bloqueio.

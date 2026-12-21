@@ -1,0 +1,62 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-TRAVERSAL
+category: 'Path Traversal'
+owasp: 'A01:2021'
+cwe: CWE-22
+mitre: T1083
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-TRAVERSAL-0001, phrase: '../', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0002, phrase: '..\', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0003, phrase: '..%2f', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0004, phrase: '..%5c', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0005, phrase: '%2e%2e/', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0006, phrase: '%2e%2e%2f', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0007, phrase: '%2e%2e%5c', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0008, phrase: '%2e%2e\', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0009, phrase: '..%252f', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0010, phrase: '%252e%252e', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0011, phrase: '..%255c', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0012, phrase: '..%c0%af', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0013, phrase: '..%c1%9c', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0014, phrase: '..%c0%9v', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0015, phrase: '..%c1%af', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0016, phrase: '%c0%ae%c0%ae', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0017, phrase: '..%u2215', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0018, phrase: '..%u2216', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0019, phrase: '%uff0e%uff0e', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0020, phrase: '..%ef%bc%8f', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0021, phrase: '.%2e/', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0022, phrase: '%2e./', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0023, phrase: '.%2e%2f', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0024, phrase: '%2e.%2f', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0025, phrase: '....//', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0026, phrase: '....\\', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0027, phrase: '..../', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0028, phrase: '..;/', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0029, phrase: '/..;', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0030, phrase: '..%00', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0031, phrase: '%%32%65%%32%65', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0032, phrase: '%%32%65.', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0033, phrase: '0x2e0x2e', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0034, phrase: '..//', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0035, phrase: '..\\', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0036, phrase: '.../', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0037, phrase: '...\', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0038, phrase: '%2e%2e%2e', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0039, phrase: '..%3b/', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0040, phrase: '..%09', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0041, phrase: '..%20/', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0042, phrase: '%5c..%5c', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0043, phrase: '/%5c..', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0044, phrase: '..%5c..', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0045, name: 'Valor absoluto para diretório de sistema Unix', regex: '(?:=|%3d)\s*(?:file:/*)?/(?:etc|proc|root|sys|boot)/', prefilter: '/', sample: '/download?f=/etc/hosts', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0046, name: 'Valor absoluto para diretório de usuário/var', regex: '(?:=|%3d)\s*/(?:var|usr|home|opt|tmp|srv|mnt)/[\w.-]+', prefilter: '/', sample: '/download?f=/var/log/x', pl: 2 }
+  - { id: KW-SIG-TRAVERSAL-0047, name: 'Valor absoluto para /dev|/bin|/lib', regex: '(?:=|%3d)\s*/(?:dev|bin|sbin|lib|lib64)/', prefilter: '/', sample: '/download?f=/dev/null', pl: 2 }
+  - { id: KW-SIG-TRAVERSAL-0048, name: 'Caminho absoluto Windows', regex: '(?:^|=|%3d|\s)[a-z]:[\\/](?:windows|winnt|boot\.ini|inetpub|users|program\s?files|programdata|documents\s+and\s+settings)', prefilter: ':', sample: '/download?f=c:\windows\win.ini', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0049, name: 'Caminho UNC', regex: '(?:=|%3d)\s*(?:\\\\|//)[a-z0-9.-]+[\\/](?:[a-z$]{1,20})', prefilter: '=', sample: '/download?f=\\attacker\share', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0050, name: 'Sequência de subida profunda', regex: '(?:\.{2}[\\/]){3,}', prefilter: '..', sample: '/f?p=../../../x', pl: 1 }
+  - { id: KW-SIG-TRAVERSAL-0051, name: 'Traversal codificado misto', regex: '(?:%2e|\.)(?:%2e|\.)(?:%2f|%5c|/|\\)(?:%2e|\.)(?:%2e|\.)', prefilter: '%2e', sample: '/f?p=.%2e/.%2e', pl: 1 }

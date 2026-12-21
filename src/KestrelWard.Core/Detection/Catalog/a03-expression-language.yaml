@@ -1,0 +1,77 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-ELI
+category: 'Expression Language Injection (OGNL/SpEL/EL)'
+owasp: 'A03:2021'
+cwe: CWE-917
+mitre: T1190
+severity: 5
+target: url
+rules:
+  - { id: KW-SIG-ELI-0001, phrase: '%{(#', pl: 1 }
+  - { id: KW-SIG-ELI-0002, phrase: '%{#', pl: 1 }
+  - { id: KW-SIG-ELI-0003, phrase: '#_memberaccess', pl: 1 }
+  - { id: KW-SIG-ELI-0004, phrase: '@ognl.ognlcontext', pl: 1 }
+  - { id: KW-SIG-ELI-0005, phrase: 'ognlcontext', pl: 1 }
+  - { id: KW-SIG-ELI-0006, phrase: 'default_member_access', pl: 1 }
+  - { id: KW-SIG-ELI-0007, phrase: '#context[', pl: 1 }
+  - { id: KW-SIG-ELI-0008, phrase: 'xwork.methodaccessor', pl: 1 }
+  - { id: KW-SIG-ELI-0009, phrase: '@java.lang.runtime@getruntime', pl: 1 }
+  - { id: KW-SIG-ELI-0010, phrase: '@org.apache.commons.io.ioutils', pl: 1 }
+  - { id: KW-SIG-ELI-0011, phrase: '(#cmd=', pl: 1 }
+  - { id: KW-SIG-ELI-0012, phrase: '(#dm=', pl: 1 }
+  - { id: KW-SIG-ELI-0013, phrase: 'com.opensymphony.xwork2', pl: 1 }
+  - { id: KW-SIG-ELI-0014, phrase: '#request[', pl: 1 }
+  - { id: KW-SIG-ELI-0015, phrase: '#application[', pl: 1 }
+  - { id: KW-SIG-ELI-0016, phrase: '#parameters[', pl: 1 }
+  - { id: KW-SIG-ELI-0017, phrase: '${(#', pl: 1 }
+  - { id: KW-SIG-ELI-0018, phrase: 'ognlutil', pl: 1 }
+  - { id: KW-SIG-ELI-0019, phrase: '#ognlutil', pl: 1 }
+  - { id: KW-SIG-ELI-0020, phrase: 'excludedclasses', pl: 1 }
+  - { id: KW-SIG-ELI-0021, phrase: 'excludedpackagenames', pl: 1 }
+  - { id: KW-SIG-ELI-0022, phrase: '.classloader.resources', pl: 1 }
+  - { id: KW-SIG-ELI-0023, phrase: 'resources.context.parent.pipeline.first', pl: 1 }
+  - { id: KW-SIG-ELI-0024, phrase: 'pipeline.first.pattern', pl: 1 }
+  - { id: KW-SIG-ELI-0025, phrase: 'pipeline.first.suffix', pl: 1 }
+  - { id: KW-SIG-ELI-0026, phrase: 'pipeline.first.directory', pl: 1 }
+  - { id: KW-SIG-ELI-0027, phrase: 'pipeline.first.prefix', pl: 1 }
+  - { id: KW-SIG-ELI-0028, phrase: 't(java.lang.runtime)', pl: 1 }
+  - { id: KW-SIG-ELI-0029, phrase: 't(java.lang.system)', pl: 1 }
+  - { id: KW-SIG-ELI-0030, phrase: 't(org.springframework', pl: 1 }
+  - { id: KW-SIG-ELI-0031, phrase: 't(java.lang.processbuilder)', pl: 1 }
+  - { id: KW-SIG-ELI-0032, phrase: 'new java.lang.processbuilder', pl: 1 }
+  - { id: KW-SIG-ELI-0033, phrase: 'getruntime().exec', pl: 1 }
+  - { id: KW-SIG-ELI-0034, phrase: 'java.lang.class.forname', pl: 1 }
+  - { id: KW-SIG-ELI-0035, phrase: '#{''''.getclass()', pl: 1 }
+  - { id: KW-SIG-ELI-0036, phrase: '#{"".getclass()', pl: 1 }
+  - { id: KW-SIG-ELI-0037, phrase: '${pagecontext', pl: 1 }
+  - { id: KW-SIG-ELI-0038, phrase: '${applicationscope', pl: 1 }
+  - { id: KW-SIG-ELI-0039, phrase: '${facescontext', pl: 1 }
+  - { id: KW-SIG-ELI-0040, phrase: '${initparam', pl: 1 }
+  - { id: KW-SIG-ELI-0041, phrase: '${request.getsession', pl: 1 }
+  - { id: KW-SIG-ELI-0042, phrase: '#{facescontext', pl: 1 }
+  - { id: KW-SIG-ELI-0043, phrase: '${sessionscope', pl: 1 }
+  - { id: KW-SIG-ELI-0044, phrase: '${requestscope', pl: 1 }
+  - { id: KW-SIG-ELI-0045, phrase: '#this.getclass', pl: 1 }
+  - { id: KW-SIG-ELI-0046, phrase: 'getclass().getclassloader', pl: 1 }
+  - { id: KW-SIG-ELI-0047, phrase: '.getclassloader()', pl: 1 }
+  - { id: KW-SIG-ELI-0048, phrase: 'javax.script.scriptenginemanager', pl: 1 }
+  - { id: KW-SIG-ELI-0049, phrase: 'getenginebyname(', pl: 1 }
+  - { id: KW-SIG-ELI-0050, phrase: 'spring.cloud.function.routing-expression', pl: 1 }
+  - { id: KW-SIG-ELI-0051, phrase: 'routing-expression', pl: 1 }
+  - { id: KW-SIG-ELI-0052, phrase: 'standardevaluationcontext', pl: 1 }
+  - { id: KW-SIG-ELI-0053, phrase: '@java.lang.system@', pl: 1 }
+  - { id: KW-SIG-ELI-0054, phrase: '@java.lang.thread@sleep', pl: 1 }
+  - { id: KW-SIG-ELI-0055, phrase: 'redirect:${', pl: 1 }
+  - { id: KW-SIG-ELI-0056, phrase: 'action:${', pl: 1 }
+  - { id: KW-SIG-ELI-0057, phrase: 'redirectaction:${', pl: 1 }
+  - { id: KW-SIG-ELI-0058, phrase: 'method:#_memberaccess', pl: 1 }
+  - { id: KW-SIG-ELI-0059, phrase: 'nashorn', pl: 2 }
+  - { id: KW-SIG-ELI-0060, phrase: 'expressionparser', pl: 2 }
+  - { id: KW-SIG-ELI-0061, phrase: '#container', pl: 3 }
+  - { id: KW-SIG-ELI-0062, phrase: 'struts.token', pl: 3 }
+  - { id: KW-SIG-ELI-0063, name: 'Expressão OGNL com atribuição', regex: '%\{\s*\(\s*#\w+\s*=', prefilter: '%{', sample: '/x?q=%{(#a=1)}', pl: 1 }
+  - { id: KW-SIG-ELI-0064, name: 'Acesso estático OGNL @classe@método', regex: '@[a-z][\w.]{2,80}@[a-z]\w{1,40}\s*\(', prefilter: '@', sample: '/x?q=@java.lang.Runtime@getRuntime()', pl: 1 }
+  - { id: KW-SIG-ELI-0065, name: 'SpEL T(classe)', regex: '\bt\s*\(\s*(?:java|javax|org|com|sun)\.[\w.]+\s*\)', prefilter: 't(', sample: '/x?q=T(java.lang.Runtime)', pl: 1 }
+  - { id: KW-SIG-ELI-0066, name: 'EL ${...} com chamada de método', regex: '\$\{[^}]{0,60}\.\s*(?:getclass|forname|getruntime|exec|invoke|newinstance)\s*\(', prefilter: '${', sample: '/x?q=${a.getClass()}', pl: 1 }

@@ -40,6 +40,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from agent_core import AgentLoop, HeuristicPlanner
+from signature_corpus import DEFAULT_CORPUS_PATH, load_corpus
 from scope_grant import (
     ScopeGrantError,
     load_and_verify_file,
@@ -293,7 +294,13 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--max-steps",
         type=int,
         default=12,
-        help="Limite de passos do laço autônomo (modo agent).",
+        help="Limite de passos do laço autônomo (modo agent). Com signature_probe, use >= 60.",
+    )
+    parser.add_argument(
+        "--signature-corpus",
+        type=Path,
+        default=DEFAULT_CORPUS_PATH,
+        help="Corpus de sondas da técnica signature_probe (Etapa 8). Só é usado se o grant autorizar a técnica.",
     )
     return parser.parse_args(argv)
 
@@ -399,7 +406,10 @@ def _run_agent_mode(client: EthicalAdversaryClient, guard: ScopeGuard, args: arg
         client=client,
         guard=guard,
         target_url=args.target,
-        planner=HeuristicPlanner(protected_path=args.protected_path),
+        planner=HeuristicPlanner(
+            protected_path=args.protected_path,
+            signature_probes=load_corpus(args.signature_corpus),
+        ),
         max_steps=args.max_steps,
     )
     result = loop.run()

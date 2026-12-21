@@ -127,7 +127,16 @@ public sealed record OcsfDetection(
     [property: JsonPropertyName("model_loaded")] bool ModelLoaded,
     [property: JsonPropertyName("model_flagged_anomaly")] bool ModelFlaggedAnomaly,
     [property: JsonPropertyName("anomaly_score")] double AnomalyScore,
-    [property: JsonPropertyName("signatures")] IReadOnlyList<string> Signatures);
+    [property: JsonPropertyName("signatures")] IReadOnlyList<string> Signatures)
+{
+    /// <summary>Etapa 8: ids das regras específicas do catálogo que dispararam (ex.: <c>KW-SIG-SQLI-0001</c>).</summary>
+    [JsonPropertyName("rules")]
+    public IReadOnlyList<string> Rules { get; init; } = Array.Empty<string>();
+
+    /// <summary>Etapa 8: CWEs associados às famílias detectadas (ex.: <c>CWE-89</c>).</summary>
+    [JsonPropertyName("cwes")]
+    public IReadOnlyList<string> Cwes { get; init; } = Array.Empty<string>();
+}
 
 /// <summary>
 /// Rótulo de engajamento gravado na telemetria OCSF para construção do dataset rotulado.

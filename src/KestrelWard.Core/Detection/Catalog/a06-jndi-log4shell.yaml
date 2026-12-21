@@ -1,0 +1,72 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-JNDI
+category: 'JNDI/Lookup Injection (Log4Shell)'
+owasp: 'A06:2021'
+cwe: CWE-917
+mitre: T1190
+severity: 5
+target: url
+rules:
+  - { id: KW-SIG-JNDI-0001, phrase: '${jndi:', pl: 1 }
+  - { id: KW-SIG-JNDI-0002, phrase: 'jndi:ldap:', pl: 1 }
+  - { id: KW-SIG-JNDI-0003, phrase: 'jndi:ldaps:', pl: 1 }
+  - { id: KW-SIG-JNDI-0004, phrase: 'jndi:rmi:', pl: 1 }
+  - { id: KW-SIG-JNDI-0005, phrase: 'jndi:dns:', pl: 1 }
+  - { id: KW-SIG-JNDI-0006, phrase: 'jndi:iiop:', pl: 1 }
+  - { id: KW-SIG-JNDI-0007, phrase: 'jndi:corba:', pl: 1 }
+  - { id: KW-SIG-JNDI-0008, phrase: 'jndi:nds:', pl: 1 }
+  - { id: KW-SIG-JNDI-0009, phrase: 'jndi:nis:', pl: 1 }
+  - { id: KW-SIG-JNDI-0010, phrase: 'jndi:http:', pl: 1 }
+  - { id: KW-SIG-JNDI-0011, phrase: '${jndi:${', pl: 1 }
+  - { id: KW-SIG-JNDI-0012, phrase: '${${', pl: 1 }
+  - { id: KW-SIG-JNDI-0013, phrase: '${::-j}', pl: 1 }
+  - { id: KW-SIG-JNDI-0014, phrase: '${::-n}', pl: 1 }
+  - { id: KW-SIG-JNDI-0015, phrase: '${::-d}', pl: 1 }
+  - { id: KW-SIG-JNDI-0016, phrase: '${::-i}', pl: 1 }
+  - { id: KW-SIG-JNDI-0017, phrase: '${lower:j}', pl: 1 }
+  - { id: KW-SIG-JNDI-0018, phrase: '${upper:j}', pl: 1 }
+  - { id: KW-SIG-JNDI-0019, phrase: '${lower:', pl: 1 }
+  - { id: KW-SIG-JNDI-0020, phrase: '${upper:', pl: 1 }
+  - { id: KW-SIG-JNDI-0021, phrase: '${env:', pl: 1 }
+  - { id: KW-SIG-JNDI-0022, phrase: '${sys:', pl: 1 }
+  - { id: KW-SIG-JNDI-0023, phrase: '${java:', pl: 1 }
+  - { id: KW-SIG-JNDI-0024, phrase: '${date:', pl: 1 }
+  - { id: KW-SIG-JNDI-0025, phrase: '${main:', pl: 1 }
+  - { id: KW-SIG-JNDI-0026, phrase: '${ctx:', pl: 1 }
+  - { id: KW-SIG-JNDI-0027, phrase: '${map:', pl: 1 }
+  - { id: KW-SIG-JNDI-0028, phrase: '${sd:', pl: 1 }
+  - { id: KW-SIG-JNDI-0029, phrase: '${marker:', pl: 1 }
+  - { id: KW-SIG-JNDI-0030, phrase: '${bundle:', pl: 1 }
+  - { id: KW-SIG-JNDI-0031, phrase: '${k8s:', pl: 1 }
+  - { id: KW-SIG-JNDI-0032, phrase: '${docker:', pl: 1 }
+  - { id: KW-SIG-JNDI-0033, phrase: '${spring:', pl: 1 }
+  - { id: KW-SIG-JNDI-0034, phrase: '${web:', pl: 1 }
+  - { id: KW-SIG-JNDI-0035, phrase: '${log4j:', pl: 1 }
+  - { id: KW-SIG-JNDI-0036, phrase: '${event:', pl: 1 }
+  - { id: KW-SIG-JNDI-0037, phrase: '${base64:', pl: 1 }
+  - { id: KW-SIG-JNDI-0038, phrase: '${hostname}', pl: 1 }
+  - { id: KW-SIG-JNDI-0039, phrase: '%24%7bjndi', pl: 1 }
+  - { id: KW-SIG-JNDI-0040, phrase: '$%7bjndi', pl: 1 }
+  - { id: KW-SIG-JNDI-0041, phrase: '%24%7b%3a%3a', pl: 1 }
+  - { id: KW-SIG-JNDI-0042, phrase: '${script:', pl: 1 }
+  - { id: KW-SIG-JNDI-0043, phrase: '${dns:', pl: 1 }
+  - { id: KW-SIG-JNDI-0044, phrase: '${url:', pl: 1 }
+  - { id: KW-SIG-JNDI-0045, phrase: '${file:', pl: 1 }
+  - { id: KW-SIG-JNDI-0046, phrase: '${xml:', pl: 1 }
+  - { id: KW-SIG-JNDI-0047, phrase: '${const:', pl: 1 }
+  - { id: KW-SIG-JNDI-0048, phrase: '${properties:', pl: 1 }
+  - { id: KW-SIG-JNDI-0049, phrase: '${resourcebundle:', pl: 1 }
+  - { id: KW-SIG-JNDI-0050, phrase: '${urldecoder:', pl: 1 }
+  - { id: KW-SIG-JNDI-0051, phrase: '${urlencoder:', pl: 1 }
+  - { id: KW-SIG-JNDI-0052, phrase: '${localhost', pl: 1 }
+  - { id: KW-SIG-JNDI-0053, phrase: '${jvmrunargs}', pl: 1 }
+  - { id: KW-SIG-JNDI-0054, phrase: '${::-$', pl: 1 }
+  - { id: KW-SIG-JNDI-0055, phrase: '${env:aws_secret', pl: 1 }
+  - { id: KW-SIG-JNDI-0056, phrase: '${env:aws_access', pl: 1 }
+  - { id: KW-SIG-JNDI-0057, phrase: '${sys:java.version}', pl: 1 }
+  - { id: KW-SIG-JNDI-0058, phrase: '${java:version}', pl: 1 }
+  - { id: KW-SIG-JNDI-0059, phrase: '${java:os}', pl: 1 }
+  - { id: KW-SIG-JNDI-0060, name: 'JNDI ofuscado por lookups aninhados', regex: '\$\{[\w${}:\-]{0,60}j[\w${}:\-]{0,60}n[\w${}:\-]{0,60}d[\w${}:\-]{0,60}i[\w${}\-]{0,20}:', prefilter: '${', sample: '/x?q=${${lower:j}${lower:n}di:ldap://x}', pl: 1 }
+  - { id: KW-SIG-JNDI-0061, name: 'Lookup ${prefixo:} genérico', regex: '\$\{[a-z]{2,12}:[^}]{1,80}\}', prefilter: '${', sample: '/x?q=${foo:bar}', pl: 2 }

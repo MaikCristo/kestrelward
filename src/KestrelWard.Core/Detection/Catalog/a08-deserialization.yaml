@@ -1,0 +1,128 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-DESER
+category: 'Insecure Deserialization'
+owasp: 'A08:2021'
+cwe: CWE-502
+mitre: T1190
+severity: 5
+target: url
+rules:
+  - { id: KW-SIG-DESER-0001, phrase: 'ro0ab', pl: 1 }
+  - { id: KW-SIG-DESER-0002, phrase: 'aced0005', pl: 1 }
+  - { id: KW-SIG-DESER-0003, phrase: 'ac ed 00 05', pl: 1 }
+  - { id: KW-SIG-DESER-0004, phrase: '%ac%ed%00%05', pl: 1 }
+  - { id: KW-SIG-DESER-0005, phrase: 'java.lang.runtime', pl: 1 }
+  - { id: KW-SIG-DESER-0006, phrase: 'java.lang.processbuilder', pl: 1 }
+  - { id: KW-SIG-DESER-0007, phrase: 'org.apache.commons.collections.functors', pl: 1 }
+  - { id: KW-SIG-DESER-0008, phrase: 'org.apache.commons.collections4.functors', pl: 1 }
+  - { id: KW-SIG-DESER-0009, phrase: 'invokertransformer', pl: 1 }
+  - { id: KW-SIG-DESER-0010, phrase: 'chainedtransformer', pl: 1 }
+  - { id: KW-SIG-DESER-0011, phrase: 'constanttransformer', pl: 1 }
+  - { id: KW-SIG-DESER-0012, phrase: 'instantiatetransformer', pl: 1 }
+  - { id: KW-SIG-DESER-0013, phrase: 'lazymap', pl: 1 }
+  - { id: KW-SIG-DESER-0014, phrase: 'transformedmap', pl: 1 }
+  - { id: KW-SIG-DESER-0015, phrase: 'org.apache.xalan.xsltc.trax.templatesimpl', pl: 1 }
+  - { id: KW-SIG-DESER-0016, phrase: 'com.sun.org.apache.xalan', pl: 1 }
+  - { id: KW-SIG-DESER-0017, phrase: 'templatesimpl', pl: 1 }
+  - { id: KW-SIG-DESER-0018, phrase: 'javax.management.badattributevalueexpexception', pl: 1 }
+  - { id: KW-SIG-DESER-0019, phrase: 'java.rmi.server', pl: 1 }
+  - { id: KW-SIG-DESER-0020, phrase: 'sun.rmi.', pl: 1 }
+  - { id: KW-SIG-DESER-0021, phrase: 'java.rmi.registry', pl: 1 }
+  - { id: KW-SIG-DESER-0022, phrase: 'org.springframework.beans.factory.objectfactory', pl: 1 }
+  - { id: KW-SIG-DESER-0023, phrase: 'org.springframework.transaction.jta.jtatransactionmanager', pl: 1 }
+  - { id: KW-SIG-DESER-0024, phrase: 'com.sun.rowset.jdbcrowsetimpl', pl: 1 }
+  - { id: KW-SIG-DESER-0025, phrase: 'jdbcrowsetimpl', pl: 1 }
+  - { id: KW-SIG-DESER-0026, phrase: 'com.alibaba.fastjson', pl: 1 }
+  - { id: KW-SIG-DESER-0027, phrase: 'ch.qos.logback.core.db', pl: 1 }
+  - { id: KW-SIG-DESER-0028, phrase: 'org.apache.commons.beanutils', pl: 1 }
+  - { id: KW-SIG-DESER-0029, phrase: 'beancomparator', pl: 1 }
+  - { id: KW-SIG-DESER-0030, phrase: 'bsh.interpreter', pl: 1 }
+  - { id: KW-SIG-DESER-0031, phrase: 'groovy.util.expando', pl: 1 }
+  - { id: KW-SIG-DESER-0032, phrase: 'org.codehaus.groovy.runtime', pl: 1 }
+  - { id: KW-SIG-DESER-0033, phrase: 'methodclosure', pl: 1 }
+  - { id: KW-SIG-DESER-0034, phrase: 'convertedclosure', pl: 1 }
+  - { id: KW-SIG-DESER-0035, phrase: 'net.sf.json', pl: 1 }
+  - { id: KW-SIG-DESER-0036, phrase: '<java.util.priorityqueue', pl: 1 }
+  - { id: KW-SIG-DESER-0037, phrase: '<dynamic-proxy>', pl: 1 }
+  - { id: KW-SIG-DESER-0038, phrase: 'java.beans.eventhandler', pl: 1 }
+  - { id: KW-SIG-DESER-0039, phrase: 'java.beans.xmldecoder', pl: 1 }
+  - { id: KW-SIG-DESER-0040, phrase: 'ysoserial', pl: 1 }
+  - { id: KW-SIG-DESER-0041, phrase: 'marshalsec', pl: 1 }
+  - { id: KW-SIG-DESER-0042, phrase: 'org.apache.commons.fileupload.disk.diskfileitem', pl: 1 }
+  - { id: KW-SIG-DESER-0043, phrase: 'com.mchange.v2.c3p0', pl: 1 }
+  - { id: KW-SIG-DESER-0044, phrase: 'wrapperconnectionpooldatasource', pl: 1 }
+  - { id: KW-SIG-DESER-0045, phrase: 'org.hibernate.engine.spi.typedvalue', pl: 1 }
+  - { id: KW-SIG-DESER-0046, phrase: 'org.jboss.interceptor', pl: 1 }
+  - { id: KW-SIG-DESER-0047, phrase: 'clojure.core$comp', pl: 1 }
+  - { id: KW-SIG-DESER-0048, phrase: 'aaeaaad/////', pl: 1 }
+  - { id: KW-SIG-DESER-0049, phrase: 'system.windows.data.objectdataprovider', pl: 1 }
+  - { id: KW-SIG-DESER-0050, phrase: 'system.diagnostics.process', pl: 1 }
+  - { id: KW-SIG-DESER-0051, phrase: 'system.management.automation', pl: 1 }
+  - { id: KW-SIG-DESER-0052, phrase: 'typeconfusedelegate', pl: 1 }
+  - { id: KW-SIG-DESER-0053, phrase: 'system.security.principal.windowsidentity', pl: 1 }
+  - { id: KW-SIG-DESER-0054, phrase: 'system.web.ui.losformatter', pl: 1 }
+  - { id: KW-SIG-DESER-0055, phrase: 'objectstateformatter', pl: 1 }
+  - { id: KW-SIG-DESER-0056, phrase: 'activitysurrogateselector', pl: 1 }
+  - { id: KW-SIG-DESER-0057, phrase: 'system.workflow.componentmodel', pl: 1 }
+  - { id: KW-SIG-DESER-0058, phrase: 'textformattingrunproperties', pl: 1 }
+  - { id: KW-SIG-DESER-0059, phrase: 'microsoft.visualstudio.text.formatting', pl: 1 }
+  - { id: KW-SIG-DESER-0060, phrase: 'system.configuration.install.assemblyinstaller', pl: 1 }
+  - { id: KW-SIG-DESER-0061, phrase: 'psobject', pl: 1 }
+  - { id: KW-SIG-DESER-0062, phrase: 'system.windows.markup.xamlreader', pl: 1 }
+  - { id: KW-SIG-DESER-0063, phrase: 'system.data.services.internal.expandedwrapper', pl: 1 }
+  - { id: KW-SIG-DESER-0064, phrase: 'roleprincipal', pl: 1 }
+  - { id: KW-SIG-DESER-0065, phrase: 'sessionsecuritytoken', pl: 1 }
+  - { id: KW-SIG-DESER-0066, phrase: 'system.identitymodel.tokens', pl: 1 }
+  - { id: KW-SIG-DESER-0067, phrase: '__wakeup', pl: 1 }
+  - { id: KW-SIG-DESER-0068, phrase: '__destruct', pl: 1 }
+  - { id: KW-SIG-DESER-0069, phrase: 'guzzlehttp\psr7', pl: 1 }
+  - { id: KW-SIG-DESER-0070, phrase: 'monolog\handler', pl: 1 }
+  - { id: KW-SIG-DESER-0071, phrase: 'phpggc', pl: 1 }
+  - { id: KW-SIG-DESER-0072, phrase: 'illuminate\broadcasting', pl: 1 }
+  - { id: KW-SIG-DESER-0073, phrase: 'pendingbroadcast', pl: 1 }
+  - { id: KW-SIG-DESER-0074, phrase: 'symfony\component', pl: 1 }
+  - { id: KW-SIG-DESER-0075, phrase: "cos\nsystem", pl: 1 }
+  - { id: KW-SIG-DESER-0076, phrase: "cposix\nsystem", pl: 1 }
+  - { id: KW-SIG-DESER-0077, phrase: 'c__builtin__', pl: 1 }
+  - { id: KW-SIG-DESER-0078, phrase: "cbuiltins\n", pl: 1 }
+  - { id: KW-SIG-DESER-0079, phrase: "cnt\nsystem", pl: 1 }
+  - { id: KW-SIG-DESER-0080, phrase: 'csubprocess', pl: 1 }
+  - { id: KW-SIG-DESER-0081, phrase: '!!python/object', pl: 1 }
+  - { id: KW-SIG-DESER-0082, phrase: '!!python/object/apply', pl: 1 }
+  - { id: KW-SIG-DESER-0083, phrase: '!!python/object/new', pl: 1 }
+  - { id: KW-SIG-DESER-0084, phrase: '!!python/name', pl: 1 }
+  - { id: KW-SIG-DESER-0085, phrase: '!!python/module', pl: 1 }
+  - { id: KW-SIG-DESER-0086, phrase: 'tag:yaml.org,2002:python/', pl: 1 }
+  - { id: KW-SIG-DESER-0087, phrase: '!!javax.script.scriptenginemanager', pl: 1 }
+  - { id: KW-SIG-DESER-0088, phrase: '!!java.net.url', pl: 1 }
+  - { id: KW-SIG-DESER-0089, phrase: '!!java.net.urlclassloader', pl: 1 }
+  - { id: KW-SIG-DESER-0090, phrase: '!!com.sun.rowset', pl: 1 }
+  - { id: KW-SIG-DESER-0091, phrase: '!ruby/object', pl: 1 }
+  - { id: KW-SIG-DESER-0092, phrase: '!ruby/hash', pl: 1 }
+  - { id: KW-SIG-DESER-0093, phrase: '!ruby/marshal', pl: 1 }
+  - { id: KW-SIG-DESER-0094, phrase: '!ruby/struct', pl: 1 }
+  - { id: KW-SIG-DESER-0095, phrase: 'gem::installer', pl: 1 }
+  - { id: KW-SIG-DESER-0096, phrase: 'gem::requirement', pl: 1 }
+  - { id: KW-SIG-DESER-0097, phrase: 'erb.allocate', pl: 1 }
+  - { id: KW-SIG-DESER-0098, phrase: '_$$nd_func$$_', pl: 1 }
+  - { id: KW-SIG-DESER-0099, phrase: 'node-serialize', pl: 1 }
+  - { id: KW-SIG-DESER-0100, phrase: 'funcster', pl: 1 }
+  - { id: KW-SIG-DESER-0101, phrase: 'cryo.parse', pl: 1 }
+  - { id: KW-SIG-DESER-0102, phrase: '{"rce":"_$$nd_func', pl: 1 }
+  - { id: KW-SIG-DESER-0103, phrase: 'h4siaaaaaaaa', pl: 2 }
+  - { id: KW-SIG-DESER-0104, phrase: '__tostring', pl: 2 }
+  - { id: KW-SIG-DESER-0105, phrase: '(s''', pl: 2 }
+  - { id: KW-SIG-DESER-0106, phrase: 'claimsidentity', pl: 2 }
+  - { id: KW-SIG-DESER-0107, phrase: 'genericprincipal', pl: 2 }
+  - { id: KW-SIG-DESER-0108, phrase: 'xstream', pl: 2 }
+  - { id: KW-SIG-DESER-0109, phrase: 'system.data.dataset', pl: 2 }
+  - { id: KW-SIG-DESER-0110, phrase: '__viewstate', pl: 3 }
+  - { id: KW-SIG-DESER-0111, phrase: 'bah7', pl: 3 }
+  - { id: KW-SIG-DESER-0112, name: 'Objeto PHP serializado', regex: '\bo:\d{1,3}:"[a-z_\\][\w\\]{0,100}":\d{1,3}:\{', prefilter: ':"', sample: '/x?data=O:8:"stdClass":1:{s:1:"a";}', pl: 1 }
+  - { id: KW-SIG-DESER-0113, name: 'Objeto PHP serializado customizado', regex: '\bc:\d{1,3}:"[a-z_\\][\w\\]{0,100}":\d{1,5}:\{', prefilter: ':"', sample: '/x?data=C:11:"ArrayObject":21:{x}', pl: 1 }
+  - { id: KW-SIG-DESER-0114, name: 'Array PHP serializado', regex: '\ba:\d{1,4}:\{(?:i|s):\d', prefilter: ':{', sample: '/x?data=a:1:{i:0;s:1:"a";}', pl: 2 }
+  - { id: KW-SIG-DESER-0115, name: 'Tipo .NET em JSON ($type)', regex: '"\$type"\s*:\s*"[a-z][\w.]+,\s*[\w.]+', prefilter: '$type', sample: '/x?j={"$type":"System.Windows.Data.ObjectDataProvider, PresentationFramework"}', pl: 1 }
+  - { id: KW-SIG-DESER-0116, name: 'Fastjson @type', regex: '"@type"\s*:\s*"[a-z][\w.]+', prefilter: '@type', sample: '/x?j={"@type":"com.sun.rowset.JdbcRowSetImpl"}', pl: 1 }
+  - { id: KW-SIG-DESER-0117, name: 'Jackson polimórfico', regex: '\[\s*"(?:com|org|java|javax|ch|net)\.[\w.]+"\s*,\s*\{', prefilter: '["', sample: '/x?j=["ch.qos.logback.core.db.DriverManagerConnectionSource",{}]', pl: 1 }

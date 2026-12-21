@@ -1,0 +1,22 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-GRAPHQL
+category: 'GraphQL Introspection / Abuse'
+owasp: 'A05:2021'
+cwe: CWE-200
+mitre: T1595.002
+severity: 2
+target: url
+rules:
+  - { id: KW-SIG-GRAPHQL-0001, phrase: '__schema', pl: 2 }
+  - { id: KW-SIG-GRAPHQL-0002, phrase: 'introspectionquery', pl: 2 }
+  - { id: KW-SIG-GRAPHQL-0003, phrase: 'fragment fulltype on __type', pl: 2 }
+  - { id: KW-SIG-GRAPHQL-0004, phrase: '__type(name:', pl: 2 }
+  - { id: KW-SIG-GRAPHQL-0005, phrase: '__type (name:', pl: 2 }
+  - { id: KW-SIG-GRAPHQL-0006, phrase: 'query{__schema', pl: 2 }
+  - { id: KW-SIG-GRAPHQL-0007, phrase: 'query {__schema', pl: 2 }
+  - { id: KW-SIG-GRAPHQL-0008, phrase: '{__schema{', pl: 2 }
+  - { id: KW-SIG-GRAPHQL-0009, phrase: 'getintrospectionquery', pl: 2 }
+  - { id: KW-SIG-GRAPHQL-0010, phrase: '__typename', pl: 3, severity: 1 }
+  - { id: KW-SIG-GRAPHQL-0011, phrase: '[{"query"', pl: 3, severity: 1 }

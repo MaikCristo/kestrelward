@@ -43,7 +43,7 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 
 | Etapa | Branch | Tema | Esforço | Impacto no cliente |
 |---|---|---|---|---|
-| 8 | `123313` | Catálogo de assinaturas expandido (100+ regras, OWASP Top 10) | Médio | ⭐⭐⭐⭐ (demo "olha quanto ele pega") |
+| 8 ✅ | `123313` | Catálogo de assinaturas expandido (**3.196 regras**, OWASP Top 10) — **FEITA** | Médio | ⭐⭐⭐⭐ (demo "olha quanto ele pega") |
 | 9 | `123314` | Abuso de autenticação/API na borda | Médio | ⭐⭐⭐⭐ |
 | 10 | `123315` | Abuso/flood L7 + hooks de mitigação (NÃO "anti-DDoS") | Médio | ⭐⭐⭐ |
 | 11 | `123316` | Threat-intel agendado + regras propostas (aprovação humana) | Médio-alto | ⭐⭐⭐⭐⭐ (história "acompanha o mundo") |
@@ -51,12 +51,18 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 | 13 | `123318` | Assistente RAG (provedor free+pago, LangChain/LlamaIndex, LLMOps) | Alto | ⭐⭐⭐⭐⭐ (a "nossa IA") |
 | 14 | `123319` | Correlação + dashboard SOC + conectores SIEM | Alto | ⭐⭐⭐⭐ |
 | — | `123320+` | Trilha paralela: supply-chain / SDLC seguro (SBOM/SCA) | Médio | ⭐⭐⭐ |
+| — | a definir | Trilha paralela: **gate de validação pré-merge** (CI bloqueia merge sem prova) | Baixo-médio | ⭐⭐⭐⭐ (confiança/qualidade) |
 
 > Sugestão de sequência para **começar**: 8 → 9 → 11 → 13 (é o arco que mais impressiona em demo e conta a
 > história completa: "pega muito ataque" → "entende abuso de login/API" → "acompanha o mundo" → "tem IA que
 > explica e recomenda"). 10, 12 e 14 entram conforme a tração.
 
-### Etapa 8 — Catálogo de assinaturas expandido (100+ regras)
+### Etapa 8 — Catálogo de assinaturas expandido (100+ regras) — ✅ FEITA (ampliada para 3.196 regras)
+> **Resultado (dez/2026):** escopo ampliado de 100+ para a meta de ~1000. Entregue: **3.196 regras** (2.645 em PL1) em 27 famílias e 23 CWEs,
+> com catálogo YAML embutido, Aho-Corasick + regex NonBacktracking (anti-ReDoS por construção), paranoia 1..4, auto-teste de cada regra,
+> corpus benigno com zero falso-positivo em PL1 e técnica `signature_probe` + `signature_proof.py` no Adversary. Prova local:
+> 48/48 sondas detectadas. Falta a **execução no SEC/GCP**, que fica a cargo do operador. Ver `docs/SIGNATURE-CATALOG.md` e o ADR 010.
+
 - **Defesa:** mover as assinaturas para um **catálogo YAML extensível** (hoje são 5 regex no código);
   adicionar **100+ padrões** cobrindo OWASP Top 10: SQLi (variações), XSS, SSTI, **SSRF**, **XXE**,
   LFI/RFI, path traversal, command injection, **desserialização**, **NoSQLi**, CRLF, open redirect,
@@ -106,6 +112,15 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 - **Correlação** (kill-chain: recon → canary → reuso → contenção) com alertas.
 - **Dashboard** sobre OCSF agregado (o "cliente vê o sistema dele sendo protegido em tempo real").
 - **Conectores**: Chronicle/Splunk/Elastic/Loki. Passamos de "SIEM-ready" para "SIEM-integrado".
+
+### Trilha paralela — Gate de validação pré-merge (CI)
+- **Objetivo:** nenhum código chega à `main` sem prova automatizada. Hoje existe só o pré-commit local (CodeGuard SAST).
+- **O que o gate roda no PR:** build com 0 avisos; todos os testes (.NET e Python); `SignatureCatalog.SelfTest` + corpus benigno
+  (zero FP em PL1); corpus do Adversary (100% detectado); lint das Canary Traps; CodeGuard SAST; e, opcionalmente, a prova
+  ponta-a-ponta contra um Gateway efêmero no próprio runner (como foi feito localmente na Etapa 8).
+- **Regra:** branch protegida e merge só com o gate verde. Uma regressão de cobertura (regra que deixou de disparar) ou de
+  falso-positivo **bloqueia** o merge.
+- **Honestidade:** o gate prova o que está nos corpora, não "todos os ataques". Os corpora crescem a cada incidente ou FP real.
 
 ### Trilha paralela — Supply-chain / SDLC seguro
 - Estender o **CodeGuard** com **SBOM** + **SCA** (OSV/Trivy em dependências), secrets scan e gate de CI.

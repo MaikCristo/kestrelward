@@ -1,0 +1,48 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-CRLF
+category: 'CRLF / Header Injection'
+owasp: 'A03:2021'
+cwe: CWE-113
+mitre: T1190
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-CRLF-0001, phrase: '%0d%0aset-cookie', pl: 1 }
+  - { id: KW-SIG-CRLF-0002, phrase: '%0aset-cookie', pl: 1 }
+  - { id: KW-SIG-CRLF-0003, phrase: '%0dset-cookie', pl: 1 }
+  - { id: KW-SIG-CRLF-0004, phrase: '%0d%0alocation', pl: 1 }
+  - { id: KW-SIG-CRLF-0005, phrase: '%0alocation:', pl: 1 }
+  - { id: KW-SIG-CRLF-0006, phrase: '%0d%0acontent-type', pl: 1 }
+  - { id: KW-SIG-CRLF-0007, phrase: '%0d%0acontent-length', pl: 1 }
+  - { id: KW-SIG-CRLF-0008, phrase: '%0acontent-length', pl: 1 }
+  - { id: KW-SIG-CRLF-0009, phrase: '%0d%0ax-', pl: 1 }
+  - { id: KW-SIG-CRLF-0010, phrase: '%0d%0a%0d%0a', pl: 1 }
+  - { id: KW-SIG-CRLF-0011, phrase: '%e5%98%8a%e5%98%8d', pl: 1 }
+  - { id: KW-SIG-CRLF-0012, phrase: '%u000d', pl: 1 }
+  - { id: KW-SIG-CRLF-0013, phrase: '%u000a', pl: 1 }
+  - { id: KW-SIG-CRLF-0014, phrase: '%250d%250a', pl: 1 }
+  - { id: KW-SIG-CRLF-0015, phrase: '%250a', pl: 1 }
+  - { id: KW-SIG-CRLF-0016, phrase: '%23%0d%0a', pl: 1 }
+  - { id: KW-SIG-CRLF-0017, phrase: '%3f%0d%0a', pl: 1 }
+  - { id: KW-SIG-CRLF-0018, phrase: '%0d%0arefresh:', pl: 1 }
+  - { id: KW-SIG-CRLF-0019, phrase: '%0d%0aaccess-control-allow-origin', pl: 1 }
+  - { id: KW-SIG-CRLF-0020, phrase: '%0d%0atransfer-encoding', pl: 1 }
+  - { id: KW-SIG-CRLF-0021, phrase: '%0d%0ahost:', pl: 1 }
+  - { id: KW-SIG-CRLF-0022, phrase: '%0d%0ax-forwarded-for', pl: 1 }
+  - { id: KW-SIG-CRLF-0023, phrase: '%0d%0acache-control', pl: 1 }
+  - { id: KW-SIG-CRLF-0024, phrase: '%0d%0a<script', pl: 1 }
+  - { id: KW-SIG-CRLF-0025, phrase: '%0d%0ahttp/1.', pl: 1 }
+  - { id: KW-SIG-CRLF-0026, phrase: '\r\nset-cookie', pl: 1 }
+  - { id: KW-SIG-CRLF-0027, phrase: '\r\nlocation', pl: 1 }
+  - { id: KW-SIG-CRLF-0028, phrase: '%0d', pl: 2 }
+  - { id: KW-SIG-CRLF-0029, phrase: '\r\n', pl: 2 }
+  - { id: KW-SIG-CRLF-0030, phrase: '%0d%0a', pl: 2 }
+  - { id: KW-SIG-CRLF-0031, phrase: '%e5%98%8a', pl: 2 }
+  - { id: KW-SIG-CRLF-0032, phrase: '%e5%98%8d', pl: 2 }
+  - { id: KW-SIG-CRLF-0033, phrase: '%0a', pl: 3 }
+  - { id: KW-SIG-CRLF-0034, phrase: '%c4%8a', pl: 3 }
+  - { id: KW-SIG-CRLF-0035, phrase: '%c4%8d', pl: 3 }
+  - { id: KW-SIG-CRLF-0036, name: 'Quebra de linha seguida de cabeçalho', regex: '[\r\n]\s*(?:set-cookie|location|content-(?:type|length|disposition|security-policy)|x-[\w-]{1,40}|refresh|access-control-[\w-]{1,40}|transfer-encoding|host|cache-control|link|www-authenticate)\s*:', prefilter: '%0', sample: '/r?u=x%0d%0aSet-Cookie:%20a=1', pl: 1 }
+  - { id: KW-SIG-CRLF-0037, name: 'Divisão de resposta HTTP', regex: '[\r\n]\s*http/1\.[01]\s+\d{3}', prefilter: 'http/1.', sample: '/r?u=x%0d%0aHTTP/1.1%20200%20OK', pl: 1 }

@@ -1,0 +1,54 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-XXE
+category: 'XML External Entity'
+owasp: 'A05:2021'
+cwe: CWE-611
+mitre: T1190
+severity: 5
+target: url
+rules:
+  - { id: KW-SIG-XXE-0001, phrase: '<!doctype', pl: 1 }
+  - { id: KW-SIG-XXE-0002, phrase: '<!entity', pl: 1 }
+  - { id: KW-SIG-XXE-0003, phrase: '<!element', pl: 1 }
+  - { id: KW-SIG-XXE-0004, phrase: '<!attlist', pl: 1 }
+  - { id: KW-SIG-XXE-0005, phrase: 'system "file:', pl: 1 }
+  - { id: KW-SIG-XXE-0006, phrase: 'system ''file:', pl: 1 }
+  - { id: KW-SIG-XXE-0007, phrase: 'system "http', pl: 1 }
+  - { id: KW-SIG-XXE-0008, phrase: 'system ''http', pl: 1 }
+  - { id: KW-SIG-XXE-0009, phrase: 'system "php:', pl: 1 }
+  - { id: KW-SIG-XXE-0010, phrase: 'system "expect:', pl: 1 }
+  - { id: KW-SIG-XXE-0011, phrase: 'system "jar:', pl: 1 }
+  - { id: KW-SIG-XXE-0012, phrase: 'system "ftp:', pl: 1 }
+  - { id: KW-SIG-XXE-0013, phrase: 'system "gopher:', pl: 1 }
+  - { id: KW-SIG-XXE-0014, phrase: '<!entity %', pl: 1 }
+  - { id: KW-SIG-XXE-0015, phrase: '%xxe;', pl: 1 }
+  - { id: KW-SIG-XXE-0016, phrase: '&xxe;', pl: 1 }
+  - { id: KW-SIG-XXE-0017, phrase: 'xi:include', pl: 1 }
+  - { id: KW-SIG-XXE-0018, phrase: 'xmlns:xi', pl: 1 }
+  - { id: KW-SIG-XXE-0019, phrase: 'xinclude', pl: 1 }
+  - { id: KW-SIG-XXE-0020, phrase: 'system-property(', pl: 1 }
+  - { id: KW-SIG-XXE-0021, phrase: '<xsl:value-of', pl: 1 }
+  - { id: KW-SIG-XXE-0022, phrase: '<xsl:copy-of', pl: 1 }
+  - { id: KW-SIG-XXE-0023, phrase: '<xsl:include', pl: 1 }
+  - { id: KW-SIG-XXE-0024, phrase: '<xsl:import', pl: 1 }
+  - { id: KW-SIG-XXE-0025, phrase: 'document(''', pl: 1 }
+  - { id: KW-SIG-XXE-0026, phrase: 'document("', pl: 1 }
+  - { id: KW-SIG-XXE-0027, phrase: 'php:function', pl: 1 }
+  - { id: KW-SIG-XXE-0028, phrase: 'xsl:stylesheet', pl: 1 }
+  - { id: KW-SIG-XXE-0029, phrase: '<!entity xxe', pl: 1 }
+  - { id: KW-SIG-XXE-0030, phrase: 'public "-//', pl: 1 }
+  - { id: KW-SIG-XXE-0031, phrase: 'xmlns:xsl', pl: 1 }
+  - { id: KW-SIG-XXE-0032, phrase: '<!entity % dtd', pl: 1 }
+  - { id: KW-SIG-XXE-0033, phrase: '%dtd;', pl: 1 }
+  - { id: KW-SIG-XXE-0034, phrase: '%file;', pl: 1 }
+  - { id: KW-SIG-XXE-0035, phrase: '%all;', pl: 1 }
+  - { id: KW-SIG-XXE-0036, phrase: '%send;', pl: 1 }
+  - { id: KW-SIG-XXE-0037, phrase: '%remote;', pl: 1 }
+  - { id: KW-SIG-XXE-0038, phrase: '<?xml', pl: 2 }
+  - { id: KW-SIG-XXE-0039, phrase: '.dtd"', pl: 2 }
+  - { id: KW-SIG-XXE-0040, phrase: '.dtd''', pl: 2 }
+  - { id: KW-SIG-XXE-0041, phrase: '<soap:envelope', pl: 2 }
+  - { id: KW-SIG-XXE-0042, phrase: '<soapenv:', pl: 2 }
+  - { id: KW-SIG-XXE-0043, name: 'Entidade externa SYSTEM/PUBLIC', regex: '<!entity\s+%?\s*[\w.-]+\s+(?:system|public)\s', prefilter: '<!entity', sample: '/x?xml=<!ENTITY xxe SYSTEM "x">', pl: 1 }

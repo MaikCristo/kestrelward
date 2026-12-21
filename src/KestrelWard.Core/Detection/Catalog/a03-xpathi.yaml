@@ -1,0 +1,33 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-XPATHI
+category: 'XPath Injection'
+owasp: 'A03:2021'
+cwe: CWE-643
+mitre: T1190
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-XPATHI-0001, phrase: 'count(/child::node())', pl: 1 }
+  - { id: KW-SIG-XPATHI-0002, phrase: ''' or count(', pl: 1 }
+  - { id: KW-SIG-XPATHI-0003, phrase: 'name(/*)', pl: 1 }
+  - { id: KW-SIG-XPATHI-0004, phrase: 'string-length(name(', pl: 1 }
+  - { id: KW-SIG-XPATHI-0005, phrase: 'substring(name(', pl: 1 }
+  - { id: KW-SIG-XPATHI-0006, phrase: '//user[', pl: 1 }
+  - { id: KW-SIG-XPATHI-0007, phrase: '/descendant::', pl: 1 }
+  - { id: KW-SIG-XPATHI-0008, phrase: '/ancestor::', pl: 1 }
+  - { id: KW-SIG-XPATHI-0009, phrase: '/following-sibling::', pl: 1 }
+  - { id: KW-SIG-XPATHI-0010, phrase: '/preceding-sibling::', pl: 1 }
+  - { id: KW-SIG-XPATHI-0011, phrase: ''' and string(', pl: 1 }
+  - { id: KW-SIG-XPATHI-0012, phrase: 'doc("', pl: 1 }
+  - { id: KW-SIG-XPATHI-0013, phrase: 'doc-available(', pl: 1 }
+  - { id: KW-SIG-XPATHI-0014, phrase: 'unparsed-text(', pl: 1 }
+  - { id: KW-SIG-XPATHI-0015, phrase: '''] | //', pl: 1 }
+  - { id: KW-SIG-XPATHI-0016, phrase: '"] | //', pl: 1 }
+  - { id: KW-SIG-XPATHI-0017, phrase: 'position()=', pl: 1 }
+  - { id: KW-SIG-XPATHI-0018, phrase: 'local-name(', pl: 1 }
+  - { id: KW-SIG-XPATHI-0019, phrase: 'or name()=''', pl: 1 }
+  - { id: KW-SIG-XPATHI-0020, phrase: 'count(//', pl: 1 }
+  - { id: KW-SIG-XPATHI-0021, phrase: '/*[1]/*[1]', pl: 1 }
+  - { id: KW-SIG-XPATHI-0022, name: 'Predicado XPath com tautologia', regex: '\[\s*[''\"]?\s*\d+\s*[''\"]?\s*=\s*[''\"]?\s*\d+\s*[''\"]?\s*\]|''\s*or\s*''[^'']{0,10}''\s*=\s*''[^'']{0,10}''\s*\]', prefilter: '''', sample: '/q?x=a'' or ''a''=''a'']', pl: 1 }

@@ -1,0 +1,31 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-LDAPI
+category: 'LDAP Injection'
+owasp: 'A03:2021'
+cwe: CWE-90
+mitre: T1190
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-LDAPI-0001, phrase: '*)(uid=*', pl: 1 }
+  - { id: KW-SIG-LDAPI-0002, phrase: '*)(|(uid=*', pl: 1 }
+  - { id: KW-SIG-LDAPI-0003, phrase: '*)(cn=*', pl: 1 }
+  - { id: KW-SIG-LDAPI-0004, phrase: '*)(objectclass=*', pl: 1 }
+  - { id: KW-SIG-LDAPI-0005, phrase: ')(|(', pl: 1 }
+  - { id: KW-SIG-LDAPI-0006, phrase: ')(&(', pl: 1 }
+  - { id: KW-SIG-LDAPI-0007, phrase: '*)(|(objectclass=*)', pl: 1 }
+  - { id: KW-SIG-LDAPI-0008, phrase: 'admin)(&)', pl: 1 }
+  - { id: KW-SIG-LDAPI-0009, phrase: '*))%00', pl: 1 }
+  - { id: KW-SIG-LDAPI-0010, phrase: '(|(password=*', pl: 1 }
+  - { id: KW-SIG-LDAPI-0011, phrase: ')(userpassword=*', pl: 1 }
+  - { id: KW-SIG-LDAPI-0012, phrase: '*)(mail=*', pl: 1 }
+  - { id: KW-SIG-LDAPI-0013, phrase: '*)(|(mail=*', pl: 1 }
+  - { id: KW-SIG-LDAPI-0014, phrase: '*)(samaccountname=*', pl: 1 }
+  - { id: KW-SIG-LDAPI-0015, phrase: '(&(objectclass=', pl: 1 }
+  - { id: KW-SIG-LDAPI-0016, phrase: '*)(memberof=', pl: 1 }
+  - { id: KW-SIG-LDAPI-0017, phrase: ')(!(', pl: 1 }
+  - { id: KW-SIG-LDAPI-0018, phrase: '*()|&', pl: 1 }
+  - { id: KW-SIG-LDAPI-0019, name: 'Fechamento + novo filtro LDAP', regex: '\)\s*\(\s*[|&!]\s*\(', prefilter: ')(', sample: '/login?u=admin)(|(x=1', pl: 1 }
+  - { id: KW-SIG-LDAPI-0020, name: 'Curinga + fechamento LDAP', regex: '\*\s*\)\s*\(\s*[a-z]{2,30}\s*=', prefilter: '*)', sample: '/login?u=*)(cn=x', pl: 1 }

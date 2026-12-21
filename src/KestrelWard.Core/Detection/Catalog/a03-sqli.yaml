@@ -1,0 +1,291 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-SQLI
+category: 'SQL Injection'
+owasp: 'A03:2021'
+cwe: CWE-89
+mitre: T1190
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-SQLI-0001, phrase: 'union select', pl: 1 }
+  - { id: KW-SIG-SQLI-0002, phrase: 'union all select', pl: 1 }
+  - { id: KW-SIG-SQLI-0003, phrase: 'union distinct select', pl: 1 }
+  - { id: KW-SIG-SQLI-0004, phrase: 'union (select', pl: 1 }
+  - { id: KW-SIG-SQLI-0005, phrase: 'information_schema', pl: 1 }
+  - { id: KW-SIG-SQLI-0006, phrase: 'xp_cmdshell', pl: 1 }
+  - { id: KW-SIG-SQLI-0007, phrase: 'xp_regread', pl: 1 }
+  - { id: KW-SIG-SQLI-0008, phrase: 'xp_regwrite', pl: 1 }
+  - { id: KW-SIG-SQLI-0009, phrase: 'xp_dirtree', pl: 1 }
+  - { id: KW-SIG-SQLI-0010, phrase: 'xp_fileexist', pl: 1 }
+  - { id: KW-SIG-SQLI-0011, phrase: 'xp_servicecontrol', pl: 1 }
+  - { id: KW-SIG-SQLI-0012, phrase: 'xp_availablemedia', pl: 1 }
+  - { id: KW-SIG-SQLI-0013, phrase: 'xp_loginconfig', pl: 1 }
+  - { id: KW-SIG-SQLI-0014, phrase: 'xp_makecab', pl: 1 }
+  - { id: KW-SIG-SQLI-0015, phrase: 'xp_ntsec_enumdomains', pl: 1 }
+  - { id: KW-SIG-SQLI-0016, phrase: 'xp_terminate_process', pl: 1 }
+  - { id: KW-SIG-SQLI-0017, phrase: 'sp_executesql', pl: 1 }
+  - { id: KW-SIG-SQLI-0018, phrase: 'sp_oacreate', pl: 1 }
+  - { id: KW-SIG-SQLI-0019, phrase: 'sp_oamethod', pl: 1 }
+  - { id: KW-SIG-SQLI-0020, phrase: 'sp_makewebtask', pl: 1 }
+  - { id: KW-SIG-SQLI-0021, phrase: 'sp_addlogin', pl: 1 }
+  - { id: KW-SIG-SQLI-0022, phrase: 'sp_addsrvrolemember', pl: 1 }
+  - { id: KW-SIG-SQLI-0023, phrase: 'sp_password', pl: 1 }
+  - { id: KW-SIG-SQLI-0024, phrase: 'sp_configure', pl: 1 }
+  - { id: KW-SIG-SQLI-0025, phrase: 'sp_addextendedproc', pl: 1 }
+  - { id: KW-SIG-SQLI-0026, phrase: 'sp_execute_external_script', pl: 1 }
+  - { id: KW-SIG-SQLI-0027, phrase: 'openrowset(', pl: 1 }
+  - { id: KW-SIG-SQLI-0028, phrase: 'opendatasource(', pl: 1 }
+  - { id: KW-SIG-SQLI-0029, phrase: 'openquery(', pl: 1 }
+  - { id: KW-SIG-SQLI-0030, phrase: 'waitfor delay', pl: 1 }
+  - { id: KW-SIG-SQLI-0031, phrase: 'waitfor time', pl: 1 }
+  - { id: KW-SIG-SQLI-0032, phrase: 'pg_sleep(', pl: 1 }
+  - { id: KW-SIG-SQLI-0033, phrase: 'dbms_pipe.receive_message', pl: 1 }
+  - { id: KW-SIG-SQLI-0034, phrase: 'dbms_lock.sleep', pl: 1 }
+  - { id: KW-SIG-SQLI-0035, phrase: 'utl_http.request', pl: 1 }
+  - { id: KW-SIG-SQLI-0036, phrase: 'utl_inaddr.get_host', pl: 1 }
+  - { id: KW-SIG-SQLI-0037, phrase: 'utl_file.fopen', pl: 1 }
+  - { id: KW-SIG-SQLI-0038, phrase: 'dbms_xmlgen', pl: 1 }
+  - { id: KW-SIG-SQLI-0039, phrase: 'dbms_java', pl: 1 }
+  - { id: KW-SIG-SQLI-0040, phrase: 'dbms_scheduler', pl: 1 }
+  - { id: KW-SIG-SQLI-0041, phrase: 'ctxsys.drithsx.sn', pl: 1 }
+  - { id: KW-SIG-SQLI-0042, phrase: 'sys.dbms_export_extension', pl: 1 }
+  - { id: KW-SIG-SQLI-0043, phrase: 'load_file(', pl: 1 }
+  - { id: KW-SIG-SQLI-0044, phrase: 'into outfile', pl: 1 }
+  - { id: KW-SIG-SQLI-0045, phrase: 'into dumpfile', pl: 1 }
+  - { id: KW-SIG-SQLI-0046, phrase: '@@version', pl: 1 }
+  - { id: KW-SIG-SQLI-0047, phrase: '@@datadir', pl: 1 }
+  - { id: KW-SIG-SQLI-0048, phrase: '@@hostname', pl: 1 }
+  - { id: KW-SIG-SQLI-0049, phrase: '@@servername', pl: 1 }
+  - { id: KW-SIG-SQLI-0050, phrase: '@@basedir', pl: 1 }
+  - { id: KW-SIG-SQLI-0051, phrase: '@@tmpdir', pl: 1 }
+  - { id: KW-SIG-SQLI-0052, phrase: '@@secure_file_priv', pl: 1 }
+  - { id: KW-SIG-SQLI-0053, phrase: 'sysobjects', pl: 1 }
+  - { id: KW-SIG-SQLI-0054, phrase: 'syscolumns', pl: 1 }
+  - { id: KW-SIG-SQLI-0055, phrase: 'sysdatabases', pl: 1 }
+  - { id: KW-SIG-SQLI-0056, phrase: 'syslogins', pl: 1 }
+  - { id: KW-SIG-SQLI-0057, phrase: 'sysusers', pl: 1 }
+  - { id: KW-SIG-SQLI-0058, phrase: 'sys.databases', pl: 1 }
+  - { id: KW-SIG-SQLI-0059, phrase: 'sys.objects', pl: 1 }
+  - { id: KW-SIG-SQLI-0060, phrase: 'sys.tables', pl: 1 }
+  - { id: KW-SIG-SQLI-0061, phrase: 'sys.columns', pl: 1 }
+  - { id: KW-SIG-SQLI-0062, phrase: 'sys.sql_logins', pl: 1 }
+  - { id: KW-SIG-SQLI-0063, phrase: 'sys.server_principals', pl: 1 }
+  - { id: KW-SIG-SQLI-0064, phrase: 'mysql.user', pl: 1 }
+  - { id: KW-SIG-SQLI-0065, phrase: 'mysql.db', pl: 1 }
+  - { id: KW-SIG-SQLI-0066, phrase: 'performance_schema', pl: 1 }
+  - { id: KW-SIG-SQLI-0067, phrase: 'pg_shadow', pl: 1 }
+  - { id: KW-SIG-SQLI-0068, phrase: 'pg_user', pl: 1 }
+  - { id: KW-SIG-SQLI-0069, phrase: 'pg_roles', pl: 1 }
+  - { id: KW-SIG-SQLI-0070, phrase: 'pg_authid', pl: 1 }
+  - { id: KW-SIG-SQLI-0071, phrase: 'pg_catalog', pl: 1 }
+  - { id: KW-SIG-SQLI-0072, phrase: 'pg_database', pl: 1 }
+  - { id: KW-SIG-SQLI-0073, phrase: 'pg_read_file(', pl: 1 }
+  - { id: KW-SIG-SQLI-0074, phrase: 'pg_read_binary_file(', pl: 1 }
+  - { id: KW-SIG-SQLI-0075, phrase: 'pg_ls_dir(', pl: 1 }
+  - { id: KW-SIG-SQLI-0076, phrase: 'pg_stat_file(', pl: 1 }
+  - { id: KW-SIG-SQLI-0077, phrase: 'lo_import(', pl: 1 }
+  - { id: KW-SIG-SQLI-0078, phrase: 'lo_export(', pl: 1 }
+  - { id: KW-SIG-SQLI-0079, phrase: 'lo_from_bytea(', pl: 1 }
+  - { id: KW-SIG-SQLI-0080, phrase: 'sqlite_master', pl: 1 }
+  - { id: KW-SIG-SQLI-0081, phrase: 'sqlite_schema', pl: 1 }
+  - { id: KW-SIG-SQLI-0082, phrase: 'sqlite_version(', pl: 1 }
+  - { id: KW-SIG-SQLI-0083, phrase: 'sqlite_temp_master', pl: 1 }
+  - { id: KW-SIG-SQLI-0084, phrase: 'randomblob(', pl: 1 }
+  - { id: KW-SIG-SQLI-0085, phrase: 'msysobjects', pl: 1 }
+  - { id: KW-SIG-SQLI-0086, phrase: 'msysaccessobjects', pl: 1 }
+  - { id: KW-SIG-SQLI-0087, phrase: 'msysqueries', pl: 1 }
+  - { id: KW-SIG-SQLI-0088, phrase: 'all_tab_columns', pl: 1 }
+  - { id: KW-SIG-SQLI-0089, phrase: 'user_tab_columns', pl: 1 }
+  - { id: KW-SIG-SQLI-0090, phrase: 'dba_tables', pl: 1 }
+  - { id: KW-SIG-SQLI-0091, phrase: 'dba_users', pl: 1 }
+  - { id: KW-SIG-SQLI-0092, phrase: 'dba_tab_columns', pl: 1 }
+  - { id: KW-SIG-SQLI-0093, phrase: 'v$version', pl: 1 }
+  - { id: KW-SIG-SQLI-0094, phrase: 'v$database', pl: 1 }
+  - { id: KW-SIG-SQLI-0095, phrase: 'v$instance', pl: 1 }
+  - { id: KW-SIG-SQLI-0096, phrase: 'sys.user$', pl: 1 }
+  - { id: KW-SIG-SQLI-0097, phrase: 'extractvalue(', pl: 1 }
+  - { id: KW-SIG-SQLI-0098, phrase: 'updatexml(', pl: 1 }
+  - { id: KW-SIG-SQLI-0099, phrase: 'name_const(', pl: 1 }
+  - { id: KW-SIG-SQLI-0100, phrase: 'group_concat(', pl: 1 }
+  - { id: KW-SIG-SQLI-0101, phrase: 'concat_ws(', pl: 1 }
+  - { id: KW-SIG-SQLI-0102, phrase: 'json_keys((select', pl: 1 }
+  - { id: KW-SIG-SQLI-0103, phrase: 'exp(~(', pl: 1 }
+  - { id: KW-SIG-SQLI-0104, phrase: 'geometrycollection((select', pl: 1 }
+  - { id: KW-SIG-SQLI-0105, phrase: 'multipoint((select', pl: 1 }
+  - { id: KW-SIG-SQLI-0106, phrase: 'polygon((select', pl: 1 }
+  - { id: KW-SIG-SQLI-0107, phrase: 'linestring((select', pl: 1 }
+  - { id: KW-SIG-SQLI-0108, phrase: 'procedure analyse(', pl: 1 }
+  - { id: KW-SIG-SQLI-0109, phrase: 'xmltype(', pl: 1 }
+  - { id: KW-SIG-SQLI-0110, phrase: 'dbms_utility.sqlid_to_sqlhash', pl: 1 }
+  - { id: KW-SIG-SQLI-0111, phrase: 'ordsys.ord_dicom', pl: 1 }
+  - { id: KW-SIG-SQLI-0112, phrase: 'sys.fn_varbintohexstr', pl: 1 }
+  - { id: KW-SIG-SQLI-0113, phrase: 'sys.fn_sqlvarbasetostr', pl: 1 }
+  - { id: KW-SIG-SQLI-0114, phrase: 'fn_xe_file_target_read_file', pl: 1 }
+  - { id: KW-SIG-SQLI-0115, phrase: 'master..sysdatabases', pl: 1 }
+  - { id: KW-SIG-SQLI-0116, phrase: 'master.dbo.', pl: 1 }
+  - { id: KW-SIG-SQLI-0117, phrase: 'tempdb..', pl: 1 }
+  - { id: KW-SIG-SQLI-0118, phrase: 'msdb.dbo.', pl: 1 }
+  - { id: KW-SIG-SQLI-0119, phrase: '/*!', pl: 1 }
+  - { id: KW-SIG-SQLI-0120, phrase: '''||(select', pl: 1 }
+  - { id: KW-SIG-SQLI-0121, phrase: ''' and (select', pl: 1 }
+  - { id: KW-SIG-SQLI-0122, phrase: ''' or (select', pl: 1 }
+  - { id: KW-SIG-SQLI-0123, phrase: '1 and (select', pl: 1 }
+  - { id: KW-SIG-SQLI-0124, phrase: '''%20or%20''1''%3d''1', pl: 1 }
+  - { id: KW-SIG-SQLI-0125, phrase: '%27%20or%20%271%27%3d%271', pl: 1 }
+  - { id: KW-SIG-SQLI-0126, phrase: 'admin''--', pl: 1 }
+  - { id: KW-SIG-SQLI-0127, phrase: 'admin'' #', pl: 1 }
+  - { id: KW-SIG-SQLI-0128, phrase: 'admin''/*', pl: 1 }
+  - { id: KW-SIG-SQLI-0129, phrase: ''') or (''1''=''1', pl: 1 }
+  - { id: KW-SIG-SQLI-0130, phrase: ''' or ''''=''', pl: 1 }
+  - { id: KW-SIG-SQLI-0131, phrase: '" or ""="', pl: 1 }
+  - { id: KW-SIG-SQLI-0132, phrase: 'or 1=1--', pl: 1 }
+  - { id: KW-SIG-SQLI-0133, phrase: 'or 1=1#', pl: 1 }
+  - { id: KW-SIG-SQLI-0134, phrase: ''' or 1=1', pl: 1 }
+  - { id: KW-SIG-SQLI-0135, phrase: '" or 1=1', pl: 1 }
+  - { id: KW-SIG-SQLI-0136, phrase: ''' or ''x''=''x', pl: 1 }
+  - { id: KW-SIG-SQLI-0137, phrase: ''') or ''1''=''1', pl: 1 }
+  - { id: KW-SIG-SQLI-0138, phrase: '1'' order by 1', pl: 1 }
+  - { id: KW-SIG-SQLI-0139, phrase: '1 order by 100', pl: 1 }
+  - { id: KW-SIG-SQLI-0140, phrase: ''' group by ', pl: 1 }
+  - { id: KW-SIG-SQLI-0141, phrase: ''' having 1=1', pl: 1 }
+  - { id: KW-SIG-SQLI-0142, phrase: 'if(1=1,sleep(', pl: 1 }
+  - { id: KW-SIG-SQLI-0143, phrase: 'and sleep(', pl: 1 }
+  - { id: KW-SIG-SQLI-0144, phrase: 'or sleep(', pl: 1 }
+  - { id: KW-SIG-SQLI-0145, phrase: ''';shutdown', pl: 1 }
+  - { id: KW-SIG-SQLI-0146, phrase: '; shutdown', pl: 1 }
+  - { id: KW-SIG-SQLI-0147, phrase: 'benchmark(10000000', pl: 1 }
+  - { id: KW-SIG-SQLI-0148, phrase: 'rlike sleep(', pl: 1 }
+  - { id: KW-SIG-SQLI-0149, phrase: 'elt(1,sleep(', pl: 1 }
+  - { id: KW-SIG-SQLI-0150, phrase: 'make_set(', pl: 1 }
+  - { id: KW-SIG-SQLI-0151, phrase: 'regexp_substr(', pl: 1 }
+  - { id: KW-SIG-SQLI-0152, phrase: '(select 1 from(select count(*)', pl: 1 }
+  - { id: KW-SIG-SQLI-0153, phrase: 'floor(rand(0)*2)', pl: 1 }
+  - { id: KW-SIG-SQLI-0154, phrase: 'count(*),concat(', pl: 1 }
+  - { id: KW-SIG-SQLI-0155, phrase: 'char(113)+char(', pl: 1 }
+  - { id: KW-SIG-SQLI-0156, phrase: 'cast(@@version', pl: 1 }
+  - { id: KW-SIG-SQLI-0157, phrase: 'convert(int,@@version', pl: 1 }
+  - { id: KW-SIG-SQLI-0158, phrase: 'convert(int,(select', pl: 1 }
+  - { id: KW-SIG-SQLI-0159, phrase: 'select @@', pl: 1 }
+  - { id: KW-SIG-SQLI-0160, phrase: 'select user()', pl: 1 }
+  - { id: KW-SIG-SQLI-0161, phrase: 'select database()', pl: 1 }
+  - { id: KW-SIG-SQLI-0162, phrase: 'select version()', pl: 1 }
+  - { id: KW-SIG-SQLI-0163, phrase: 'select current_user', pl: 1 }
+  - { id: KW-SIG-SQLI-0164, phrase: 'select system_user', pl: 1 }
+  - { id: KW-SIG-SQLI-0165, phrase: 'select banner from', pl: 1 }
+  - { id: KW-SIG-SQLI-0166, phrase: 'select table_name from', pl: 1 }
+  - { id: KW-SIG-SQLI-0167, phrase: 'select column_name from', pl: 1 }
+  - { id: KW-SIG-SQLI-0168, phrase: 'select name from master', pl: 1 }
+  - { id: KW-SIG-SQLI-0169, phrase: 'select password from', pl: 1 }
+  - { id: KW-SIG-SQLI-0170, phrase: 'select pass from', pl: 1 }
+  - { id: KW-SIG-SQLI-0171, phrase: 'select username,password', pl: 1 }
+  - { id: KW-SIG-SQLI-0172, phrase: 'select * from users', pl: 1 }
+  - { id: KW-SIG-SQLI-0173, phrase: 'drop table users', pl: 1 }
+  - { id: KW-SIG-SQLI-0174, phrase: ''' union select', pl: 1 }
+  - { id: KW-SIG-SQLI-0175, phrase: 'null,null,null', pl: 1 }
+  - { id: KW-SIG-SQLI-0176, phrase: '-1 union', pl: 1 }
+  - { id: KW-SIG-SQLI-0177, phrase: '999999.9 union', pl: 1 }
+  - { id: KW-SIG-SQLI-0178, phrase: '@@identity', pl: 1 }
+  - { id: KW-SIG-SQLI-0179, name: 'Tautologia com aspas simples', regex: '''\s*(?:or|and|xor|\|\||&&)\s*(?:''[^'']{0,20}''\s*(?:=|<|>|like)|\d+\s*(?:=|<|>|like)|true\b|false\b|not\b)', prefilter: '''', sample: '/login?u=1'' or ''1''=''1', pl: 1 }
+  - { id: KW-SIG-SQLI-0180, name: 'Tautologia com aspas duplas', regex: '"\s*(?:or|and)\s*(?:"[^"]{0,20}"\s*=|\d+\s*[=<>])', prefilter: '"', sample: '/login?u=1" or "1"="1', pl: 1 }
+  - { id: KW-SIG-SQLI-0181, name: 'Tautologia numérica OR', regex: '\bor\s+\d+\s*(?:=|<|>|<=|>=|<>|!=)\s*\d+', prefilter: 'or', sample: '/x?q=1 OR 1=1', pl: 1 }
+  - { id: KW-SIG-SQLI-0182, name: 'Tautologia numérica AND', regex: '\band\s+\d+\s*(?:=|<|>|<=|>=|<>|!=)\s*\d+\s*(?:--|#|$|;)', prefilter: 'and', sample: '/x?id=5 AND 1=1--', pl: 1 }
+  - { id: KW-SIG-SQLI-0183, name: 'Encerramento de string + comentário', regex: '''\s*(?:--|#|/\*|;)', prefilter: '''', sample: '/login?u=admin''--', pl: 1 }
+  - { id: KW-SIG-SQLI-0184, name: 'Stacked query DROP', regex: ';\s*drop\s+(?:table|database|schema|user|view|index|procedure|function)\b', prefilter: 'drop', sample: '/x?id=1;drop table users', pl: 1 }
+  - { id: KW-SIG-SQLI-0185, name: 'Stacked query DELETE', regex: ';\s*delete\s+from\b', prefilter: 'delete', sample: '/x?id=1; delete from users', pl: 1 }
+  - { id: KW-SIG-SQLI-0186, name: 'Stacked query INSERT', regex: ';\s*insert\s+into\b', prefilter: 'insert', sample: '/x?id=1;insert into users values(1)', pl: 1 }
+  - { id: KW-SIG-SQLI-0187, name: 'Stacked query UPDATE', regex: ';\s*update\s+\w+\s+set\b', prefilter: 'update', sample: '/x?id=1;update users set role=1', pl: 1 }
+  - { id: KW-SIG-SQLI-0188, name: 'Stacked query TRUNCATE', regex: ';\s*truncate\s+(?:table\s+)?\w', prefilter: 'truncate', sample: '/x?id=1;truncate table logs', pl: 1 }
+  - { id: KW-SIG-SQLI-0189, name: 'Stacked query ALTER', regex: ';\s*alter\s+(?:table|user|login|database)\b', prefilter: 'alter', sample: '/x?id=1;alter table x add y int', pl: 1 }
+  - { id: KW-SIG-SQLI-0190, name: 'Stacked query CREATE', regex: ';\s*create\s+(?:table|user|login|procedure|function|trigger)\b', prefilter: 'create', sample: '/x?id=1;create user hacker', pl: 1 }
+  - { id: KW-SIG-SQLI-0191, name: 'Stacked query EXEC', regex: ';\s*exec(?:ute)?\s*(?:\(|\w)', prefilter: 'exec', sample: '/x?id=1;exec master..xp_cmdshell', pl: 1 }
+  - { id: KW-SIG-SQLI-0192, name: 'Stacked query DECLARE', regex: ';\s*declare\s+@', prefilter: 'declare', sample: '/x?id=1;declare @s varchar(8000)', pl: 1 }
+  - { id: KW-SIG-SQLI-0193, name: 'Stacked query GRANT', regex: ';\s*grant\s+(?:all|select|insert|update|delete|execute)\b', prefilter: 'grant', sample: '/x?id=1;grant all to public', pl: 1 }
+  - { id: KW-SIG-SQLI-0194, name: 'SLEEP temporizado', regex: '\bsleep\s*\(\s*\d', prefilter: 'sleep', sample: '/x?id=1 and sleep(5)', pl: 1 }
+  - { id: KW-SIG-SQLI-0195, name: 'BENCHMARK temporizado', regex: '\bbenchmark\s*\(\s*\d', prefilter: 'benchmark', sample: '/x?id=benchmark(5000000,md5(1))', pl: 1 }
+  - { id: KW-SIG-SQLI-0196, name: 'SELECT com função de fingerprint', regex: '\bselect\s+(?:\*|@@|null\b|0x|char\(|concat|version|user\s*\(|database\s*\(|schema\s*\(|current_)', prefilter: 'select', sample: '/x?q=select @@version', pl: 1 }
+  - { id: KW-SIG-SQLI-0197, name: 'INSERT INTO ... VALUES', regex: '\binsert\s+into\s+[\w.\[\]`"]+\s*(?:\(|values\b)', prefilter: 'insert', sample: '/x?q=insert into users values (''a'')', pl: 1 }
+  - { id: KW-SIG-SQLI-0198, name: 'DROP TABLE/DATABASE', regex: '\bdrop\s+(?:table|database)\s+(?:if\s+exists\s+)?[\w.\[\]`"]+', prefilter: 'drop', sample: '/x?q=drop table users', pl: 1 }
+  - { id: KW-SIG-SQLI-0199, name: 'TRUNCATE TABLE', regex: '\btruncate\s+table\s+\w', prefilter: 'truncate', sample: '/x?q=truncate table logs', pl: 1 }
+  - { id: KW-SIG-SQLI-0200, name: 'ALTER TABLE', regex: '\balter\s+table\s+[\w.\[\]`"]+\s+(?:add|drop|modify|alter)\b', prefilter: 'alter', sample: '/x?q=alter table users add admin int', pl: 1 }
+  - { id: KW-SIG-SQLI-0201, name: 'EXEC de procedure de sistema', regex: '\bexec(?:ute)?\s+(?:master\.|xp_|sp_|dbo\.)', prefilter: 'exec', sample: '/x?q=exec master.dbo.xp_cmdshell', pl: 1 }
+  - { id: KW-SIG-SQLI-0202, name: 'DECLARE de variável', regex: '\bdeclare\s+@\w+\s+(?:n?varchar|int|table|sysname)', prefilter: 'declare', sample: '/x?q=declare @t varchar(99)', pl: 1 }
+  - { id: KW-SIG-SQLI-0203, name: 'ORDER BY + comentário', regex: '\border\s+by\s+\d+\s*(?:--|#|;)', prefilter: 'order', sample: '/x?id=1 order by 5--', pl: 1 }
+  - { id: KW-SIG-SQLI-0204, name: 'UNION com SELECT separado', regex: '\bunion\b[\s(]{0,10}(?:all|distinct)?[\s(]{0,10}select\b', prefilter: 'union', sample: '/x?id=1 union(select 1)', pl: 1 }
+  - { id: KW-SIG-SQLI-0205, name: 'AND/OR + subconsulta', regex: '\b(?:and|or)\s+\(\s*select\b', prefilter: 'select', sample: '/x?id=1 and (select 1)', pl: 1 }
+  - { id: KW-SIG-SQLI-0206, name: 'IN (SELECT ...)', regex: '\bin\s*\(\s*select\b', prefilter: 'select', sample: '/x?id=1 in (select id from users)', pl: 1 }
+  - { id: KW-SIG-SQLI-0207, name: 'EXISTS (SELECT ...)', regex: '\bexists\s*\(\s*select\b', prefilter: 'select', sample: '/x?id=1 and exists(select 1)', pl: 1 }
+  - { id: KW-SIG-SQLI-0208, name: 'WHERE/HAVING tautologia', regex: '\b(?:where|having)\s+\d+\s*=\s*\d+', prefilter: '=', sample: '/x?q=a where 1=1', pl: 1 }
+  - { id: KW-SIG-SQLI-0209, name: 'CONVERT(INT, ...) error-based', regex: '\bconvert\s*\(\s*int\s*,', prefilter: 'convert', sample: '/x?id=convert(int,db_name())', pl: 1 }
+  - { id: KW-SIG-SQLI-0210, name: 'IF(cond, SLEEP)', regex: '\bif\s*\(\s*.{1,60},\s*(?:sleep|benchmark|pg_sleep)\s*\(', prefilter: 'if', sample: '/x?id=if(1=1,sleep(5),0)', pl: 1 }
+  - { id: KW-SIG-SQLI-0211, name: 'LOAD DATA INFILE', regex: '\bload\s+data\s+(?:local\s+)?infile\b', prefilter: 'infile', sample: '/x?q=load data infile ''/etc/passwd''', pl: 1 }
+  - { id: KW-SIG-SQLI-0212, name: 'COPY ... PROGRAM (Postgres RCE)', regex: '\bcopy\s+.{0,80}\b(?:from|to)\s+program\b', prefilter: 'program', sample: '/x?q=copy t from program ''id''', pl: 1 }
+  - { id: KW-SIG-SQLI-0213, name: 'CREATE FUNCTION ... LANGUAGE', regex: '\bcreate\s+(?:or\s+replace\s+)?function\b.{0,120}\blanguage\b', prefilter: 'function', sample: '/x?q=create function f() returns int language c', pl: 1 }
+  - { id: KW-SIG-SQLI-0214, name: 'SHUTDOWN WITH NOWAIT', regex: '\bshutdown\s+with\s+nowait\b', prefilter: 'shutdown', sample: '/x?q=shutdown with nowait', pl: 1 }
+  - { id: KW-SIG-SQLI-0215, name: 'Sondagem de colunas com NULL', regex: '\bnull\s*,\s*null\s*(?:,|\)|--|#|$)', prefilter: 'null', sample: '/x?id=-1 union select null,null--', pl: 1 }
+  - { id: KW-SIG-SQLI-0216, name: 'SELECT ... FROM genérico', regex: '\bselect\s+[\w*,\s().]{1,80}\s+from\s+[\w.\[\]`"]+', prefilter: 'select', sample: '/x?q=select name from users', pl: 2 }
+  - { id: KW-SIG-SQLI-0217, name: 'DELETE FROM ... WHERE', regex: '\bdelete\s+from\s+[\w.\[\]`"]+\s+where\b', prefilter: 'delete', sample: '/x?q=delete from users where 1', pl: 2 }
+  - { id: KW-SIG-SQLI-0218, name: 'UPDATE ... SET', regex: '\bupdate\s+[\w.\[\]`"]+\s+set\s+\w+\s*=', prefilter: 'update', sample: '/x?q=update users set admin=1', pl: 2 }
+  - { id: KW-SIG-SQLI-0219, name: 'GROUP BY ... HAVING', regex: '\bgroup\s+by\s+.{1,40}\bhaving\b', prefilter: 'having', sample: '/x?q=group by a having 1', pl: 2 }
+  - { id: KW-SIG-SQLI-0220, name: 'CASE WHEN ... THEN', regex: '\bcase\s+when\s+.{1,60}\bthen\b', prefilter: 'case', sample: '/x?q=case when 1=1 then 1 end', pl: 2 }
+  - { id: KW-SIG-SQLI-0221, name: 'CAST(... AS tipo)', regex: '\bcast\s*\(.{1,60}\bas\s+(?:int|integer|varchar|char|numeric|signed|unsigned|text)\b', prefilter: 'cast', sample: '/x?q=cast(version() as int)', pl: 2 }
+  - { id: KW-SIG-SQLI-0222, name: 'Concatenação Oracle', regex: '''\s*\|\|\s*''', prefilter: '||', sample: '/x?q=''||''a', pl: 2 }
+  - { id: KW-SIG-SQLI-0223, name: 'LIKE com curinga', regex: '\blike\s+''%', prefilter: 'like', sample: '/x?q=a like ''%adm', pl: 2 }
+  - { id: KW-SIG-SQLI-0224, name: 'Blob hexadecimal longo', regex: '\b0x[0-9a-f]{16,}\b', prefilter: '0x', sample: '/x?q=0x61646d696e61646d696e', pl: 3 }
+  - { id: KW-SIG-SQLI-0225, name: 'Variável de sistema @@', regex: '@@[a-z_]{3,}', prefilter: '@@', sample: '/x?q=@@spid', pl: 2 }
+  - { id: KW-SIG-SQLI-0226, phrase: 'char(', pl: 2 }
+  - { id: KW-SIG-SQLI-0227, phrase: 'nchar(', pl: 2 }
+  - { id: KW-SIG-SQLI-0228, phrase: 'chr(', pl: 2 }
+  - { id: KW-SIG-SQLI-0229, phrase: 'ascii(substring', pl: 2 }
+  - { id: KW-SIG-SQLI-0230, phrase: 'ascii(substr', pl: 2 }
+  - { id: KW-SIG-SQLI-0231, phrase: 'substring(', pl: 2 }
+  - { id: KW-SIG-SQLI-0232, phrase: 'substr(', pl: 2 }
+  - { id: KW-SIG-SQLI-0233, phrase: 'mid(', pl: 2 }
+  - { id: KW-SIG-SQLI-0234, phrase: 'ord(', pl: 2 }
+  - { id: KW-SIG-SQLI-0235, phrase: 'unhex(', pl: 2 }
+  - { id: KW-SIG-SQLI-0236, phrase: 'hex(', pl: 2 }
+  - { id: KW-SIG-SQLI-0237, phrase: 'concat(', pl: 2 }
+  - { id: KW-SIG-SQLI-0238, phrase: 'version()', pl: 2 }
+  - { id: KW-SIG-SQLI-0239, phrase: 'database()', pl: 2 }
+  - { id: KW-SIG-SQLI-0240, phrase: 'user()', pl: 2 }
+  - { id: KW-SIG-SQLI-0241, phrase: 'schema()', pl: 2 }
+  - { id: KW-SIG-SQLI-0242, phrase: 'current_user', pl: 2 }
+  - { id: KW-SIG-SQLI-0243, phrase: 'system_user', pl: 2 }
+  - { id: KW-SIG-SQLI-0244, phrase: 'session_user', pl: 2 }
+  - { id: KW-SIG-SQLI-0245, phrase: 'iif(', pl: 2 }
+  - { id: KW-SIG-SQLI-0246, phrase: 'rlike', pl: 2 }
+  - { id: KW-SIG-SQLI-0247, phrase: 'sounds like', pl: 2 }
+  - { id: KW-SIG-SQLI-0248, phrase: 'regexp ', pl: 2 }
+  - { id: KW-SIG-SQLI-0249, phrase: 'db_name(', pl: 2 }
+  - { id: KW-SIG-SQLI-0250, phrase: 'host_name(', pl: 2 }
+  - { id: KW-SIG-SQLI-0251, phrase: 'suser_name(', pl: 2 }
+  - { id: KW-SIG-SQLI-0252, phrase: 'is_srvrolemember(', pl: 2 }
+  - { id: KW-SIG-SQLI-0253, phrase: 'has_dbaccess(', pl: 2 }
+  - { id: KW-SIG-SQLI-0254, phrase: 'textpos(', pl: 2 }
+  - { id: KW-SIG-SQLI-0255, phrase: 'quotename(', pl: 2 }
+  - { id: KW-SIG-SQLI-0256, phrase: 'object_id(', pl: 2 }
+  - { id: KW-SIG-SQLI-0257, phrase: 'col_name(', pl: 2 }
+  - { id: KW-SIG-SQLI-0258, phrase: 'table_name', pl: 2 }
+  - { id: KW-SIG-SQLI-0259, phrase: 'column_name', pl: 2 }
+  - { id: KW-SIG-SQLI-0260, phrase: 'last_insert_id(', pl: 2 }
+  - { id: KW-SIG-SQLI-0261, phrase: 'row_count(', pl: 2 }
+  - { id: KW-SIG-SQLI-0262, phrase: 'found_rows(', pl: 2 }
+  - { id: KW-SIG-SQLI-0263, phrase: 'connection_id(', pl: 2 }
+  - { id: KW-SIG-SQLI-0264, phrase: 'uuid_short(', pl: 2 }
+  - { id: KW-SIG-SQLI-0265, phrase: 'md5(', pl: 2 }
+  - { id: KW-SIG-SQLI-0266, phrase: 'sha1(', pl: 2 }
+  - { id: KW-SIG-SQLI-0267, phrase: 'sha2(', pl: 2 }
+  - { id: KW-SIG-SQLI-0268, phrase: 'aes_decrypt(', pl: 2 }
+  - { id: KW-SIG-SQLI-0269, phrase: 'decode(', pl: 2 }
+  - { id: KW-SIG-SQLI-0270, phrase: 'nvl(', pl: 2 }
+  - { id: KW-SIG-SQLI-0271, phrase: 'coalesce(', pl: 2 }
+  - { id: KW-SIG-SQLI-0272, phrase: 'ifnull(', pl: 2 }
+  - { id: KW-SIG-SQLI-0273, phrase: 'nullif(', pl: 2 }
+  - { id: KW-SIG-SQLI-0274, phrase: 'all_tables', pl: 2 }
+  - { id: KW-SIG-SQLI-0275, phrase: 'all_users', pl: 2 }
+  - { id: KW-SIG-SQLI-0276, phrase: 'user_tables', pl: 2 }
+  - { id: KW-SIG-SQLI-0277, phrase: '0x3a,', pl: 2 }
+  - { id: KW-SIG-SQLI-0278, phrase: '0x7e,', pl: 2 }
+  - { id: KW-SIG-SQLI-0279, phrase: '1,2,3,4,5', pl: 2 }
+  - { id: KW-SIG-SQLI-0280, phrase: ' from dual', pl: 1 }

@@ -1,107 +1,282 @@
 namespace KestrelWard.Core.Detection;
 
+using System.Buffers;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Options;
+using KestrelWard.Core.Configuration;
 
 /// <summary>
-/// Contrato do inspetor de assinaturas de ataque sobre a URL/query da requisição.
+/// Contrato do inspetor de assinaturas de ataque sobre a requisição.
 /// </summary>
 public interface IRequestSignatureInspector
 {
-    /// <summary>Inspeciona o caminho+query e retorna as assinaturas conhecidas detectadas (sem duplicatas).</summary>
+    /// <summary>Inspeciona o caminho+query e retorna as famílias de assinatura detectadas (sem duplicatas).</summary>
     IReadOnlyList<RequestSignatureMatch> Inspect(string pathAndQuery);
+
+    /// <summary>
+    /// Inspeciona caminho+query e o <c>User-Agent</c> (Etapa 8). A implementação padrão ignora o User-Agent,
+    /// preservando a compatibilidade de implementações externas da Etapa 5.
+    /// </summary>
+    IReadOnlyList<RequestSignatureMatch> InspectRequest(string pathAndQuery, string? userAgent) => Inspect(pathAndQuery);
 }
 
 /// <summary>
-/// Inspetor de assinaturas baseado em expressões regulares compiladas e com timeout rígido (anti-ReDoS),
-/// inspirado no OWASP Core Rule Set / Coraza — porém nativo em .NET e deliberadamente minimalista.
+/// Ajustes do inspetor de assinaturas (independentes do <c>IOptions</c>, para uso programático e em testes).
+/// </summary>
+public sealed class SignatureInspectorSettings
+{
+    /// <summary>Nível de paranoia ativo (1..4). Regras com <c>pl</c> maior são ignoradas. Padrão: 1.</summary>
+    public int ParanoiaLevel { get; init; } = 1;
+
+    /// <summary>Ids de regras (ex.: <c>KW-SIG-RECON-0001</c>) ou de famílias inteiras (ex.: <c>KW-SIG-RECON</c>) desativadas — ajuste fino de falso-positivo.</summary>
+    public IReadOnlyCollection<string> DisabledRuleIds { get; init; } = Array.Empty<string>();
+
+    /// <summary>Máximo de caracteres de caminho+query inspecionados (o Kestrel limita a linha a 8 KiB por padrão).</summary>
+    public int MaxUrlLength { get; init; } = 8192;
+
+    /// <summary>Máximo de caracteres do User-Agent inspecionados.</summary>
+    public int MaxUserAgentLength { get; init; } = 1024;
+}
+
+/// <summary>
+/// Inspetor de assinaturas dirigido por catálogo (Etapa 8): 1000+ regras YAML mapeadas a OWASP Top 10/CWE/MITRE,
+/// casadas por Aho-Corasick (frases) + regex <see cref="RegexOptions.NonBacktracking"/> com pré-filtro literal.
 /// </summary>
 /// <remarks>
-/// <para><b>Papel na Arquitetura:</b> complementa a heurística de entropia com detecções <b>nomeadas</b>
-/// (SQLi, XSS, Path Traversal, Command Injection, LFI/RFI), elevando a qualidade do achado OCSF. Não é um WAF
-/// completo nem uma porta do Coraza (Go); é uma primeira linha de triagem de baixa latência no hot-path.</para>
-/// <para><b>Segurança/robustez:</b> cada regex tem <c>matchTimeout</c> de 50&#160;ms; em estouro, a assinatura é
-/// tratada como "não casada" (fail-open local, sem impacto no fluxo) — nunca propaga exceção ao hot-path.
-/// Somente detecção/telemetria: não bloqueia por si só.</para>
+/// <para><b>Papel na Arquitetura:</b> complementa a heurística de entropia com detecções <b>nomeadas e
+/// explicáveis</b>. Não é um WAF completo nem uma porta do OWASP CRS/Coraza; é uma linha de triagem de baixa
+/// latência no hot-path. O nome da classe é mantido da Etapa 5 por compatibilidade.</para>
+/// <para><b>Anti-ReDoS:</b> toda regex roda em modo não-backtracking (tempo linear garantido) e ainda tem timeout de
+/// 50&#160;ms; em estouro, a regra é tratada como "não casada" (fail-open local) — nunca propaga exceção.
+/// A entrada é truncada em <see cref="SignatureInspectorSettings.MaxUrlLength"/>.</para>
+/// <para><b>Custo:</b> frases custam uma passada linear por variante normalizada, independente do tamanho do
+/// catálogo; regexes com pré-filtro só rodam quando o literal aparece.</para>
+/// <para>Somente detecção/telemetria: não bloqueia por si só.</para>
 /// </remarks>
 public sealed class RegexRequestSignatureInspector : IRequestSignatureInspector
 {
-    private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(50);
+    private const int MaxRuleIdsPerFamily = 16;
 
-    private static readonly RegexOptions Options =
-        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+    private readonly TargetIndex _url;
+    private readonly TargetIndex _path;
+    private readonly TargetIndex _userAgent;
+    private readonly SignatureInspectorSettings _settings;
 
-    private sealed record Signature(Regex Pattern, RequestSignatureMatch Match);
+    /// <summary>Usa o catálogo embutido com paranoia 1.</summary>
+    public RegexRequestSignatureInspector()
+        : this(SignatureCatalog.BuiltIn, new SignatureInspectorSettings())
+    {
+    }
 
-    private static readonly Signature[] Signatures =
-    [
-        new(new Regex(@"union\s+select|\bselect\b.{1,80}?\bfrom\b|\bor\b\s+\d+\s*=\s*\d+|'\s*or\b|'\s*(--|#)|;\s*(drop|delete|insert|update)\b|\bsleep\s*\(\s*\d|\bbenchmark\s*\(",
-            Options, MatchTimeout),
-            new RequestSignatureMatch("KW-SIG-SQLI", "SQL Injection", "T1190", 4)),
+    /// <summary>Construtor de DI: compõe o catálogo (embutido + arquivos do operador) a partir das opções.</summary>
+    /// <exception cref="SignatureCatalogException">Catálogo do operador inválido (falha no startup, nunca no hot-path).</exception>
+    public RegexRequestSignatureInspector(IOptions<KestrelWardOptions> options)
+        : this(BuildCatalog(options), BuildSettings(options))
+    {
+    }
 
-        new(new Regex(@"<script\b|onerror\s*=|onload\s*=|javascript:|<img\b.{0,80}?src\s*=|<svg\b.{0,40}?onload",
-            Options, MatchTimeout),
-            new RequestSignatureMatch("KW-SIG-XSS", "Cross-Site Scripting", "T1059.007", 3)),
+    /// <summary>Construtor explícito com catálogo e ajustes.</summary>
+    public RegexRequestSignatureInspector(SignatureCatalog catalog, SignatureInspectorSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(settings);
+        _settings = settings;
 
-        new(new Regex(@"\.\./|\.\.\\|%2e%2e(?:%2f|/|\\)|/etc/passwd|/etc/shadow",
-            Options, MatchTimeout),
-            new RequestSignatureMatch("KW-SIG-TRAVERSAL", "Path Traversal", "T1083", 4)),
+        var disabled = new HashSet<string>(settings.DisabledRuleIds, StringComparer.OrdinalIgnoreCase);
+        var active = catalog.Rules
+            .Where(r => r.ParanoiaLevel <= settings.ParanoiaLevel && !disabled.Contains(r.Id) && !disabled.Contains(r.Family))
+            .ToArray();
 
-        new(new Regex(@"[;&|]\s*(?:cat|ls|id|whoami|curl|wget|nc|bash|sh|powershell)\b|\$\((?:.{0,40}?)\)|/bin/(?:bash|sh)\b",
-            Options, MatchTimeout),
-            new RequestSignatureMatch("KW-SIG-CMDI", "Command Injection", "T1059", 5)),
+        ActiveRuleCount = active.Length;
+        _url = new TargetIndex(active.Where(r => r.Target == SignatureTarget.Url));
+        _path = new TargetIndex(active.Where(r => r.Target == SignatureTarget.Path));
+        _userAgent = new TargetIndex(active.Where(r => r.Target == SignatureTarget.UserAgent));
+    }
 
-        new(new Regex(@"php://|file://|data://|expect://|zip://",
-            Options, MatchTimeout),
-            new RequestSignatureMatch("KW-SIG-LFI", "Local/Remote File Inclusion", "T1505.003", 4)),
-    ];
+    /// <summary>Número de regras ativas após filtro de paranoia e desativações.</summary>
+    public int ActiveRuleCount { get; }
 
     /// <inheritdoc />
-    public IReadOnlyList<RequestSignatureMatch> Inspect(string pathAndQuery)
+    public IReadOnlyList<RequestSignatureMatch> Inspect(string pathAndQuery) => InspectRequest(pathAndQuery, null);
+
+    /// <inheritdoc />
+    public IReadOnlyList<RequestSignatureMatch> InspectRequest(string pathAndQuery, string? userAgent)
     {
-        if (string.IsNullOrEmpty(pathAndQuery))
-        {
-            return Array.Empty<RequestSignatureMatch>();
-        }
+        List<SignatureRule>? hits = null;
 
-        // Inspeciona a forma bruta e a decodificada (captura ofuscação por URL-encoding, ex.: %2e%2e).
-        var decoded = SafeUrlDecode(pathAndQuery);
-
-        List<RequestSignatureMatch>? hits = null;
-        foreach (var sig in Signatures)
+        if (!string.IsNullOrEmpty(pathAndQuery))
         {
-            if (IsMatch(sig.Pattern, pathAndQuery) || (decoded is not null && IsMatch(sig.Pattern, decoded)))
+            var url = Truncate(pathAndQuery, _settings.MaxUrlLength);
+            _url.Collect(url, ref hits);
+
+            if (_path.HasRules)
             {
-                hits ??= new List<RequestSignatureMatch>();
-                hits.Add(sig.Match);
+                var q = url.IndexOf('?', StringComparison.Ordinal);
+                _path.Collect(q < 0 ? url : url[..q], ref hits);
             }
         }
 
-        return (IReadOnlyList<RequestSignatureMatch>?)hits ?? Array.Empty<RequestSignatureMatch>();
+        if (!string.IsNullOrEmpty(userAgent) && _userAgent.HasRules)
+        {
+            _userAgent.Collect(Truncate(userAgent, _settings.MaxUserAgentLength), ref hits);
+        }
+
+        return hits is null ? Array.Empty<RequestSignatureMatch>() : Aggregate(hits);
     }
 
-    private static bool IsMatch(Regex pattern, string input)
+    private static SignatureCatalog BuildCatalog(IOptions<KestrelWardOptions> options)
     {
-        try
-        {
-            return pattern.IsMatch(input);
-        }
-        catch (RegexMatchTimeoutException)
-        {
-            // Entrada patológica: trata como não casada para não impactar o hot-path.
-            return false;
-        }
+        ArgumentNullException.ThrowIfNull(options);
+        var o = options.Value;
+        return o.IncludeBuiltInSignatureCatalog && o.SignatureCatalogPaths.Count == 0
+            ? SignatureCatalog.BuiltIn
+            : SignatureCatalog.Compose(o.IncludeBuiltInSignatureCatalog, o.SignatureCatalogPaths);
     }
 
-    private static string? SafeUrlDecode(string input)
+    private static SignatureInspectorSettings BuildSettings(IOptions<KestrelWardOptions> options)
     {
-        try
+        ArgumentNullException.ThrowIfNull(options);
+        return new SignatureInspectorSettings
         {
-            var decoded = Uri.UnescapeDataString(input);
-            return string.Equals(decoded, input, StringComparison.Ordinal) ? null : decoded;
+            ParanoiaLevel = Math.Clamp(options.Value.SignatureParanoiaLevel, 1, 4),
+            DisabledRuleIds = options.Value.DisabledSignatureRules,
+        };
+    }
+
+    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
+
+    private static IReadOnlyList<RequestSignatureMatch> Aggregate(List<SignatureRule> hits) =>
+        hits.GroupBy(h => h.Family, StringComparer.Ordinal)
+            .Select(g =>
+            {
+                var top = g.OrderByDescending(r => r.SeverityId).ThenBy(r => r.Id, StringComparer.Ordinal).First();
+                return new RequestSignatureMatch(g.Key, top.Category, top.MitreAttackId, top.SeverityId)
+                {
+                    RuleIds = g.Select(r => r.Id).Distinct(StringComparer.Ordinal)
+                        .OrderBy(id => id, StringComparer.Ordinal).Take(MaxRuleIdsPerFamily).ToArray(),
+                    Cwe = top.Cwe,
+                    Owasp = top.Owasp,
+                };
+            })
+            .OrderByDescending(m => m.SeverityId)
+            .ThenBy(m => m.SignatureId, StringComparer.Ordinal)
+            .ToArray();
+
+    /// <summary>Índice compilado das regras de um alvo (frases + regexes com pré-filtro).</summary>
+    private sealed class TargetIndex
+    {
+        private readonly AhoCorasickMatcher? _matcher;
+        private readonly List<SignatureRule>?[] _phraseRulesByKey;
+        private readonly (SignatureRule Rule, Regex Pattern, int PrefilterKey)[] _regexRules;
+
+        public TargetIndex(IEnumerable<SignatureRule> rules)
+        {
+            var keys = new List<string>();
+            var keyIndex = new Dictionary<string, int>(StringComparer.Ordinal);
+            var phraseByKey = new List<List<SignatureRule>?>();
+            var regexRules = new List<(SignatureRule, Regex, int)>();
+
+            int KeyOf(string literal)
+            {
+                if (!keyIndex.TryGetValue(literal, out var idx))
+                {
+                    idx = keys.Count;
+                    keys.Add(literal);
+                    keyIndex[literal] = idx;
+                    phraseByKey.Add(null);
+                }
+
+                return idx;
+            }
+
+            foreach (var rule in rules)
+            {
+                if (rule.Phrase is not null)
+                {
+                    var k = KeyOf(rule.Phrase);
+                    (phraseByKey[k] ??= new List<SignatureRule>()).Add(rule);
+                }
+                else if (rule.Regex is not null)
+                {
+                    var pre = rule.Prefilter is null ? -1 : KeyOf(rule.Prefilter);
+                    regexRules.Add((rule, SignatureCatalog.GetOrCompile(rule.Regex), pre));
+                }
+            }
+
+            _matcher = keys.Count > 0 ? new AhoCorasickMatcher(keys) : null;
+            _phraseRulesByKey = phraseByKey.ToArray();
+            _regexRules = regexRules.ToArray();
         }
-        catch (Exception)
+
+        public bool HasRules => _matcher is not null || _regexRules.Length > 0;
+
+        public void Collect(string input, ref List<SignatureRule>? hits)
         {
-            return null;
+            if (!HasRules)
+            {
+                return;
+            }
+
+            var variants = SignatureNormalizer.Variants(input);
+            var keyCount = _matcher?.KeyCount ?? 0;
+            var rented = keyCount > 0 ? ArrayPool<bool>.Shared.Rent(keyCount) : Array.Empty<bool>();
+            try
+            {
+                var found = rented.AsSpan(0, keyCount);
+                found.Clear();
+                if (_matcher is not null)
+                {
+                    foreach (var v in variants)
+                    {
+                        _matcher.MarkMatches(v, found);
+                    }
+
+                    for (var k = 0; k < keyCount; k++)
+                    {
+                        if (found[k] && _phraseRulesByKey[k] is { } phraseRules)
+                        {
+                            (hits ??= new List<SignatureRule>()).AddRange(phraseRules);
+                        }
+                    }
+                }
+
+                foreach (var (rule, pattern, pre) in _regexRules)
+                {
+                    if (pre >= 0 && !found[pre])
+                    {
+                        continue;
+                    }
+
+                    foreach (var v in variants)
+                    {
+                        if (SafeIsMatch(pattern, v))
+                        {
+                            (hits ??= new List<SignatureRule>()).Add(rule);
+                            break;
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (keyCount > 0)
+                {
+                    ArrayPool<bool>.Shared.Return(rented);
+                }
+            }
+        }
+
+        private static bool SafeIsMatch(Regex pattern, string input)
+        {
+            try
+            {
+                return pattern.IsMatch(input);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                // Entrada patológica: trata como não casada para não impactar o hot-path.
+                return false;
+            }
         }
     }
 }

@@ -1,0 +1,107 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-SSRF
+category: 'Server-Side Request Forgery'
+owasp: 'A10:2021'
+cwe: CWE-918
+mitre: T1190
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-SSRF-0001, phrase: '169.254.169.254', pl: 1 }
+  - { id: KW-SIG-SSRF-0002, phrase: '169.254.170.2', pl: 1 }
+  - { id: KW-SIG-SSRF-0003, phrase: '100.100.100.200', pl: 1 }
+  - { id: KW-SIG-SSRF-0004, phrase: '192.0.0.192', pl: 1 }
+  - { id: KW-SIG-SSRF-0005, phrase: '169.254.169.123', pl: 1 }
+  - { id: KW-SIG-SSRF-0006, phrase: 'metadata.google.internal', pl: 1 }
+  - { id: KW-SIG-SSRF-0007, phrase: 'metadata.goog', pl: 1 }
+  - { id: KW-SIG-SSRF-0008, phrase: 'computemetadata/v1', pl: 1 }
+  - { id: KW-SIG-SSRF-0009, phrase: '/computemetadata/', pl: 1 }
+  - { id: KW-SIG-SSRF-0010, phrase: 'metadata-flavor', pl: 1 }
+  - { id: KW-SIG-SSRF-0011, phrase: '/latest/meta-data', pl: 1 }
+  - { id: KW-SIG-SSRF-0012, phrase: '/latest/user-data', pl: 1 }
+  - { id: KW-SIG-SSRF-0013, phrase: '/latest/api/token', pl: 1 }
+  - { id: KW-SIG-SSRF-0014, phrase: '/latest/dynamic/instance-identity', pl: 1 }
+  - { id: KW-SIG-SSRF-0015, phrase: 'iam/security-credentials', pl: 1 }
+  - { id: KW-SIG-SSRF-0016, phrase: '/metadata/instance', pl: 1 }
+  - { id: KW-SIG-SSRF-0017, phrase: '/metadata/identity/oauth2', pl: 1 }
+  - { id: KW-SIG-SSRF-0018, phrase: '/openstack/latest', pl: 1 }
+  - { id: KW-SIG-SSRF-0019, phrase: '/v1/instance/service-accounts', pl: 1 }
+  - { id: KW-SIG-SSRF-0020, phrase: 'instance/service-accounts/default/token', pl: 1 }
+  - { id: KW-SIG-SSRF-0021, phrase: 'fd00:ec2::254', pl: 1 }
+  - { id: KW-SIG-SSRF-0022, phrase: '2852039166', pl: 1 }
+  - { id: KW-SIG-SSRF-0023, phrase: '0xa9fea9fe', pl: 1 }
+  - { id: KW-SIG-SSRF-0024, phrase: '0251.0376.0251.0376', pl: 1 }
+  - { id: KW-SIG-SSRF-0025, phrase: '0xa9.0xfe.0xa9.0xfe', pl: 1 }
+  - { id: KW-SIG-SSRF-0026, phrase: '::ffff:169.254.169.254', pl: 1 }
+  - { id: KW-SIG-SSRF-0027, phrase: '::ffff:a9fe:a9fe', pl: 1 }
+  - { id: KW-SIG-SSRF-0028, phrase: '169.254.169.254.nip.io', pl: 1 }
+  - { id: KW-SIG-SSRF-0029, phrase: 'metadata.tencentyun.com', pl: 1 }
+  - { id: KW-SIG-SSRF-0030, phrase: 'metadata.platformequinix.com', pl: 1 }
+  - { id: KW-SIG-SSRF-0031, phrase: '/hetzner/v1/metadata', pl: 1 }
+  - { id: KW-SIG-SSRF-0032, phrase: 'gopher://', pl: 1 }
+  - { id: KW-SIG-SSRF-0033, phrase: 'dict://', pl: 1 }
+  - { id: KW-SIG-SSRF-0034, phrase: 'ldap://', pl: 1 }
+  - { id: KW-SIG-SSRF-0035, phrase: 'ldaps://', pl: 1 }
+  - { id: KW-SIG-SSRF-0036, phrase: 'tftp://', pl: 1 }
+  - { id: KW-SIG-SSRF-0037, phrase: 'jar:http', pl: 1 }
+  - { id: KW-SIG-SSRF-0038, phrase: 'netdoc://', pl: 1 }
+  - { id: KW-SIG-SSRF-0039, phrase: 'mailto://', pl: 1 }
+  - { id: KW-SIG-SSRF-0040, phrase: 'kubernetes.default.svc', pl: 1 }
+  - { id: KW-SIG-SSRF-0041, phrase: 'kubernetes.default', pl: 1 }
+  - { id: KW-SIG-SSRF-0042, phrase: '.svc.cluster.local', pl: 1 }
+  - { id: KW-SIG-SSRF-0043, phrase: 'localhost:2375', pl: 1 }
+  - { id: KW-SIG-SSRF-0044, phrase: '127.0.0.1:2375', pl: 1 }
+  - { id: KW-SIG-SSRF-0045, phrase: 'localhost:2379', pl: 1 }
+  - { id: KW-SIG-SSRF-0046, phrase: '127.0.0.1:2379', pl: 1 }
+  - { id: KW-SIG-SSRF-0047, phrase: 'localhost:10250', pl: 1 }
+  - { id: KW-SIG-SSRF-0048, phrase: ':10255/pods', pl: 1 }
+  - { id: KW-SIG-SSRF-0049, phrase: 'localhost:8500/v1', pl: 1 }
+  - { id: KW-SIG-SSRF-0050, phrase: '127.0.0.1:8500', pl: 1 }
+  - { id: KW-SIG-SSRF-0051, phrase: 'localhost:9200/_', pl: 1 }
+  - { id: KW-SIG-SSRF-0052, phrase: 'localhost:6379', pl: 1 }
+  - { id: KW-SIG-SSRF-0053, phrase: '127.0.0.1:6379', pl: 1 }
+  - { id: KW-SIG-SSRF-0054, phrase: 'localhost:11211', pl: 1 }
+  - { id: KW-SIG-SSRF-0055, phrase: '127.0.0.1:11211', pl: 1 }
+  - { id: KW-SIG-SSRF-0056, phrase: 'localhost:5984', pl: 1 }
+  - { id: KW-SIG-SSRF-0057, phrase: 'localhost:15672', pl: 1 }
+  - { id: KW-SIG-SSRF-0058, phrase: 'localhost:8080/manager', pl: 1 }
+  - { id: KW-SIG-SSRF-0059, phrase: 'localtest.me', pl: 1 }
+  - { id: KW-SIG-SSRF-0060, phrase: 'lvh.me', pl: 1 }
+  - { id: KW-SIG-SSRF-0061, phrase: 'vcap.me', pl: 1 }
+  - { id: KW-SIG-SSRF-0062, phrase: '0x7f000001', pl: 1 }
+  - { id: KW-SIG-SSRF-0063, phrase: '2130706433', pl: 1 }
+  - { id: KW-SIG-SSRF-0064, phrase: '017700000001', pl: 1 }
+  - { id: KW-SIG-SSRF-0065, phrase: '0177.0.0.1', pl: 1 }
+  - { id: KW-SIG-SSRF-0066, phrase: '0177.0.0.01', pl: 1 }
+  - { id: KW-SIG-SSRF-0067, phrase: '[::]', pl: 1 }
+  - { id: KW-SIG-SSRF-0068, phrase: '[::1]', pl: 1 }
+  - { id: KW-SIG-SSRF-0069, phrase: '[0:0:0:0:0:0:0:1]', pl: 1 }
+  - { id: KW-SIG-SSRF-0070, phrase: '[::ffff:127.0.0.1]', pl: 1 }
+  - { id: KW-SIG-SSRF-0071, phrase: '[::ffff:7f00:1]', pl: 1 }
+  - { id: KW-SIG-SSRF-0072, phrase: '①②⑦.⓪.⓪.①', pl: 1 }
+  - { id: KW-SIG-SSRF-0073, phrase: '127。0。0。1', pl: 1 }
+  - { id: KW-SIG-SSRF-0074, phrase: '@localhost', pl: 1 }
+  - { id: KW-SIG-SSRF-0075, phrase: '@127.0.0.1', pl: 1 }
+  - { id: KW-SIG-SSRF-0076, phrase: '#@localhost', pl: 1 }
+  - { id: KW-SIG-SSRF-0077, phrase: 'spoofed.burpcollaborator', pl: 1 }
+  - { id: KW-SIG-SSRF-0078, phrase: 'instance-data', pl: 2 }
+  - { id: KW-SIG-SSRF-0079, phrase: 'sftp://', pl: 2 }
+  - { id: KW-SIG-SSRF-0080, phrase: 'ftp://', pl: 2 }
+  - { id: KW-SIG-SSRF-0081, phrase: 'nip.io', pl: 2 }
+  - { id: KW-SIG-SSRF-0082, phrase: 'sslip.io', pl: 2 }
+  - { id: KW-SIG-SSRF-0083, phrase: 'xip.io', pl: 2 }
+  - { id: KW-SIG-SSRF-0084, phrase: '.internal/', pl: 2 }
+  - { id: KW-SIG-SSRF-0085, phrase: ':10250/', pl: 2 }
+  - { id: KW-SIG-SSRF-0086, phrase: ':6443/', pl: 2 }
+  - { id: KW-SIG-SSRF-0087, phrase: ':8443/', pl: 2 }
+  - { id: KW-SIG-SSRF-0088, name: 'Parâmetro aponta para localhost', regex: '(?:=|%3d)\s*(?:(?:https?|gopher|dict|ftp|ws|wss)://)?(?:[^/@&\s]{0,64}@)?localhost(?:[:/?#&]|$)', prefilter: 'localhost', sample: '/fetch?url=http://localhost/admin', pl: 1 }
+  - { id: KW-SIG-SSRF-0089, name: 'Parâmetro aponta para 127.x.x.x', regex: '(?:=|%3d)\s*(?:(?:https?|gopher|dict|ftp|ws|wss)://)?(?:[^/@&\s]{0,64}@)?127\.\d{1,3}\.\d{1,3}\.\d{1,3}(?:[:/?#&]|$)', prefilter: '127.', sample: '/fetch?url=http://127.0.0.1:8080/', pl: 1 }
+  - { id: KW-SIG-SSRF-0090, name: 'Parâmetro aponta para 0.0.0.0', regex: '(?:=|%3d)\s*(?:(?:https?|gopher|dict|ftp)://)?0\.0\.0\.0(?:[:/?#&]|$)', prefilter: '0.0.0.0', sample: '/fetch?url=http://0.0.0.0:22', pl: 1 }
+  - { id: KW-SIG-SSRF-0091, name: 'Parâmetro aponta para 127.1 abreviado', regex: '(?:=|%3d)\s*(?:https?://)?127\.1(?:[:/?#&]|$)', prefilter: '127.1', sample: '/fetch?url=http://127.1/', pl: 2 }
+  - { id: KW-SIG-SSRF-0092, name: 'Parâmetro aponta para rede privada RFC1918', regex: '(?:=|%3d)\s*(?:https?|gopher|dict|ftp)://(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}', prefilter: '://', sample: '/fetch?url=http://10.0.0.5/admin', pl: 2, severity: 3 }
+  - { id: KW-SIG-SSRF-0093, name: 'Parâmetro aponta para link-local 169.254', regex: '(?:=|%3d)\s*(?:https?://)?169\.254\.\d{1,3}\.\d{1,3}', prefilter: '169.254', sample: '/fetch?url=http://169.254.1.1/', pl: 1 }
+  - { id: KW-SIG-SSRF-0094, name: 'IP decimal/hex/octal em URL', regex: '(?:https?|gopher)://(?:0x[0-9a-f]{8}|\d{8,10}|0[0-7]{3}\.[0-7]{1,4}\.[0-7]{1,4}\.[0-7]{1,4})(?:[:/?#]|$)', prefilter: '://', sample: '/fetch?url=http://3232235521/', pl: 1 }
+  - { id: KW-SIG-SSRF-0095, name: 'Credenciais embutidas desviando host', regex: '(?:https?|ftp)://[^/@\s]{1,80}@(?:localhost|127\.|10\.|192\.168\.|169\.254\.|\[)', prefilter: '@', sample: '/fetch?url=http://allowed.com@127.0.0.1/', pl: 1 }
+  - { id: KW-SIG-SSRF-0096, name: 'Esquema de URL incomum em parâmetro', regex: '(?:=|%3d)\s*(?:gopher|dict|ldap|tftp|jar|netdoc|php|expect|phar|file|sftp|smb|ssh2|rtsp|telnet)://', prefilter: '://', sample: '/fetch?url=dict://127.0.0.1:6379/info', pl: 1 }

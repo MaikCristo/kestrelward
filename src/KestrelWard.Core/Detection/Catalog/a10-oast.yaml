@@ -1,0 +1,56 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-OAST
+category: 'Out-of-Band Interaction Probe (OAST)'
+owasp: 'A10:2021'
+cwe: CWE-918
+mitre: T1595.002
+severity: 4
+target: url
+rules:
+  - { id: KW-SIG-OAST-0001, phrase: 'burpcollaborator.net', pl: 1 }
+  - { id: KW-SIG-OAST-0002, phrase: 'oastify.com', pl: 1 }
+  - { id: KW-SIG-OAST-0003, phrase: 'interact.sh', pl: 1 }
+  - { id: KW-SIG-OAST-0004, phrase: 'interactsh.com', pl: 1 }
+  - { id: KW-SIG-OAST-0005, phrase: 'oast.pro', pl: 1 }
+  - { id: KW-SIG-OAST-0006, phrase: 'oast.live', pl: 1 }
+  - { id: KW-SIG-OAST-0007, phrase: 'oast.site', pl: 1 }
+  - { id: KW-SIG-OAST-0008, phrase: 'oast.online', pl: 1 }
+  - { id: KW-SIG-OAST-0009, phrase: 'oast.fun', pl: 1 }
+  - { id: KW-SIG-OAST-0010, phrase: 'oast.me', pl: 1 }
+  - { id: KW-SIG-OAST-0011, phrase: 'dnslog.cn', pl: 1 }
+  - { id: KW-SIG-OAST-0012, phrase: 'dnslog.link', pl: 1 }
+  - { id: KW-SIG-OAST-0013, phrase: 'ceye.io', pl: 1 }
+  - { id: KW-SIG-OAST-0014, phrase: 'requestbin', pl: 1 }
+  - { id: KW-SIG-OAST-0015, phrase: 'requestcatcher.com', pl: 1 }
+  - { id: KW-SIG-OAST-0016, phrase: 'webhook.site', pl: 1 }
+  - { id: KW-SIG-OAST-0017, phrase: 'pipedream.net', pl: 1 }
+  - { id: KW-SIG-OAST-0018, phrase: 'hookbin.com', pl: 1 }
+  - { id: KW-SIG-OAST-0019, phrase: 'xss.ht', pl: 1 }
+  - { id: KW-SIG-OAST-0020, phrase: 'bxss.me', pl: 1 }
+  - { id: KW-SIG-OAST-0021, phrase: 'xss.report', pl: 1 }
+  - { id: KW-SIG-OAST-0022, phrase: 'ezxss', pl: 1 }
+  - { id: KW-SIG-OAST-0023, phrase: 'canarytokens.com', pl: 1 }
+  - { id: KW-SIG-OAST-0024, phrase: 'canarytokens.org', pl: 1 }
+  - { id: KW-SIG-OAST-0025, phrase: 'eyes.sh', pl: 1 }
+  - { id: KW-SIG-OAST-0026, phrase: 'dig.pm', pl: 1 }
+  - { id: KW-SIG-OAST-0027, phrase: 'requestrepo.com', pl: 1 }
+  - { id: KW-SIG-OAST-0028, phrase: 'postb.in', pl: 1 }
+  - { id: KW-SIG-OAST-0029, phrase: 'dnslog.pw', pl: 1 }
+  - { id: KW-SIG-OAST-0030, phrase: 'tu4.org', pl: 1 }
+  - { id: KW-SIG-OAST-0031, phrase: 'awvsscan', pl: 1 }
+  - { id: KW-SIG-OAST-0032, phrase: 'r87.me', pl: 1 }
+  - { id: KW-SIG-OAST-0033, phrase: 'xsshunter', pl: 1 }
+  - { id: KW-SIG-OAST-0034, phrase: 'z0.al', pl: 1 }
+  - { id: KW-SIG-OAST-0035, phrase: 'beeceptor.com', pl: 2 }
+  - { id: KW-SIG-OAST-0036, phrase: 'ngrok.io', pl: 2 }
+  - { id: KW-SIG-OAST-0037, phrase: 'ngrok-free.app', pl: 2 }
+  - { id: KW-SIG-OAST-0038, phrase: 'ngrok.app', pl: 2 }
+  - { id: KW-SIG-OAST-0039, phrase: 'trycloudflare.com', pl: 2 }
+  - { id: KW-SIG-OAST-0040, phrase: 'mockbin.org', pl: 2 }
+  - { id: KW-SIG-OAST-0041, phrase: 'loca.lt', pl: 2 }
+  - { id: KW-SIG-OAST-0042, phrase: 'localtunnel.me', pl: 2 }
+  - { id: KW-SIG-OAST-0043, phrase: 'serveo.net', pl: 2 }
+  - { id: KW-SIG-OAST-0044, phrase: 'pinggy.link', pl: 2 }
+  - { id: KW-SIG-OAST-0045, phrase: 'bore.pub', pl: 2 }

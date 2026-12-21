@@ -1,0 +1,157 @@
+# KestrelWard — catálogo de assinaturas (Etapa 8). Somente detecção/telemetria.
+# Formato: docs/SIGNATURE-CATALOG.md. Ids são estáveis: novas regras entram no FINAL com o próximo número.
+catalog_version: 1
+family: KW-SIG-CODEI
+category: 'Server-Side Code Injection'
+owasp: 'A03:2021'
+cwe: CWE-94
+mitre: T1059
+severity: 5
+target: url
+rules:
+  - { id: KW-SIG-CODEI-0001, phrase: 'eval(base64_decode(', pl: 1 }
+  - { id: KW-SIG-CODEI-0002, phrase: 'eval(gzinflate(', pl: 1 }
+  - { id: KW-SIG-CODEI-0003, phrase: 'eval(str_rot13(', pl: 1 }
+  - { id: KW-SIG-CODEI-0004, phrase: 'eval(gzuncompress(', pl: 1 }
+  - { id: KW-SIG-CODEI-0005, phrase: 'eval($_', pl: 1 }
+  - { id: KW-SIG-CODEI-0006, phrase: 'assert($_', pl: 1 }
+  - { id: KW-SIG-CODEI-0007, phrase: 'base64_decode(', pl: 1 }
+  - { id: KW-SIG-CODEI-0008, phrase: 'gzinflate(', pl: 1 }
+  - { id: KW-SIG-CODEI-0009, phrase: 'gzuncompress(', pl: 1 }
+  - { id: KW-SIG-CODEI-0010, phrase: 'gzdecode(', pl: 1 }
+  - { id: KW-SIG-CODEI-0011, phrase: 'str_rot13(', pl: 1 }
+  - { id: KW-SIG-CODEI-0012, phrase: 'assert(', pl: 1 }
+  - { id: KW-SIG-CODEI-0013, phrase: 'passthru(', pl: 1 }
+  - { id: KW-SIG-CODEI-0014, phrase: 'shell_exec(', pl: 1 }
+  - { id: KW-SIG-CODEI-0015, phrase: 'popen(', pl: 1 }
+  - { id: KW-SIG-CODEI-0016, phrase: 'proc_open(', pl: 1 }
+  - { id: KW-SIG-CODEI-0017, phrase: 'pcntl_exec(', pl: 1 }
+  - { id: KW-SIG-CODEI-0018, phrase: 'pcntl_fork(', pl: 1 }
+  - { id: KW-SIG-CODEI-0019, phrase: 'create_function(', pl: 1 }
+  - { id: KW-SIG-CODEI-0020, phrase: 'call_user_func(', pl: 1 }
+  - { id: KW-SIG-CODEI-0021, phrase: 'call_user_func_array(', pl: 1 }
+  - { id: KW-SIG-CODEI-0022, phrase: 'register_shutdown_function(', pl: 1 }
+  - { id: KW-SIG-CODEI-0023, phrase: 'register_tick_function(', pl: 1 }
+  - { id: KW-SIG-CODEI-0024, phrase: 'array_walk($_', pl: 1 }
+  - { id: KW-SIG-CODEI-0025, phrase: 'array_map($_', pl: 1 }
+  - { id: KW-SIG-CODEI-0026, phrase: 'file_put_contents(', pl: 1 }
+  - { id: KW-SIG-CODEI-0027, phrase: 'file_get_contents(', pl: 1 }
+  - { id: KW-SIG-CODEI-0028, phrase: 'fwrite(', pl: 1 }
+  - { id: KW-SIG-CODEI-0029, phrase: 'fputs(', pl: 1 }
+  - { id: KW-SIG-CODEI-0030, phrase: 'readfile(', pl: 1 }
+  - { id: KW-SIG-CODEI-0031, phrase: 'highlight_file(', pl: 1 }
+  - { id: KW-SIG-CODEI-0032, phrase: 'show_source(', pl: 1 }
+  - { id: KW-SIG-CODEI-0033, phrase: 'phpinfo(', pl: 1 }
+  - { id: KW-SIG-CODEI-0034, phrase: 'php_uname(', pl: 1 }
+  - { id: KW-SIG-CODEI-0035, phrase: 'getenv(', pl: 1 }
+  - { id: KW-SIG-CODEI-0036, phrase: 'putenv(', pl: 1 }
+  - { id: KW-SIG-CODEI-0037, phrase: 'ini_set(', pl: 1 }
+  - { id: KW-SIG-CODEI-0038, phrase: 'ini_get(', pl: 1 }
+  - { id: KW-SIG-CODEI-0039, phrase: 'symlink(', pl: 1 }
+  - { id: KW-SIG-CODEI-0040, phrase: 'chmod(', pl: 1 }
+  - { id: KW-SIG-CODEI-0041, phrase: 'move_uploaded_file(', pl: 1 }
+  - { id: KW-SIG-CODEI-0042, phrase: 'copy($_', pl: 1 }
+  - { id: KW-SIG-CODEI-0043, phrase: 'unlink(', pl: 1 }
+  - { id: KW-SIG-CODEI-0044, phrase: 'rmdir(', pl: 1 }
+  - { id: KW-SIG-CODEI-0045, phrase: 'mkdir(', pl: 1 }
+  - { id: KW-SIG-CODEI-0046, phrase: 'opendir(', pl: 1 }
+  - { id: KW-SIG-CODEI-0047, phrase: 'scandir(', pl: 1 }
+  - { id: KW-SIG-CODEI-0048, phrase: 'glob(', pl: 1 }
+  - { id: KW-SIG-CODEI-0049, phrase: 'posix_getpwuid(', pl: 1 }
+  - { id: KW-SIG-CODEI-0050, phrase: 'posix_kill(', pl: 1 }
+  - { id: KW-SIG-CODEI-0051, phrase: 'posix_setuid(', pl: 1 }
+  - { id: KW-SIG-CODEI-0052, phrase: 'imap_open(', pl: 1 }
+  - { id: KW-SIG-CODEI-0053, phrase: 'mb_send_mail(', pl: 1 }
+  - { id: KW-SIG-CODEI-0054, phrase: '$_get[', pl: 1 }
+  - { id: KW-SIG-CODEI-0055, phrase: '$_post[', pl: 1 }
+  - { id: KW-SIG-CODEI-0056, phrase: '$_request[', pl: 1 }
+  - { id: KW-SIG-CODEI-0057, phrase: '$_cookie[', pl: 1 }
+  - { id: KW-SIG-CODEI-0058, phrase: '$_server[', pl: 1 }
+  - { id: KW-SIG-CODEI-0059, phrase: '$_files[', pl: 1 }
+  - { id: KW-SIG-CODEI-0060, phrase: '$_env[', pl: 1 }
+  - { id: KW-SIG-CODEI-0061, phrase: '$_session[', pl: 1 }
+  - { id: KW-SIG-CODEI-0062, phrase: '$globals[', pl: 1 }
+  - { id: KW-SIG-CODEI-0063, phrase: '<?php', pl: 1 }
+  - { id: KW-SIG-CODEI-0064, phrase: '<?=', pl: 1 }
+  - { id: KW-SIG-CODEI-0065, phrase: '${@', pl: 1 }
+  - { id: KW-SIG-CODEI-0066, phrase: '{${', pl: 1 }
+  - { id: KW-SIG-CODEI-0067, phrase: 'include($_', pl: 1 }
+  - { id: KW-SIG-CODEI-0068, phrase: 'include_once($_', pl: 1 }
+  - { id: KW-SIG-CODEI-0069, phrase: 'require($_', pl: 1 }
+  - { id: KW-SIG-CODEI-0070, phrase: 'require_once($_', pl: 1 }
+  - { id: KW-SIG-CODEI-0071, phrase: 'preg_replace(''/.*/e', pl: 1 }
+  - { id: KW-SIG-CODEI-0072, phrase: 'preg_replace("/.*/e', pl: 1 }
+  - { id: KW-SIG-CODEI-0073, phrase: 'execute(request', pl: 1 }
+  - { id: KW-SIG-CODEI-0074, phrase: 'eval(request', pl: 1 }
+  - { id: KW-SIG-CODEI-0075, phrase: 'executeglobal(request', pl: 1 }
+  - { id: KW-SIG-CODEI-0076, phrase: 'server.createobject(', pl: 1 }
+  - { id: KW-SIG-CODEI-0077, phrase: 'wscript.shell', pl: 1 }
+  - { id: KW-SIG-CODEI-0078, phrase: 'scripting.filesystemobject', pl: 1 }
+  - { id: KW-SIG-CODEI-0079, phrase: 'adodb.stream', pl: 1 }
+  - { id: KW-SIG-CODEI-0080, phrase: 'shell.application', pl: 1 }
+  - { id: KW-SIG-CODEI-0081, phrase: '<%@ page', pl: 1 }
+  - { id: KW-SIG-CODEI-0082, phrase: '<%@page', pl: 1 }
+  - { id: KW-SIG-CODEI-0083, phrase: '<%eval', pl: 1 }
+  - { id: KW-SIG-CODEI-0084, phrase: '<% eval', pl: 1 }
+  - { id: KW-SIG-CODEI-0085, phrase: '<%execute', pl: 1 }
+  - { id: KW-SIG-CODEI-0086, phrase: 'response.write(', pl: 1 }
+  - { id: KW-SIG-CODEI-0087, phrase: 'request.form(', pl: 1 }
+  - { id: KW-SIG-CODEI-0088, phrase: 'request.querystring(', pl: 1 }
+  - { id: KW-SIG-CODEI-0089, phrase: 'system.io.file', pl: 1 }
+  - { id: KW-SIG-CODEI-0090, phrase: 'system.reflection.assembly', pl: 1 }
+  - { id: KW-SIG-CODEI-0091, phrase: 'assembly.load(', pl: 1 }
+  - { id: KW-SIG-CODEI-0092, phrase: 'process.start(', pl: 1 }
+  - { id: KW-SIG-CODEI-0093, phrase: 'runtime.exec(', pl: 1 }
+  - { id: KW-SIG-CODEI-0094, phrase: 'require(''fs'')', pl: 1 }
+  - { id: KW-SIG-CODEI-0095, phrase: 'require("fs")', pl: 1 }
+  - { id: KW-SIG-CODEI-0096, phrase: 'require(''net'')', pl: 1 }
+  - { id: KW-SIG-CODEI-0097, phrase: 'require(''http'')', pl: 1 }
+  - { id: KW-SIG-CODEI-0098, phrase: 'process.mainmodule', pl: 1 }
+  - { id: KW-SIG-CODEI-0099, phrase: 'global.process', pl: 1 }
+  - { id: KW-SIG-CODEI-0100, phrase: 'fs.readfilesync(', pl: 1 }
+  - { id: KW-SIG-CODEI-0101, phrase: 'fs.writefilesync(', pl: 1 }
+  - { id: KW-SIG-CODEI-0102, phrase: 'kernel.exec', pl: 1 }
+  - { id: KW-SIG-CODEI-0103, phrase: 'kernel.system', pl: 1 }
+  - { id: KW-SIG-CODEI-0104, phrase: 'kernel.open', pl: 1 }
+  - { id: KW-SIG-CODEI-0105, phrase: 'instance_eval', pl: 1 }
+  - { id: KW-SIG-CODEI-0106, phrase: 'class_eval', pl: 1 }
+  - { id: KW-SIG-CODEI-0107, phrase: 'module_eval', pl: 1 }
+  - { id: KW-SIG-CODEI-0108, phrase: 'send(:system', pl: 1 }
+  - { id: KW-SIG-CODEI-0109, phrase: 'send(:eval', pl: 1 }
+  - { id: KW-SIG-CODEI-0110, phrase: 'public_send(', pl: 1 }
+  - { id: KW-SIG-CODEI-0111, phrase: 'io.popen(', pl: 1 }
+  - { id: KW-SIG-CODEI-0112, phrase: 'open("|', pl: 1 }
+  - { id: KW-SIG-CODEI-0113, phrase: 'open(''|', pl: 1 }
+  - { id: KW-SIG-CODEI-0114, phrase: 'exec(compile(', pl: 1 }
+  - { id: KW-SIG-CODEI-0115, phrase: 'getattr(__builtins__', pl: 1 }
+  - { id: KW-SIG-CODEI-0116, phrase: 'globals()[', pl: 1 }
+  - { id: KW-SIG-CODEI-0117, phrase: 'locals()[', pl: 1 }
+  - { id: KW-SIG-CODEI-0118, phrase: 'vars()[', pl: 1 }
+  - { id: KW-SIG-CODEI-0119, phrase: '__import__("os")', pl: 1 }
+  - { id: KW-SIG-CODEI-0120, phrase: '__import__(''os'')', pl: 1 }
+  - { id: KW-SIG-CODEI-0121, phrase: 'importlib.import_module(', pl: 1 }
+  - { id: KW-SIG-CODEI-0122, phrase: 'pickle.loads(', pl: 1 }
+  - { id: KW-SIG-CODEI-0123, phrase: 'yaml.load(', pl: 1 }
+  - { id: KW-SIG-CODEI-0124, phrase: 'marshal.loads(', pl: 1 }
+  - { id: KW-SIG-CODEI-0125, phrase: 'code.interact(', pl: 1 }
+  - { id: KW-SIG-CODEI-0126, phrase: 'exec("', pl: 1 }
+  - { id: KW-SIG-CODEI-0127, phrase: 'exec(''', pl: 1 }
+  - { id: KW-SIG-CODEI-0128, phrase: 'eval("', pl: 1 }
+  - { id: KW-SIG-CODEI-0129, phrase: 'eval(''', pl: 1 }
+  - { id: KW-SIG-CODEI-0130, phrase: 'system(', pl: 2 }
+  - { id: KW-SIG-CODEI-0131, phrase: 'link(', pl: 2 }
+  - { id: KW-SIG-CODEI-0132, phrase: 'mail(', pl: 2 }
+  - { id: KW-SIG-CODEI-0133, phrase: 'compile(', pl: 2 }
+  - { id: KW-SIG-CODEI-0134, phrase: 'process.env', pl: 2 }
+  - { id: KW-SIG-CODEI-0135, phrase: '<? ', pl: 2 }
+  - { id: KW-SIG-CODEI-0136, phrase: 'dl(', pl: 3 }
+  - { id: KW-SIG-CODEI-0137, phrase: 'exec(', pl: 2 }
+  - { id: KW-SIG-CODEI-0138, phrase: 'die(', pl: 2 }
+  - { id: KW-SIG-CODEI-0139, phrase: 'exit(', pl: 2 }
+  - { id: KW-SIG-CODEI-0140, phrase: 'require(', pl: 2 }
+  - { id: KW-SIG-CODEI-0141, phrase: 'include(', pl: 2 }
+  - { id: KW-SIG-CODEI-0142, phrase: 'fopen(', pl: 2 }
+  - { id: KW-SIG-CODEI-0143, phrase: 'usort(', pl: 2 }
+  - { id: KW-SIG-CODEI-0144, phrase: 'array_map(', pl: 2 }
+  - { id: KW-SIG-CODEI-0145, phrase: 'set_time_limit(', pl: 2 }
+  - { id: KW-SIG-CODEI-0146, phrase: 'echo $', pl: 2 }

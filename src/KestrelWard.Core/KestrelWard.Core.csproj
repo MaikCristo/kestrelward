@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>KestrelWard.Core</PackageId>
-    <Version>0.6.0</Version>
+    <Version>0.9.0</Version>
     <Authors>KestrelWard Contributors</Authors>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <Description>Autonomous Purple Team, Cyber Deception, OCSF Security Telemetry &amp; Active Defense Engine for ASP.NET Core.</Description>
@@ -14,6 +14,11 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Etapa 8: catálogo de assinaturas embutido (OWASP Top 10 + CWE + MITRE). -->
+    <EmbeddedResource Include="Detection\Catalog\*.yaml" LogicalName="KestrelWard.Core.Detection.Catalog.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
