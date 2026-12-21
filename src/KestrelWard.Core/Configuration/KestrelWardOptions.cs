@@ -59,6 +59,18 @@ public sealed class KestrelWardOptions
     public string RulesFilePath { get; set; } = Path.Combine("rules", "attack-patterns", "default-canary-rules.yaml");
 
     /// <summary>
+    /// Quando <c>true</c> (padrão), valida o catálogo de Canary Traps no startup e registra os achados no log
+    /// (Etapa 4). Não impede a inicialização por si só — ver <see cref="ThrowOnInvalidRulesAtStartup"/>.
+    /// </summary>
+    public bool ValidateRulesOnStartup { get; set; } = true;
+
+    /// <summary>
+    /// Quando <c>true</c>, aborta a inicialização (fail-fast) se a validação de regras encontrar <b>erros</b>
+    /// (ex.: isca sem Canary Credential rastreável). Padrão: <c>false</c> (prioriza disponibilidade; apenas loga).
+    /// </summary>
+    public bool ThrowOnInvalidRulesAtStartup { get; set; }
+
+    /// <summary>
     /// Caminho do arquivo <c>.jsonl</c> onde os eventos de telemetria no formato OCSF serão persistidos.
     /// </summary>
     public string OcsfLogFilePath { get; set; } = Path.Combine("logs", "kestrelward-ocsf.jsonl");

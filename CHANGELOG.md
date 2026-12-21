@@ -3,6 +3,31 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.5.0] — 2026-12-21
+
+Etapa 4 (ticket **KestrelWard-123305**): **ciclo de validação de regras de Cyber Deception**. Um validador autoritativo no `KestrelWard.Core` verifica, no startup e em CI, que cada Canary Trap realmente engana e alimenta a defesa ativa — transformando erros de configuração mudos (isca sem credencial isca rastreável, regra sombreada, caminho malformado) em feedback explícito.
+
+> Nota de versão: o pacote `KestrelWard.Core` sobe de `0.3.0` para `0.5.0` para alinhar a versão do pacote à do repositório — a `0.4.0` cobriu apenas ferramental do Adversary (Etapa 3), sem alterar o Core.
+
+### Adicionado
+- **`CanaryRuleValidator`** (`ICanaryRuleValidator`) no Core: valida o catálogo de Canary Traps e devolve um `RuleValidationReport` estruturado (achados com severidade `Error`/`Warning` e código estável). Checagens: `KW-RULEVAL-EMPTY-ID`, `-DUP-ID`, `-NO-PATHS`, `-BAD-PATH`, `-DUP-PATH`, `-METHOD`, **`-NO-CANARY`** (erro: `response_body` sem `{{CANARY_TOKEN}}` quebra o bloqueio de reuso), `-STATUS`, `-SEVERITY`, `-MITRE`, `-DELAY` e **`-SHADOWED`** (regra morta, coberta por outra anterior). O sombreamento reutiliza o próprio `YamlCanaryRuleProvider.Match` (fonte única de verdade do matcher).
+- **`RuleValidationStartupService`** (`IHostedService`): no startup, valida as regras e registra os achados no log; com fail-fast opcional.
+- **Opções** `KestrelWard:ValidateRulesOnStartup` (padrão `true`, apenas loga) e `KestrelWard:ThrowOnInvalidRulesAtStartup` (padrão `false`, aborta o boot se houver erros).
+- **CLI `validate-rules`** (`tools/KestrelWard.Cli/cli.py`): lint estrutural de pré-voo do YAML para CI/pré-deploy (subconjunto das checagens; usa PyYAML se presente). **Complementa, não substitui**, o validador autoritativo do Core.
+- **Testes**: 15 novos testes xUnit do validador, incluindo um que garante que o catálogo embarcado `default-canary-rules.yaml` valida sem erros.
+
+### Segurança
+- **A checagem `KW-RULEVAL-NO-CANARY` é a mais crítica:** uma isca sem `{{CANARY_TOKEN}}` responde de forma verossímil, mas não emite credencial isca rastreável — então o reuso jamais seria bloqueado (403). Antes, essa falha era silenciosa; agora é um **erro** visível no boot (e pode abortar o deploy via fail-fast).
+- A detecção de sombreamento (`KW-RULEVAL-SHADOWED`) evita a falsa sensação de cobertura por regras que nunca são alcançadas.
+
+### Como usar
+1. **CI / pré-deploy:** `python tools/KestrelWard.Cli/cli.py validate-rules --file rules/attack-patterns/default-canary-rules.yaml` (exit code ≠ 0 em erros).
+2. **Runtime:** a validação roda automaticamente no startup (loga os achados). Para bloquear o deploy em caso de erro, defina `KestrelWard:ThrowOnInvalidRulesAtStartup=true`.
+3. **Programático:** injete `ICanaryRuleValidator` e chame `Validate(provider.GetRules())`.
+
+### Alterado
+- Versão do pacote `KestrelWard.Core` elevada para `0.5.0`.
+
 ## [0.4.0] — 2026-12-21
 
 Etapa 3 (ticket **KestrelWard-123304**): **escopo assinado (Ed25519) + laço de agente plugável** no `KestrelWard.Adversary`. O agente ofensivo controlado ganha um laço autônomo **Perceptor → Planner → Executor** e uma **4ª trava**: nenhuma ação autônoma sem uma autorização criptograficamente assinada. (Ferramental do Adversary; `KestrelWard.Core` permanece em `0.3.0`.)
