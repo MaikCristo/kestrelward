@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KestrelWard — Guia Completo</title>
+<meta name="description" content="Guia completo do KestrelWard: Autonomous Purple Team, Cyber Deception & Active Defense Engine." />
+<style>
+  :root{
+    --bg:#0e1116; --panel:#151a22; --panel-2:#1b212b; --text:#e6edf3; --muted:#9aa7b4;
+    --accent:#2dd4bf; --accent-2:#38bdf8; --border:#232b36; --code:#0b0f14; --warn:#f59e0b; --danger:#f87171;
+    --ok:#34d399; --sidebar-w:300px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f8fa; --panel:#fff; --panel-2:#f0f3f6; --text:#1b2430; --muted:#5b6672;
+      --accent:#0d9488; --accent-2:#0284c7; --border:#e2e8f0; --code:#0b0f14; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  a{color:var(--accent-2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:"SF Mono",SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;font-size:.88em;background:var(--panel-2);padding:.12em .4em;border-radius:5px}
+  pre{background:var(--code);color:#e6edf3;border:1px solid var(--border);border-radius:10px;padding:16px;overflow:auto;font-size:13.5px;line-height:1.55}
+  pre code{background:none;padding:0;color:inherit}
+  .layout{display:flex;min-height:100vh}
+  /* Sidebar */
+  aside{width:var(--sidebar-w);flex:0 0 var(--sidebar-w);background:var(--panel);border-right:1px solid var(--border);
+    position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 16px}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;font-weight:800;color:#06231f}
+  .brand h1{font-size:18px;margin:0}
+  .brand small{color:var(--muted);font-weight:500}
+  nav{margin-top:14px}
+  nav a{display:block;color:var(--muted);padding:7px 10px;border-radius:8px;font-size:14px;border-left:3px solid transparent}
+  nav a:hover{background:var(--panel-2);color:var(--text);text-decoration:none}
+  nav a.active{color:var(--text);background:var(--panel-2);border-left-color:var(--accent)}
+  nav .num{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:8px;font-weight:700}
+  /* Main */
+  main{flex:1;min-width:0;max-width:980px;margin:0 auto;padding:40px 44px 120px}
+  header.hero{border-bottom:1px solid var(--border);padding-bottom:24px;margin-bottom:10px}
+  header.hero h1{font-size:34px;margin:.1em 0}
+  .tagline{color:var(--muted);font-size:17px;margin:0 0 14px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px}
+  .badge{font-size:12px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:999px}
+  section{padding-top:34px;margin-top:8px;scroll-margin-top:18px}
+  section > h2{font-size:25px;border-bottom:1px solid var(--border);padding-bottom:8px;margin:0 0 14px}
+  h3{font-size:19px;margin:26px 0 8px}
+  p{margin:.6em 0}
+  ul,ol{padding-left:22px}
+  li{margin:.3em 0}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px;display:block;overflow-x:auto}
+  th,td{border:1px solid var(--border);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:var(--panel-2);font-weight:700}
+  tr:nth-child(even) td{background:rgba(127,127,127,.04)}
+  .callout{border:1px solid var(--border);border-left:4px solid var(--accent);background:var(--panel);
+    border-radius:10px;padding:12px 16px;margin:16px 0}
+  .callout.warn{border-left-color:var(--warn)}
+  .callout.danger{border-left-color:var(--danger)}
+  .callout.ok{border-left-color:var(--ok)}
+  .callout .t{font-weight:700;margin-bottom:4px}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--border)}
+  .pill.read{color:var(--accent);border-color:var(--accent)}
+  .pill.write{color:var(--warn);border-color:var(--warn)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .card h4{margin:0 0 6px;font-size:16px}
+  .card .ic{font-size:22px}
+  .toc-top{display:none}
+  footer{color:var(--muted);font-size:13px;border-top:1px solid var(--border);margin-top:40px;padding-top:18px}
+  .menu-btn{display:none;position:fixed;top:14px;left:14px;z-index:50;background:var(--panel);border:1px solid var(--border);
+    color:var(--text);border-radius:10px;width:44px;height:44px;font-size:20px;cursor:pointer}
+  @media (max-width:980px){
+    .menu-btn{display:block}
+    aside{position:fixed;left:0;top:0;z-index:40;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.4)}
+    aside.open{transform:none}
+    main{padding:70px 20px 100px}
+  }
+  @media print{
+    aside,.menu-btn{display:none} main{max-width:none;padding:0}
+    pre,table{break-inside:avoid} a{color:inherit;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<button class="menu-btn" aria-label="Menu" onclick="document.querySelector('aside').classList.toggle('open')">☰</button>
+<div class="layout">
+<aside>
+  <div class="brand">
+    <div class="logo">KW</div>
+    <div><h1>KestrelWard</h1><small>Guia Completo</small></div>
+  </div>
+  <nav id="toc">
+    <a href="#s1"><span class="num">1</span>O que previne</a>
+    <a href="#s2"><span class="num">2</span>Componentes e edições</a>
+    <a href="#s3"><span class="num">3</span>Instalação dos pacotes</a>
+    <a href="#s4"><span class="num">4</span>Ativar a defesa (.NET)</a>
+    <a href="#s5"><span class="num">5</span>Configuração</a>
+    <a href="#s6"><span class="num">6</span>Ambiente seguro SEC (GCP)</a>
+    <a href="#s7"><span class="num">7</span>Defesa em produção</a>
+    <a href="#s8"><span class="num">8</span>Ler os logs (OCSF)</a>
+    <a href="#s9"><span class="num">9</span>Como o agente aprende</a>
+    <a href="#s10"><span class="num">10</span>Ataques de teste vs reais</a>
+    <a href="#s11"><span class="num">11</span>Agente de teste (Adversary)</a>
+    <a href="#s12"><span class="num">12</span>MCP e LLM Blue Team</a>
+    <a href="#s13"><span class="num">13</span>Como a LLM funciona</a>
+    <a href="#s14"><span class="num">14</span>Roadmap</a>
+    <a href="#s15"><span class="num">15</span>Conectar outras IAs</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <h1>KestrelWard</h1>
+  <p class="tagline"><strong>Autonomous Purple Team, Cyber Deception &amp; Active Defense Engine</strong></p>
+  <div class="badges">
+    <span class="badge">Apache-2.0</span><span class="badge">.NET 8</span>
+    <span class="badge">Python 3.10+</span><span class="badge">OCSF v1.1</span>
+    <span class="badge">LGPD-aware</span><span class="badge">IsolationForest → ONNX</span>
+  </div>
+  <p style="margin-top:16px">Guia de ponta a ponta: o que o KestrelWard previne, quais pacotes existem e qual
+  “edição” usar, como instalar/ativar, como rodar com segurança num projeto SEC na GCP, defesa em produção,
+  leitura de logs, como o agente aprende, como diferenciar ataques de teste de ataques reais, uso do MCP com
+  uma LLM Blue Team, o roadmap e como plugar outras IAs.</p>
+</header>
+
+<section id="s1">
+  <h2>1. O que é e o que previne</h2>
+  <p>O KestrelWard não é um WAF tradicional de assinatura: é um motor de <strong>engano ativo (deception)</strong>
+  + <strong>defesa ativa</strong> + <strong>telemetria rica</strong>, desenhado para detectar e conter um
+  <strong>atacante autônomo</strong> (o modelo de ameaça interno, inspirado no adversário “ARTEX” — que é
+  <em>ameaça a combater, nunca produto</em>).</p>
+  <table>
+    <thead><tr><th>Ameaça</th><th>Mecanismo</th></tr></thead>
+    <tbody>
+      <tr><td>Roubo e reuso de credenciais</td><td><strong>Canary Traps</strong> expõem rotas isca que entregam <strong>Canary Credentials</strong> (<code>kw_canary_*</code>). Qualquer uso = prova de comprometimento.</td></tr>
+      <tr><td>Movimentação pós-exploração</td><td><strong>Defesa ativa</strong>: no reuso de uma Canary Credential → <code>HTTP 403</code> + contenção do IP por <code>IpBlockMinutes</code>.</td></tr>
+      <tr><td>Injeção (SQLi/XSS/Traversal/CMDi/LFI)</td><td><strong>Assinaturas nativas</strong> (regex anti-ReDoS) sobre URL bruta e decodificada → enriquecem o OCSF (<em>detecção</em>, não bloqueiam).</td></tr>
+      <tr><td>Fuzzing / payloads ofuscados</td><td><strong>ML não-supervisionado</strong> (IsolationForest→ONNX) sobre features numéricas (entropia, ratio de caracteres, RPM por IP…).</td></tr>
+      <tr><td>Enumeração silenciosa</td><td><strong>Goal Displacement</strong>: iscas plausíveis desviam o atacante para alvos monitorados.</td></tr>
+      <tr><td>Vazamento de PII em logs (LGPD)</td><td><strong>Sanitização OCSF</strong>: CPFs, e-mails, tokens e segredos mascarados antes de persistir.</td></tr>
+      <tr><td>Falhas no próprio código</td><td><strong>CodeGuard</strong> (SAST pré-commit/PR, OWASP/CWE, SARIF).</td></tr>
+    </tbody>
+  </table>
+  <div class="callout ok"><div class="t">Postura central (secure-by-default)</div>
+  O único bloqueio ativo é o <strong>reuso de Canary Credential</strong>. Assinaturas e ML são
+  <strong>somente detecção/telemetria</strong> — nunca derrubam tráfego legítimo por si sós.</div>
+</section>
+
+<section id="s2">
+  <h2>2. Componentes e “edições”</h2>
+  <p>Três papéis, montados a partir de pacotes:</p>
+  <div class="cards">
+    <div class="card"><div class="ic">🛡️</div><h4>Agente de DEFESA</h4>
+      <p>Produção/homologação. <code>KestrelWard.Core</code> (coração) + <code>Gateway</code> (YARP, p/ apps não-.NET)
+      + <code>Deception.Sql</code> (estado entre réplicas) + <code>Detection.Onnx</code> (anomalia ML).</p></div>
+    <div class="card"><div class="ic">🥷🛡️</div><h4>DEFESA + TESTE (purple)</h4>
+      <p>Para o SEC. Tudo da defesa <strong>+</strong> <code>KestrelWard.Adversary</code> (Python): agente que
+      testa a defesa, com allowlist, rate-limit, KILL_SWITCH e escopo assinado Ed25519.</p></div>
+    <div class="card"><div class="ic">🔬</div><h4>Só TESTE</h4>
+      <p><code>Adversary</code> isolado, apontado <strong>apenas</strong> para um alvo autorizado (nunca produção).</p></div>
+  </div>
+  <h3>Ferramental transversal</h3>
+  <ul>
+    <li><code>KestrelWard.Cli</code> — observabilidade: <code>logs</code>, <code>ml-status</code>, <code>report</code>, <code>posture</code>, <code>validate-rules</code>.</li>
+    <li><code>KestrelWard.McpServer</code> — ponte <strong>MCP</strong> entre uma LLM Blue Team e os logs OCSF + Jira, com autenticação por token.</li>
+    <li><code>ml-pipeline/</code> — treino IsolationForest→ONNX e extração de datasets (RAG/fine-tuning).</li>
+    <li><code>KestrelWard.CodeGuard</code> — SAST pré-commit/PR.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Objetivo</th><th>Pacotes</th></tr></thead>
+    <tbody>
+      <tr><td>Proteger app ASP.NET Core em produção</td><td><code>Core</code> (+<code>Deception.Sql</code> se multi-réplica)</td></tr>
+      <tr><td>Proteger app não-.NET</td><td><code>Gateway</code> (+<code>Core</code>)</td></tr>
+      <tr><td>Adicionar ML de anomalia</td><td>+<code>Detection.Onnx</code> + <code>ml-pipeline</code></td></tr>
+      <tr><td>Validar a defesa em ambiente seguro</td><td>+<code>Adversary</code> no SEC</td></tr>
+      <tr><td>Analisar incidentes com uma LLM</td><td>+<code>McpServer</code> + <code>Cli</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s3">
+  <h2>3. Instalação e download dos pacotes</h2>
+  <p>Distribuídos como <strong>NuGet</strong>, hoje consumidos via <strong>feed local</strong> (fonte única de
+  verdade; sem cópia de código). Publicação em registro é passo manual (ver <code>docs/PUBLISHING.md</code>).</p>
+  <h3>Gerar os pacotes</h3>
+  <pre><code>dotnet pack src/KestrelWard.Core/KestrelWard.Core.csproj            -c Release -o dist
+dotnet pack src/KestrelWard.Deception.Sql/KestrelWard.Deception.Sql.csproj -c Release -o dist
+dotnet pack src/KestrelWard.Detection.Onnx/KestrelWard.Detection.Onnx.csproj -c Release -o dist</code></pre>
+  <h3>Consumir via feed local</h3>
+  <pre><code>&lt;!-- nuget.config --&gt;
+&lt;packageSources&gt;
+  &lt;clear /&gt;
+  &lt;add key="nuget.org" value="https://api.nuget.org/v3/index.json" /&gt;
+  &lt;add key="kestrelward-local" value="./packages" /&gt;
+&lt;/packageSources&gt;
+
+&lt;!-- .csproj --&gt;
+&lt;PackageReference Include="KestrelWard.Core" Version="0.6.0" /&gt;
+&lt;PackageReference Include="KestrelWard.Deception.Sql" Version="0.2.0" /&gt;
+&lt;PackageReference Include="KestrelWard.Detection.Onnx" Version="0.6.0" /&gt;</code></pre>
+  <h3>Ferramental Python</h3>
+  <pre><code>pip install -r tools/KestrelWard.McpServer/requirements.txt   # servidor MCP
+pip install -r ml-pipeline/requirements.txt                   # treino ONNX
+# Adversary e CLI são stdlib-only (PyYAML opcional no CLI)</code></pre>
+</section>
+
+<section id="s4">
+  <h2>4. Ativação do agente de defesa (.NET)</h2>
+  <pre><code>builder.Services.AddKestrelWard(builder.Configuration);
+builder.Services.AddKestrelWardPostgresDeception(builder.Configuration); // opcional (multi-réplica)
+builder.Services.AddKestrelWardOnnxDetection(builder.Configuration);     // opcional (ML)
+
+var app = builder.Build();
+app.UseForwardedHeaders();   // ANTES, atrás de proxy (Cloud Run/LB)
+app.UseKestrelWard();        // CanaryTrapMiddleware (antes do roteamento/proxy)</code></pre>
+  <div class="callout"><div class="t">Padrão de override</div>
+  O Core registra defaults com <code>TryAddSingleton</code> (o primeiro vence). Para trocar uma peça,
+  registre a sua <strong>depois</strong> de <code>AddKestrelWard</code>: <code>ICanaryStateStore</code> (→ Deception.Sql),
+  <code>IAnomalyDetectionEngine</code> (→ Detection.Onnx), <code>IEngagementLabeler</code>.</div>
+</section>
+
+<section id="s5">
+  <h2>5. Referência de configuração</h2>
+  <p>Seção <code>KestrelWard</code> do <code>appsettings.json</code> (ligada a <code>KestrelWardOptions</code>):</p>
+  <table>
+    <thead><tr><th>Chave</th><th>Padrão</th><th>O que faz</th></tr></thead>
+    <tbody>
+      <tr><td><code>Enabled</code></td><td><code>true</code></td><td>Liga/desliga o pipeline.</td></tr>
+      <tr><td><code>DetectionMode</code></td><td><code>Enforce</code></td><td><code>Enforce</code>=bloqueia reuso (produção). <code>AuditOnly</code>=só registra <code>WouldBlock</code> (baseline).</td></tr>
+      <tr><td><code>EnvironmentName</code></td><td><code>SEC</code></td><td><code>DEV</code>/<code>HOMOLOG</code>/<code>SEC</code>/<code>PROD</code>.</td></tr>
+      <tr><td><code>RulesFilePath</code></td><td>rules/attack-patterns/default-canary-rules.yaml</td><td>Catálogo de Canary Traps.</td></tr>
+      <tr><td><code>ValidateRulesOnStartup</code></td><td><code>true</code></td><td>Valida o catálogo no boot.</td></tr>
+      <tr><td><code>ThrowOnInvalidRulesAtStartup</code></td><td><code>false</code></td><td>Fail-fast se houver erros de regra.</td></tr>
+      <tr><td><code>EmitToStdout</code></td><td><code>false</code></td><td>OCSF em JSON de linha no stdout (Cloud Logging).</td></tr>
+      <tr><td><code>WriteToFile</code></td><td><code>true</code></td><td>Grava OCSF em arquivo (desligar em containers read-only).</td></tr>
+      <tr><td><code>LogAllRequests</code></td><td><code>false</code></td><td>Registra todas as requisições (alimenta o ML). Ligar no SEC.</td></tr>
+      <tr><td><code>BlockIpOnCanaryReuse</code></td><td><code>true</code></td><td>Contém o IP no reuso de credencial isca.</td></tr>
+      <tr><td><code>IpBlockMinutes</code></td><td><code>60</code></td><td>Duração da contenção.</td></tr>
+      <tr><td><code>TrustForwardedForHeader</code></td><td><code>false</code></td><td><strong>Manter false</strong> e usar <code>UseForwardedHeaders()</code> (evita spoof de IP).</td></tr>
+      <tr><td><code>SignatureInspectionEnabled</code></td><td><code>true</code></td><td>Assinaturas SQLi/XSS/etc. (detecção).</td></tr>
+      <tr><td><code>AnomalyDetectionEnabled</code></td><td><code>true</code></td><td>Pontuação de anomalia (inerte sem backend ONNX).</td></tr>
+      <tr><td><code>Engagement:SigningKey</code></td><td>—</td><td>Chave HMAC do rótulo de engajamento (ver §10).</td></tr>
+    </tbody>
+  </table>
+  <p>Subseções: <code>KestrelWard:Postgres</code> (Deception.Sql) e <code>KestrelWard:Onnx</code> (<code>ModelFilePath</code>, <code>Enabled</code>).</p>
+</section>
+
+<section id="s6">
+  <h2>6. Rodando em ambiente seguro SEC na GCP</h2>
+  <p>Exemplo real: <strong>verb-gerencia-sectest</strong> (projeto GCP isolado). O pipeline dedicado
+  <code>deploy/gcp/cloudbuild-security.yaml</code> já roda testes, auditoria de CVEs, Gitleaks, Trivy, deploy no
+  Cloud Run com o KestrelWard ligado, smoke test (Canary → 403) e OWASP ZAP (DAST).</p>
+  <pre><code>KestrelWard__Enabled=true
+KestrelWard__EnvironmentName=SEC
+KestrelWard__EmitToStdout=true      # OCSF → Cloud Logging
+KestrelWard__WriteToFile=false      # container efêmero
+KestrelWard__LogAllRequests=true    # alimenta o ML
+--set-secrets KestrelWard__Postgres__ConnectionString=verb-kestrelward-pg-conn:latest</code></pre>
+  <p>Como o <code>Dockerfile</code> copia a pasta <code>packages/</code> + <code>nuget.config</code> antes do
+  restore, o Core entra na imagem <strong>sem mudança de infra</strong>.</p>
+  <pre><code>gcloud builds submit --project="&lt;PROJETO-SECTEST&gt;" \
+  --config="deploy/gcp/cloudbuild-security.yaml" \
+  --substitutions="_CLOUDSQL_INSTANCE=&lt;PROJETO-SECTEST&gt;:southamerica-east1:verb-gerencia-pg-sectest,_PUBLIC_BASE_URL=https://&lt;URL-SECTEST&gt;"</code></pre>
+  <div class="callout danger"><div class="t">Regra de ouro</div>
+  O agente de <strong>ataque</strong> só roda contra a <strong>URL autorizada do SEC</strong> — nunca produção,
+  domínios públicos ou terceiros.</div>
+</section>
+
+<section id="s7">
+  <h2>7. Colocando a defesa em produção</h2>
+  <ol>
+    <li><code>DetectionMode=Enforce</code>, <code>BlockIpOnCanaryReuse=true</code>, <code>Enabled=true</code>.</li>
+    <li><strong>Nunca</strong> <code>TrustForwardedForHeader=true</code>; use <code>app.UseForwardedHeaders()</code> com <code>KnownProxies</code>/<code>ForwardLimit</code>.</li>
+    <li>Multi-réplica (Cloud Run <code>max-instances&gt;1</code>): use <code>KestrelWard.Deception.Sql</code> para compartilhar tokens e blocklist entre instâncias.</li>
+    <li>Telemetria: <code>EmitToStdout=true</code>, <code>WriteToFile=false</code> → Cloud Logging.</li>
+    <li><code>LogAllRequests</code>: ligue com consciência de volume/custo (é o que alimenta o ML).</li>
+    <li><strong>Não</strong> rode o <code>Adversary</code> contra produção — alvo proibido.</li>
+    <li>Segredos (ex.: <code>Engagement:SigningKey</code>) via Secret Manager — nunca no <code>appsettings</code>.</li>
+  </ol>
+</section>
+
+<section id="s8">
+  <h2>8. Lendo os logs (OCSF)</h2>
+  <p>Cada evento é um JSON OCSF v1.1 (uma linha): <code>time_iso</code>, <code>action</code>
+  (<code>Observed</code>/<code>Blocked</code>/<code>WouldBlock</code>), <code>severity_id</code>,
+  <code>src_endpoint.ip</code>, <code>http_request.url_path</code>, <code>finding_info</code>,
+  <code>ml_features</code>, <code>detection</code> e o rótulo de <code>engagement</code>.</p>
+  <pre><code>python tools/KestrelWard.Cli/cli.py logs --min-severity 4 --limit 50
+python tools/KestrelWard.Cli/cli.py report     # relatório executivo/técnico OWASP/MITRE
+python tools/KestrelWard.Cli/cli.py posture    # postura HTTP (alvos autorizados)</code></pre>
+  <p><strong>GCP:</strong> com <code>EmitToStdout=true</code>, filtre o Cloud Logging por
+  <code>resource.labels.service_name="verb-gerencia-sectest"</code>. Exportação:
+  <code>deploy/gcp/export-kestrelward-logs.ps1</code>.<br>
+  <strong>MCP:</strong> <code>get_recent_ocsf_events</code>, <code>summarize_attack_telemetry</code>,
+  <code>list_canary_breaches</code> (§12).</p>
+</section>
+
+<section id="s9">
+  <h2>9. Como o agente aprende (ML)</h2>
+  <div class="callout warn"><div class="t">Importante</div>
+  O “aprendizado” aqui é <strong>ML não-supervisionado</strong> — <strong>não é uma LLM</strong>.</div>
+  <pre><code>Tráfego real/testes ──(LogAllRequests=true)──► OCSF .jsonl ──► train_anomaly_detector.py
+       ▲                                                              │
+       │                                            treina IsolationForest (scikit-learn)
+       │                                                              │
+ Detection.Onnx (inferência .NET) ◄──── exporta .onnx + histórico ────┘</code></pre>
+  <ol>
+    <li><strong>Coleta:</strong> cada requisição vira OCSF com o vetor de 5 features: <code>url_entropy</code>
+    (entropia de Shannon), <code>payload_length</code>, <code>special_char_ratio</code> (penaliza <code>../</code>),
+    <code>requests_per_minute_by_ip</code> (janela deslizante), <code>is_canary_triggered</code>.</li>
+    <li><strong>Treino:</strong> <code>python ml-pipeline/train_anomaly_detector.py --ocsf logs/kestrelward-ocsf.jsonl</code> → exporta ONNX + histórico.</li>
+    <li><strong>Inferência:</strong> <code>Detection.Onnx</code> pontua cada requisição; resultado entra em <code>detection.anomaly_score</code> (detecção apenas).</li>
+    <li><strong>Evolução:</strong> <code>python tools/KestrelWard.Cli/cli.py ml-status</code>.</li>
+    <li><strong>Datasets:</strong> <code>python ml-pipeline/dataset_extractor.py</code> (anonimizados, LGPD).</li>
+  </ol>
+  <p>Ele aprende o <strong>perfil normal</strong> do seu tráfego e sinaliza o que foge disso. Quanto mais
+  tráfego real coletado, melhor o baseline — por isso o retreino é periódico.</p>
+</section>
+
+<section id="s10">
+  <h2>10. Ataques de teste vs. ataques reais</h2>
+  <p>Distinção de primeira classe (rótulo de engajamento):</p>
+  <ul>
+    <li>O <strong>agente de teste autorizado</strong> assina cada requisição com um <strong>rótulo HMAC</strong>
+    (<code>Engagement:SigningKey</code> no defensor; <code>KESTRELWARD_ENGAGEMENT_KEY</code> no atacante). O KestrelWard
+    verifica e marca o evento como simulação autorizada, com <code>engagement_id</code>.</li>
+    <li>Em <strong>produção</strong> não há atacante autorizado → eventos <strong>sem rótulo válido</strong> são
+    <strong>ataques reais</strong>. É assim que você separa “nosso pentest” de “alguém tentando invadir de verdade”.</li>
+  </ul>
+  <pre><code>python tools/KestrelWard.Cli/cli.py logs --min-severity 5   # reuso de canary (crítico)
+# MCP: list_canary_breaches → sem rótulo de engajamento em PROD = incidente real → abrir ticket</code></pre>
+</section>
+
+<section id="s11">
+  <h2>11. O agente de teste (Adversary)</h2>
+  <p>Travas obrigatórias: allowlist <code>.authorized-targets.json</code> (+ SHA-256 opcional), rate-limit
+  (<code>--max-rps</code>), <code>KILL_SWITCH</code> e <strong>escopo assinado Ed25519</strong> (o modo
+  <code>agent</code> exige grant assinado).</p>
+  <pre><code># 1) Emissor gera par de chaves (semente privada NUNCA sai do emissor)
+python tools/KestrelWard.Adversary/scope_grant.py keygen
+
+# 2) Emissor assina o escopo (alvo SEC, técnicas, janela, orçamento)
+export KESTRELWARD_SCOPE_SIGNING_SEED=&lt;hex&gt;
+python tools/KestrelWard.Adversary/scope_grant.py issue \
+  --subject "pentest-sec" --target https://&lt;URL-SECTEST&gt; \
+  --technique health_probe --technique canary_discovery \
+  --technique canary_reuse --technique anomaly_probe \
+  --engagement-id ENG-2026-01 --max-requests 200 --out grant.json
+
+# 3) Host do atacante (só chave pública) roda o laço autônomo
+export KESTRELWARD_ENGAGEMENT_KEY=&lt;chave-hmac&gt;
+python tools/KestrelWard.Adversary/adversary.py \
+  --mode agent --grant grant.json --issuer-pubkey &lt;hex-pubkey&gt; \
+  --target https://&lt;URL-SECTEST&gt; --max-rps 2 --max-steps 20 --json-out resultado.json</code></pre>
+  <p><code>--mode agent</code>: laço <strong>Perceptor → Planner → Executor</strong>; cada ação passa pela 4ª
+  trava (<code>authorize_action</code>). O planner padrão é determinístico e <strong>plugável</strong> (§15).</p>
+</section>
+
+<section id="s12">
+  <h2>12. MCP e a LLM Blue Team</h2>
+  <p>O <code>server.py</code> conecta uma <strong>LLM analista</strong> (Claude Code, Antigravity ou qualquer
+  cliente MCP) aos logs OCSF e ao Jira. Autenticação obrigatória: token de capacidade com escopos.</p>
+  <p>Ferramentas: <code>get_recent_ocsf_events</code> <span class="pill read">read</span>,
+  <code>summarize_attack_telemetry</code> <span class="pill read">read</span>,
+  <code>list_canary_breaches</code> <span class="pill read">read</span>,
+  <code>recommend_defensive_rule</code> <span class="pill read">read</span>,
+  <code>create_jira_security_ticket</code> <span class="pill write">write</span>.</p>
+  <pre><code>export KESTRELWARD_MCP_TOKEN=&lt;token-operador&gt;
+export KESTRELWARD_MCP_READONLY_TOKEN=&lt;token-leitura&gt;   # opcional
+export KESTRELWARD_OCSF_LOG=/caminho/kestrelward-ocsf.jsonl
+python tools/KestrelWard.McpServer/server.py</code></pre>
+  <p>Sem token e sem <code>KESTRELWARD_MCP_ALLOW_INSECURE=1</code>, o servidor é <strong>fail-closed</strong>.
+  Cada chamada recebe <code>auth_token</code>; decisões auditadas no stderr (só o <em>fingerprint</em> do token).</p>
+  <pre><code>{
+  "mcpServers": {
+    "kestrelward-soc": {
+      "command": "python",
+      "args": ["C:/kestrelward/tools/KestrelWard.McpServer/server.py"],
+      "env": { "KESTRELWARD_MCP_TOKEN": "&lt;token&gt;", "KESTRELWARD_OCSF_LOG": "C:/verb/logs/kestrelward-ocsf.jsonl" }
+    }
+  }
+}</code></pre>
+</section>
+
+<section id="s13">
+  <h2>13. Como a “nossa LLM” funciona</h2>
+  <p>Para evitar confusão: <strong>o KestrelWard em si não é uma LLM.</strong> A “inteligência” tem três camadas:</p>
+  <ol>
+    <li><strong>Determinística</strong> (regras + assinaturas): Canary Traps e regex — rápidas e explicáveis.</li>
+    <li><strong>ML não-supervisionado</strong> (IsolationForest→ONNX): aprende o normal e sinaliza anomalias (§9).</li>
+    <li><strong>LLM (opcional, no loop do analista)</strong>: entra via <strong>MCP</strong> como analista Blue Team.
+    Lê a telemetria, resume MITRE, correlaciona IPs, sugere regras e (com escopo write) abre tickets. <strong>Não</strong>
+    fica no caminho da requisição e <strong>não</strong> decide bloqueio — isso é da camada determinística.</li>
+  </ol>
+</section>
+
+<section id="s14">
+  <h2>14. Roadmap — o que melhorar no futuro</h2>
+  <ul>
+    <li><strong>Validação dinâmica/viva de regras:</strong> usar o Adversary contra o SEC para provar cada Canary Trap de ponta a ponta.</li>
+    <li><strong>MCP via HTTP/SSE:</strong> expor por rede mapeando <code>auth_token</code> → <code>Bearer</code>, com tokens assináveis/expiráveis e escopos mais finos.</li>
+    <li><strong>Planner LLM plugável</strong> no Adversary, com guarda-trilhos e orçamento por passo.</li>
+    <li><strong>Feedback loop de ML automatizado:</strong> retreino agendado + versionamento de modelos + métricas de deriva.</li>
+    <li><strong>Detecção supervisionada</strong> usando os datasets rotulados (engagement).</li>
+    <li><strong>Ingestão de threat-intel</strong> (CVE/KEV, MITRE, listas de abuso) com proposta de regras para revisão humana.</li>
+    <li><strong>Publicação dos pacotes</strong> em feed privado/nuget.org.</li>
+    <li><strong>Dashboards</strong> SOC sobre o OCSF agregado.</li>
+  </ul>
+</section>
+
+<section id="s15">
+  <h2>15. Conectar outras IAs</h2>
+  <p>LLMs locais (Ollama/Llama), DeepSeek, Claude, Gemini podem ser plugadas em <strong>dois pontos</strong>, sempre em ambiente seguro.</p>
+  <h3>15.1. LLM na DEFESA (analista Blue Team, via MCP) — recomendado</h3>
+  <ul>
+    <li><strong>Bridge MCP:</strong> um cliente/bridge MCP fala com o modelo (Ollama/DeepSeek/Gemini) e aponta para o <code>server.py</code>. Auth/escopos continuam valendo.</li>
+    <li><strong>Contexto via CLI:</strong> gere com <code>cli.py report</code> ou <code>dataset_extractor.py</code> e envie à API do modelo como prompt/RAG.</li>
+    <li><strong>Nunca</strong> envie PII a serviços externos; prefira <strong>modelos locais</strong> para dados sensíveis. A LLM permanece fora do caminho de bloqueio.</li>
+  </ul>
+  <div class="callout warn">Não substitua a decisão de bloqueio por uma chamada de LLM no hot-path: latência, custo e um ponto de manipulação (prompt injection vindo do próprio atacante nos campos da requisição).</div>
+  <h3>15.2. LLM no ATAQUE (planner do Adversary) — só no SEC</h3>
+  <pre><code>class LlmPlanner:
+    def plan(self, perception) -> Action:
+        # prompt a partir de `perception`; backend: Ollama (local) / DeepSeek / Claude / Gemini
+        # converte a resposta em uma Action entre as TÉCNICAS CONHECIDAS
+        return Action(technique="canary_discovery", target_url=..., ...)</code></pre>
+  <div class="callout danger"><div class="t">Guarda-trilhos obrigatórios</div>
+  Toda <code>Action</code> passa por <code>ScopeGuard.authorize_action()</code> (4ª trava): janela, host, técnica
+  e orçamento do grant Ed25519 — a LLM não pode ampliar o escopo. Só técnicas conhecidas; alvo só o SEC;
+  allowlist + rate-limit + KILL_SWITCH ativos; trate a saída da LLM como não confiável (valide/clampeie).</div>
+  <h3>15.3. Backends e segredos</h3>
+  <ul>
+    <li><strong>Local (recomendado p/ dados sensíveis):</strong> Ollama com Llama 3.x / DeepSeek-Coder.</li>
+    <li><strong>APIs externas:</strong> chaves em env/Secret Manager (nunca no código); respeite LGPD; não envie PII.</li>
+    <li>Mantenha o backend <strong>configurável</strong> (env/flag) para trocar de modelo sem mexer na lógica.</li>
+  </ul>
+</section>
+
+<footer>
+  <p>KestrelWard — Apache-2.0. Decisões de arquitetura em <code>docs/adr/</code>; publicação em
+  <code>docs/PUBLISHING.md</code>; deploy SEC na GCP no runbook do consumidor. Documento portátil: abra em
+  qualquer navegador, imprima em PDF, ou hospede (GitHub Pages / Cloud Run).</p>
+</footer>
+</main>
+</div>
+
+<script>
+  // Scrollspy: destaca a seção ativa no índice.
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  var map = {};
+  links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(l){ l.classList.remove('active'); });
+        if(map[e.target.id]) map[e.target.id].classList.add('active');
+      }
+    });
+  }, { rootMargin: '-10% 0px -80% 0px' });
+  document.querySelectorAll('section[id]').forEach(function(s){ obs.observe(s); });
+  // Fecha o menu mobile ao clicar num link.
+  links.forEach(function(a){ a.addEventListener('click', function(){ document.querySelector('aside').classList.remove('open'); }); });
+</script>
+</body>
+</html>
