@@ -3,12 +3,16 @@
 KestrelWard.McpServer — Servidor MCP (Model Context Protocol) em Python para conectar
 agentes Blue Team (Claude Code / Google Antigravity) aos logs OCSF do KestrelWard e ao Jira.
 
-Ferramentas expostas via MCP:
-  - get_recent_ocsf_events: consulta eventos OCSF (.jsonl) com filtros de severidade e ação.
-  - summarize_attack_telemetry: sumariza técnicas MITRE ATT&CK, IPs ativos e métricas ML.
-  - list_canary_breaches: lista alertas críticos (severity_id >= 5) de reuso de Canary Credentials.
-  - create_jira_security_ticket: cria (ou simula com dry_run=True) ticket de incidente no Jira Cloud.
-  - recommend_defensive_rule: sugere regras defensivas YAML/WAF mapeadas para MITRE ATT&CK.
+Ferramentas expostas via MCP (todas exigem um token de capacidade — ver auth.py):
+  - get_recent_ocsf_events       [read]  consulta eventos OCSF (.jsonl) com filtros.
+  - summarize_attack_telemetry   [read]  sumariza técnicas MITRE ATT&CK, IPs ativos e métricas ML.
+  - list_canary_breaches         [read]  lista alertas críticos de reuso de Canary Credentials.
+  - recommend_defensive_rule     [read]  sugere regras defensivas mapeadas para MITRE ATT&CK.
+  - create_jira_security_ticket  [write] cria (ou simula) ticket de incidente no Jira Cloud.
+
+Autenticação (Etapa 6): cada ferramenta recebe `auth_token` e exige o escopo correspondente
+(`read`/`write`). Secure-by-default (fail-closed) — ver `auth.py`. Defina `KESTRELWARD_MCP_TOKEN`
+(operador) e/ou `KESTRELWARD_MCP_READONLY_TOKEN`, ou `KESTRELWARD_MCP_ALLOW_INSECURE=1` para uso local.
 """
 
 from __future__ import annotations
@@ -16,11 +20,14 @@ from __future__ import annotations
 import base64
 import json
 import os
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+from auth import READ, WRITE, enforce, get_authenticator
 
 try:
     from mcp.server.fastmcp import FastMCP
@@ -59,8 +66,13 @@ def get_recent_ocsf_events(
     min_severity: int = 1,
     action_filter: str = "",
     log_file: str = "",
+    auth_token: str = "",
 ) -> dict[str, Any]:
-    """Lê os eventos mais recentes do log OCSF (.jsonl) aplicando filtros de severidade e ação."""
+    """Lê os eventos mais recentes do log OCSF (.jsonl) aplicando filtros de severidade e ação. Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "get_recent_ocsf_events")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
     path = Path(log_file) if log_file else DEFAULT_OCSF_LOG
     events = _load_ocsf_events(path)
 
@@ -79,8 +91,12 @@ def get_recent_ocsf_events(
     }
 
 
-def summarize_attack_telemetry(log_file: str = "") -> dict[str, Any]:
-    """Gera um panorama executivo e técnico das técnicas MITRE ATT&CK, ações e anomalias ML."""
+def summarize_attack_telemetry(log_file: str = "", auth_token: str = "") -> dict[str, Any]:
+    """Gera um panorama executivo e técnico das técnicas MITRE ATT&CK, ações e anomalias ML. Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "summarize_attack_telemetry")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
     path = Path(log_file) if log_file else DEFAULT_OCSF_LOG
     events = _load_ocsf_events(path)
 
@@ -120,8 +136,12 @@ def summarize_attack_telemetry(log_file: str = "") -> dict[str, Any]:
     }
 
 
-def list_canary_breaches(log_file: str = "") -> dict[str, Any]:
-    """Lista todas as confirmações críticas de reuso de Canary Credentials (HTTP 403)."""
+def list_canary_breaches(log_file: str = "", auth_token: str = "") -> dict[str, Any]:
+    """Lista todas as confirmações críticas de reuso de Canary Credentials (HTTP 403). Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "list_canary_breaches")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
     path = Path(log_file) if log_file else DEFAULT_OCSF_LOG
     events = _load_ocsf_events(path)
 
@@ -149,11 +169,16 @@ def create_jira_security_ticket(
     severity: str = "High",
     mitre_attack_id: str = "T1078",
     dry_run: bool = True,
+    auth_token: str = "",
 ) -> dict[str, Any]:
     """
     Cria um incidente de segurança no Jira Cloud via REST API v3 usando credenciais de ambiente
-    (`JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY`).
+    (`JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY`). Requer escopo `write`.
     """
+    guard = enforce(auth_token, WRITE, "create_jira_security_ticket")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
     project_key = os.environ.get("JIRA_PROJECT_KEY", "SEC")
     priority_map = {"Critical": "Highest", "High": "High", "Medium": "Medium", "Low": "Low"}
     jira_priority = priority_map.get(severity, "High")
@@ -210,8 +235,12 @@ def create_jira_security_ticket(
         return {"status": "error", "message": f"Falha ao criar ticket no Jira: {exc}"}
 
 
-def recommend_defensive_rule(mitre_attack_id: str) -> dict[str, Any]:
-    """Retorna recomendações de endurecimento defensivo mapeadas para técnicas MITRE ATT&CK."""
+def recommend_defensive_rule(mitre_attack_id: str, auth_token: str = "") -> dict[str, Any]:
+    """Retorna recomendações de endurecimento defensivo mapeadas para técnicas MITRE ATT&CK. Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "recommend_defensive_rule")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
     catalog = {
         "T1552.001": {
             "technique": "Unsecured Credentials: Credentials In Files",
@@ -240,6 +269,28 @@ def build_mcp_server() -> Any:
     if FastMCP is None:
         raise RuntimeError(
             "O pacote 'mcp' não está instalado. Instale com: pip install -r tools/KestrelWard.McpServer/requirements.txt"
+        )
+
+    # Etapa 6: inicializa a autenticação e anuncia o modo no stderr (stdout é do protocolo MCP).
+    auth = get_authenticator()
+    print(
+        json.dumps({"component": "kestrelward-mcp", "event": "startup", "auth_mode": auth.mode}, ensure_ascii=False),
+        file=sys.stderr,
+        flush=True,
+    )
+    if auth.mode == "insecure":
+        print(
+            "[KestrelWard.McpServer] AVISO: autenticação DESABILITADA (KESTRELWARD_MCP_ALLOW_INSECURE). "
+            "Use apenas em ambiente local confiável.",
+            file=sys.stderr,
+            flush=True,
+        )
+    elif auth.mode == "locked":
+        print(
+            "[KestrelWard.McpServer] AVISO: nenhum token configurado — servidor em modo fail-closed; "
+            f"todas as ferramentas negarão acesso até definir KESTRELWARD_MCP_TOKEN.",
+            file=sys.stderr,
+            flush=True,
         )
 
     server = FastMCP("KestrelWard-SOC-MCP")

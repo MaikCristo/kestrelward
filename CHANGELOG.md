@@ -3,6 +3,26 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.7.0] — 2026-12-21
+
+Etapa 6 (ticket **KestrelWard-123307**): **autenticação no servidor MCP**. O `KestrelWard.McpServer` passa a exigir um **token de capacidade** com escopos para expor telemetria de segurança e disparar ações — fechando o acesso que antes era aberto a qualquer cliente MCP conectado. (Ferramental Python; `KestrelWard.Core` permanece em `0.6.0`.)
+
+### Adicionado
+- **`auth.py`** (`McpAuthenticator`): autorização por token de capacidade com escopos `read`/`write`, **comparação em tempo constante** (`hmac.compare_digest`) e **fingerprint** SHA-256 do token para auditoria (o token em claro nunca é logado).
+- **`auth_token` em todas as ferramentas** do `server.py`, cada uma exigindo o escopo adequado: leitura (`get_recent_ocsf_events`, `summarize_attack_telemetry`, `list_canary_breaches`, `recommend_defensive_rule`) e escrita (`create_jira_security_ticket`). Acesso negado retorna `{"status":"unauthorized"}` **antes** de ler dados ou preparar efeitos.
+- **Auditoria** de cada decisão de autorização no `stderr` (o `stdout` é reservado ao protocolo MCP via stdio): `tool`, `scope`, `granted`, `principal`, `token_fp`, `reason`.
+- **Testes**: 12 novos (`test_mcp_auth.py`) — escopos, fail-closed, modo inseguro, não-vazamento do token na auditoria e negação sem leitura de dados.
+
+### Segurança
+- **Secure-by-default (fail-closed):** sem token configurado e sem `KESTRELWARD_MCP_ALLOW_INSECURE=1`, o servidor nega **todas** as ferramentas (modo `locked`), anunciado no startup.
+- **Menor privilégio:** um token somente-leitura (`KESTRELWARD_MCP_READONLY_TOKEN`) não consegue abrir ticket no Jira (escopo `write`). O token em claro nunca aparece em log/auditoria — apenas o fingerprint.
+- **Modo inseguro é explícito e ruidoso:** só vale quando nenhum token está configurado e é logado como aviso no startup e em cada decisão (`principal=insecure`).
+
+### Como usar
+1. Defina os tokens no ambiente do servidor: `KESTRELWARD_MCP_TOKEN` (operador: read+write) e, opcionalmente, `KESTRELWARD_MCP_READONLY_TOKEN` (somente leitura).
+2. O cliente MCP passa `auth_token` ao invocar cada ferramenta.
+3. Para desenvolvimento local confiável sem token: `KESTRELWARD_MCP_ALLOW_INSECURE=1` (não use em rede).
+
 ## [0.6.0] — 2026-12-21
 
 Etapa 5 (ticket **KestrelWard-123306**): **motor de detecção** — assinaturas de ataque nativas no Core + inferência de anomalia por **ONNX** (pacote opt-in). O KestrelWard passa a classificar tráfego suspeito por dois sinais complementares, enriquecendo a telemetria OCSF. Ambos são **somente detecção**: não alteram decisões de bloqueio (que seguem atreladas ao reuso de Canary Credential).
