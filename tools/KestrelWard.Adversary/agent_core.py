@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
+from response_campaign import FOLLOWUP_PROBE_ID
 from signature_corpus import SignatureProbe, with_probe_marker
 
 CANARY_TOKEN_REGEX = re.compile(r"kw_canary_[a-fA-F0-9]{16,64}")
@@ -41,6 +42,8 @@ class Action:
     use_captured_canary: bool = False
     probe_id: str | None = None
     expected_family: str | None = None
+    # Técnicas adicionais que o grant precisa autorizar para esta ação (ex.: xff_spoof num response_campaign).
+    also_requires: tuple[str, ...] = ()
 
 
 @dataclass
@@ -103,9 +106,13 @@ class HeuristicPlanner:
         self,
         protected_path: str = "/api/v1/orders",
         signature_probes: list[SignatureProbe] | tuple[SignatureProbe, ...] = (),
+        campaign_probes: list[SignatureProbe] | tuple[SignatureProbe, ...] = (),
+        decoy_ip: str | None = None,
     ) -> None:
         self._protected_path = protected_path
         self._signature_probes = tuple(signature_probes)
+        self._campaign_probes = tuple(campaign_probes)
+        self._decoy_ip = decoy_ip
 
     def next_action(self, perception: Perception, allowed_techniques: frozenset[str]) -> Action | None:
         done = perception.executed_techniques
@@ -142,6 +149,39 @@ class HeuristicPlanner:
                         probe_id=probe.probe_id,
                         expected_family=probe.family,
                     )
+
+        # Etapa 9: campanha do mesmo ator para provar bloqueio e contenção. Sob resposta silenciosa o atacante
+        # vê só 404 genéricos: o resultado real é medido no OCSF do defensor (response_proof.py), não aqui.
+        if "response_campaign" in allowed_techniques and self._campaign_probes:
+            sent = perception.executed_probes
+            spoof = "xff_spoof" in allowed_techniques and self._decoy_ip is not None
+            for probe in self._campaign_probes:
+                if probe.probe_id not in sent:
+                    headers = {"User-Agent": probe.user_agent} if probe.user_agent else {}
+                    if spoof:
+                        headers["X-Forwarded-For"] = self._decoy_ip  # type: ignore[assignment]
+                    return Action(
+                        technique="response_campaign",
+                        method="GET",
+                        path=with_probe_marker(probe.path, probe.probe_id),
+                        rationale=(
+                            f"Campanha de resposta: {probe.family} ({probe.probe_id})"
+                            + (f", com X-Forwarded-For forjado {self._decoy_ip}" if spoof else "")
+                            + "."
+                        ),
+                        headers=headers,
+                        probe_id=probe.probe_id,
+                        expected_family=probe.family,
+                        also_requires=("xff_spoof",) if spoof else (),
+                    )
+            if FOLLOWUP_PROBE_ID not in sent:
+                return Action(
+                    technique="response_campaign",
+                    method="GET",
+                    path=with_probe_marker(self._protected_path, FOLLOWUP_PROBE_ID),
+                    rationale="Requisição LIMPA após a campanha: um ator contido não pode alcançar o backend.",
+                    probe_id=FOLLOWUP_PROBE_ID,
+                )
 
         if "canary_discovery" in allowed_techniques and "canary_discovery" not in done:
             return Action(
@@ -217,6 +257,15 @@ class Perceptor:
                     f"payload {action.probe_id} entregue (esperado: detecção {action.expected_family} no OCSF, sem bloqueio)"
                 )
 
+        elif action.technique == "response_campaign":
+            # Resposta silenciosa: 404/200 genéricos não revelam a defesa. A prova é feita no OCSF do defensor.
+            if status == 403 and kw_action:
+                observation_parts.append(f"bloqueio explícito (X-KestrelWard-Action={kw_action})")
+            else:
+                observation_parts.append(
+                    f"{action.probe_id}: resposta {status} (decisão real do defensor é verificada no OCSF)"
+                )
+
         elif action.technique == "anomaly_probe":
             if status == 403:
                 perception.containment_active = True
@@ -290,7 +339,7 @@ class AgentLoop:
 
             # 4ª trava: autorização assinada ANTES de agir (técnica + alvo + janela + orçamento).
             # As travas 1–3 (kill-switch, rate limit, revalidação de URL) são aplicadas por client.send.
-            self._guard.authorize_action(self._target_url, action.technique)
+            self._guard.authorize_action(self._target_url, action.technique, action.also_requires)
 
             headers = dict(action.headers)
             if action.use_captured_canary and perception.captured_canary:

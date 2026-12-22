@@ -114,6 +114,42 @@ public sealed record OcsfSecurityEvent
     /// </summary>
     [JsonPropertyName("detection")]
     public OcsfDetection? Detection { get; init; }
+
+    /// <summary>
+    /// Etapa 9: decisão do motor de resposta graduada (modo, ação, pontuações e motivos). Ausente quando o motor
+    /// está desligado ou não houve decisão relevante.
+    /// </summary>
+    [JsonPropertyName("response")]
+    public OcsfResponseDecision? Response { get; init; }
+}
+
+/// <summary>
+/// Bloco OCSF (extensão KestrelWard) com a decisão do motor de resposta graduada para a requisição: o que foi
+/// decidido, se foi aplicado (<c>enforced</c>) ou só simulado (modo Monitor), e por quê.
+/// </summary>
+public sealed record OcsfResponseDecision(
+    [property: JsonPropertyName("mode")] string Mode,
+    [property: JsonPropertyName("action")] string Action,
+    [property: JsonPropertyName("enforced")] bool Enforced,
+    [property: JsonPropertyName("request_score")] int RequestScore,
+    [property: JsonPropertyName("actor_score")] int ActorScore,
+    [property: JsonPropertyName("reasons")] IReadOnlyList<string> Reasons)
+{
+    /// <summary>Fim da contenção do ator (UTC, ISO-8601), quando houver.</summary>
+    [JsonPropertyName("contained_until")]
+    public string? ContainedUntil { get; init; }
+
+    /// <summary>Freio de emergência aberto: o motor deixou de conter atores novos por excesso de contenções.</summary>
+    [JsonPropertyName("circuit_open")]
+    public bool CircuitOpen { get; init; }
+
+    /// <summary>Resposta silenciosa (sem cabeçalhos do KestrelWard para o atacante).</summary>
+    [JsonPropertyName("silent")]
+    public bool Silent { get; init; }
+
+    /// <summary>Requisições do ator contido absorvidas desde o último evento (agregação anti-ruído).</summary>
+    [JsonPropertyName("suppressed_hits")]
+    public int SuppressedHits { get; init; }
 }
 
 /// <summary>

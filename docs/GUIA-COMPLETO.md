@@ -53,8 +53,10 @@ O KestrelWard não é um WAF tradicional de assinatura: é um motor de **engano 
 | Vazamento de PII em logs (LGPD) | **Sanitização OCSF**: CPFs, e-mails, tokens e segredos são mascarados antes de persistir. |
 | Vulnerabilidades no próprio código | **CodeGuard** (SAST pré-commit/PR, OWASP/CWE, SARIF). |
 
-**Postura central (secure-by-default):** o único bloqueio ativo é o **reuso de Canary Credential**.
-Assinaturas e ML são **somente detecção/telemetria** — nunca derrubam tráfego legítimo por si sós.
+**Postura central (secure-by-default):** o bloqueio de certeza máxima é o **reuso de Canary Credential**. Desde a 0.10.0
+(Etapa 9), o **motor de resposta graduada** pode também bloquear requisições e conter atacantes a partir de uma pontuação
+de confiança (assinaturas + iscas + anomalia corroborada). Ele vem em **Monitor** por padrão (só registra `WouldBlock`)
+e precisa de `Response:Mode = Enforce` para agir. Ver `docs/ACTIVE-RESPONSE.md`.
 
 ---
 
@@ -196,6 +198,11 @@ Seção `KestrelWard` do `appsettings.json` (ligada a `KestrelWardOptions`). Pri
 | `AnomalyDetectionEnabled` | `true` | Pontuação de anomalia (inerte sem backend ONNX). |
 | `SuspiciousUrlEntropyThreshold` | `4.2` | Limiar de entropia p/ sinalizar. |
 | `Engagement:SigningKey` | — | Chave HMAC do rótulo de engajamento (ver §10). |
+| `Response:Mode` | `Monitor` | Motor de resposta (Etapa 9). `Enforce` bloqueia e contém; `Monitor` só registra `WouldBlock`. |
+| `Response:Silent` | `true` | Sem cabeçalhos `X-KestrelWard-*` e bloqueio como 404 genérico (`BlockStyle`). |
+| `Response:BlockRequestScore` / `ContainActorScore` | `6` / `30` | Limiares de bloqueio da requisição e de contenção do ator. |
+| `Response:AllowlistCidrs` | `[]` | Redes nunca bloqueadas (monitoração, parceiros). CIDR inválido derruba o startup. |
+| `Response:AlertWebhookUrl` / `AlertWebhookSecret` | — | Webhook de alertas de alta fidelidade (HMAC). O segredo só via secret/env. |
 
 Subseções: `KestrelWard:Postgres` (Deception.Sql) e `KestrelWard:Onnx` (`ModelFilePath`, `Enabled`).
 

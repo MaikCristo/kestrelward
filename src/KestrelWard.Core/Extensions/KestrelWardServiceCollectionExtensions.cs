@@ -11,6 +11,7 @@ using KestrelWard.Core.Detection;
 using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Middleware;
+using KestrelWard.Core.Response;
 using KestrelWard.Core.Rules;
 using KestrelWard.Core.Telemetry;
 
@@ -105,5 +106,12 @@ public static class KestrelWardServiceCollectionExtensions
         services.AddSingleton<IOcsfSecurityLogger>(sp => sp.GetRequiredService<OcsfSecurityLogger>());
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<OcsfSecurityLogger>());
         services.AddSingleton<ICanaryAuthHandler, CanaryAuthHandler>();
+        // Etapa 9: motor de resposta graduada (padrão Monitor) + alertas de alta fidelidade fora de banda.
+        // Destinos extras de alerta: registre outros IHighFidelityAlertSink (todos recebem cada alerta).
+        services.TryAddSingleton<IActiveResponseEngine, ActiveResponseEngine>();
+        services.AddSingleton<HighFidelityAlertPublisher>();
+        services.AddSingleton<WebhookAlertSink>();
+        services.AddSingleton<IHighFidelityAlertSink>(sp => sp.GetRequiredService<WebhookAlertSink>());
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<WebhookAlertSink>());
     }
 }

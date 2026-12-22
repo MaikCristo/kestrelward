@@ -376,13 +376,20 @@ public sealed class CanaryDeceptionAndBlockingTests : IAsyncLifetime
         await _host.Services.GetRequiredService<IOcsfSecurityLogger>().FlushAsync();
         var events = (await File.ReadAllLinesAsync(_logFilePath)).Select(l => JsonDocument.Parse(l).RootElement).ToList();
 
-        var sqliEvent = events.Single(e => e.GetProperty("src_endpoint").GetProperty("ip").GetString() == "198.51.100.80");
+        // Etapa 9: o motor de resposta (padrão Monitor) também emite um alerta de alta fidelidade (class_uid 2004)
+        // separado do evento de tráfego (class_uid 4002). O evento de tráfego registra "WouldBlock", sem bloquear.
+        var sqliEvents = events.Where(e => e.GetProperty("src_endpoint").GetProperty("ip").GetString() == "198.51.100.80").ToList();
+        var sqliEvent = sqliEvents.Single(e => e.GetProperty("class_uid").GetInt32() == 4002);
+        sqliEvent.GetProperty("action").GetString().Should().Be("WouldBlock");
+        sqliEvent.GetProperty("response").GetProperty("mode").GetString().Should().Be("monitor");
+        sqliEvents.Should().ContainSingle(e => e.GetProperty("class_uid").GetInt32() == 2004);
         var det = sqliEvent.GetProperty("detection");
         det.GetProperty("signatures").EnumerateArray().Select(x => x.GetString()).Should().Contain("KW-SIG-SQLI");
         det.GetProperty("rules").EnumerateArray().Select(x => x.GetString()).Should().Contain(r => r!.StartsWith("KW-SIG-SQLI-"));
         det.GetProperty("cwes").EnumerateArray().Select(x => x.GetString()).Should().Contain("CWE-89");
 
         var lureEvent = events.Single(e => e.GetProperty("action").GetString() == "Deceived"
+            && e.GetProperty("class_uid").GetInt32() == 4002
             && e.GetProperty("src_endpoint").GetProperty("ip").GetString() == "198.51.100.81");
         lureEvent.GetProperty("finding_info").GetProperty("rule_id").GetString().Should().Be("KW-CANARY-002");
         var lureDet = lureEvent.GetProperty("detection");

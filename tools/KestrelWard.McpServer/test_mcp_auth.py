@@ -122,3 +122,48 @@ def test_audit_never_leaks_raw_token(capsys):
     # a linha de auditoria é JSON válido
     last = [l for l in err.strip().splitlines() if "kestrelward-mcp-auth" in l][-1]
     assert json.loads(last)["granted"] is True
+
+
+# ---------------------------------------------------------------- Etapa 9: alertas de alta fidelidade
+
+def _write(tmp_path, events):
+    log = tmp_path / "ocsf.jsonl"
+    log.write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
+    return str(log)
+
+
+_TRAFFIC_BLOCK = {"class_uid": 4002, "severity_id": 4, "action": "Blocked", "src_endpoint": {"ip": "203.0.113.9"},
+                  "response": {"mode": "enforce", "action": "contain_actor", "enforced": True}}
+_ALERT = {**_TRAFFIC_BLOCK, "class_uid": 2004, "severity_id": 5,
+          "finding_info": {"rule_id": "KW-RESPONSE-ACTOR-CONTAINED", "title": "Ator contido"}}
+_CANARY_REUSE = {"class_uid": 4002, "severity_id": 5, "action": "Blocked", "src_endpoint": {"ip": "198.51.100.1"},
+                 "finding_info": {"rule_id": "KW-CANARY-001", "canary_token_id": "KW-KEY-1"}}
+
+
+def test_alerts_tool_lists_only_detection_findings(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    res = server.list_high_fidelity_alerts(log_file=_write(tmp_path, [_TRAFFIC_BLOCK, _ALERT, _CANARY_REUSE]), auth_token=OP)
+    assert res["total_alerts"] == 1
+    assert res["alerts"][0]["rule_id"] == "KW-RESPONSE-ACTOR-CONTAINED"
+    assert res["alerts"][0]["response"]["action"] == "contain_actor"
+
+
+def test_canary_breaches_exclude_response_blocks_and_alerts(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    res = server.list_canary_breaches(log_file=_write(tmp_path, [_TRAFFIC_BLOCK, _ALERT, _CANARY_REUSE]), auth_token=OP)
+    assert res["total_breaches"] == 1
+    assert res["breaches"][0]["rule_id"] == "KW-CANARY-001"
+
+
+def test_summary_does_not_double_count_alerts(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    res = server.summarize_attack_telemetry(log_file=_write(tmp_path, [_TRAFFIC_BLOCK, _ALERT, _CANARY_REUSE]), auth_token=OP)
+    assert res["total_events"] == 2
+    assert res["high_fidelity_alerts"] == 1
+    assert res["response_actions"] == {"contain_actor": 1}
+
+
+def test_alerts_tool_requires_read_scope(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    res = server.list_high_fidelity_alerts(log_file=_write(tmp_path, [_ALERT]), auth_token="errado")
+    assert res["status"] == "unauthorized"

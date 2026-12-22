@@ -2,8 +2,9 @@
 
 O `KestrelWard.Core` traz um catálogo de **3.196 assinaturas de ataque** (2.645 ativas por padrão, em
 paranoia 1), em YAML, mapeadas a **OWASP Top 10 (2021)**, **CWE** e **MITRE ATT&CK**. Ele substitui as
-5 regex fixas da Etapa 5. Continua sendo **somente detecção/telemetria**: enriquece o evento OCSF e não
-bloqueia nada por conta própria. Quem bloqueia continua sendo a deception (reuso de Canary Credential).
+5 regex fixas da Etapa 5. O catálogo em si só **detecta**: enriquece o evento OCSF. Desde a 0.10.0 (Etapa 9), quem
+decide bloquear ou conter a partir dessas detecções é o **motor de resposta graduada**; ver
+[`ACTIVE-RESPONSE.md`](ACTIVE-RESPONSE.md).
 
 > **O que ele NÃO é:** não é o OWASP CRS completo, não é WAF e não é anti-DDoS. É um catálogo curado e
 > explicável de indicadores, que roda na borda app/API com custo baixo e em que cada regra prova que dispara.
@@ -154,6 +155,7 @@ python tools/KestrelWard.Adversary/scope_grant.py issue --subject red-team --tar
   --technique health_probe --technique signature_probe --engagement-id eng-etapa8 --max-requests 80 --out grant.json
 # 2) Laço de agente contra o SEC
 python tools/KestrelWard.Adversary/adversary.py --mode agent --target https://<host-sec> --grant grant.json --max-steps 70
+# (Com o motor de resposta em Enforce, rode esta prova com Response:Mode=Monitor ou num engajamento separado.)
 # 3) Relatório de prova a partir do OCSF exportado do Cloud Logging
 python tools/KestrelWard.Adversary/signature_proof.py --ocsf ocsf-export.jsonl --engagement-id eng-etapa8 \
   --out-md docs/provas/etapa8-sec.md --min-detection-rate 1.0

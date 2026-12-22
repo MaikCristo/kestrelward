@@ -39,7 +39,7 @@ public interface IOcsfSecurityLogger
 /// </remarks>
 public sealed class OcsfSecurityLogger : IOcsfSecurityLogger, IHostedService, IAsyncDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = false,
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull

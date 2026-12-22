@@ -55,6 +55,8 @@ KNOWN_TECHNIQUES: frozenset[str] = frozenset(
         "canary_reuse",          # reuso de Canary Credential (espera bloqueio 403)
         "anomaly_probe",         # sondagem heurística de alta entropia (telemetria/contenção)
         "signature_probe",       # Etapa 8: payloads inertes do corpus de assinaturas (prova de detecção)
+        "response_campaign",     # Etapa 9: campanha multi-família do mesmo ator (prova de bloqueio/contenção)
+        "xff_spoof",             # Etapa 9: X-Forwarded-For forjado com IP de documentação (prova anti-abuso)
     }
 )
 
