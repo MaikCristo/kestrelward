@@ -8,6 +8,7 @@ using KestrelWard.Core.Deception;
 using KestrelWard.Core.Detection;
 using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
+using KestrelWard.Core.Response;
 using KestrelWard.Core.Rules;
 using KestrelWard.Core.Telemetry;
 
@@ -36,6 +37,8 @@ public sealed class CanaryTrapMiddleware
     private readonly IRequestSignatureInspector _signatureInspector;
     private readonly IAnomalyDetectionEngine _anomalyEngine;
     private readonly IOcsfSecurityLogger _ocsfLogger;
+    private readonly IActiveResponseEngine _responseEngine;
+    private readonly HighFidelityAlertPublisher _alertPublisher;
     private readonly IOptions<KestrelWardOptions> _options;
     private readonly ILogger<CanaryTrapMiddleware> _logger;
 
@@ -52,6 +55,8 @@ public sealed class CanaryTrapMiddleware
         IRequestSignatureInspector signatureInspector,
         IAnomalyDetectionEngine anomalyEngine,
         IOcsfSecurityLogger ocsfLogger,
+        IActiveResponseEngine responseEngine,
+        HighFidelityAlertPublisher alertPublisher,
         IOptions<KestrelWardOptions> options,
         ILogger<CanaryTrapMiddleware> logger)
     {
@@ -64,6 +69,8 @@ public sealed class CanaryTrapMiddleware
         _signatureInspector = signatureInspector ?? throw new ArgumentNullException(nameof(signatureInspector));
         _anomalyEngine = anomalyEngine ?? throw new ArgumentNullException(nameof(anomalyEngine));
         _ocsfLogger = ocsfLogger ?? throw new ArgumentNullException(nameof(ocsfLogger));
+        _responseEngine = responseEngine ?? throw new ArgumentNullException(nameof(responseEngine));
+        _alertPublisher = alertPublisher ?? throw new ArgumentNullException(nameof(alertPublisher));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -94,30 +101,49 @@ public sealed class CanaryTrapMiddleware
             return;
         }
 
-        // 2. Cyber Deception (Goal Displacement): intercepta rotas isca carregadas do YAML
+        // 2. Detecção (Etapas 5/8): assinaturas avaliadas ANTES de qualquer decisão, para que o motor de resposta
+        // (Etapa 9) possa agir antes de a requisição alcançar o backend.
         var requestPath = context.Request.Path.Value ?? "/";
+        var pathAndQuery = string.Concat(requestPath, context.Request.QueryString.Value ?? string.Empty);
+        var signatures = InspectSignatures(context, pathAndQuery, opts);
+
+        // 3. Cyber Deception (Goal Displacement): intercepta rotas isca carregadas do YAML
         var matchedRule = _ruleProvider.Match(requestPath, context.Request.Method);
 
         if (matchedRule is not null)
         {
-            await HandleCanaryTrapAsync(context, matchedRule, sourceIp, opts);
+            await HandleCanaryTrapAsync(context, matchedRule, sourceIp, opts, signatures);
             return;
         }
 
-        // 3. Fluxo normal (encaminha ao próximo middleware / YARP) + telemetria ML/OCSF para requisições anômalas ou modo coleta total
+        // 4. Fluxo normal + telemetria ML/OCSF
         var features = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: false);
-
-        // Etapa 5: detecção por assinaturas (SQLi/XSS/etc.) e por modelo de anomalia (ex.: ONNX).
-        // Somente detecção/telemetria — NÃO altera o fluxo nem bloqueia; apenas enriquece o evento OCSF.
-        var pathAndQuery = string.Concat(requestPath, context.Request.QueryString.Value ?? string.Empty);
-        var signatures = InspectSignatures(context, pathAndQuery, opts);
         var anomaly = opts.AnomalyDetectionEnabled ? _anomalyEngine.Score(features) : AnomalyScore.Inert;
-
-        await _next(context);
 
         var isHeuristicAnomaly =
             features.UrlEntropy >= opts.SuspiciousUrlEntropyThreshold ||
             features.SpecialCharRatio >= opts.SuspiciousSpecialCharRatioThreshold;
+        var modelFlaggedAnomaly = anomaly.ModelLoaded && anomaly.IsAnomaly;
+
+        // 5. Etapa 9: resposta graduada. Em Enforce, bloqueia a requisição ou o ator contido antes do backend.
+        var decision = _responseEngine.Evaluate(new ActiveResponseInput(
+            sourceIp, signatures, CanaryTrap: false, ModelAnomaly: modelFlaggedAnomaly, HeuristicAnomaly: isHeuristicAnomaly));
+
+        if (decision.ShouldBlock)
+        {
+            await WriteBlockResponseAsync(context, decision, opts);
+            if (decision.ShouldLog)
+            {
+                var blockedEvent = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
+                    decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious: true);
+                _ocsfLogger.Enqueue(blockedEvent);
+                PublishAlertIfNeeded(blockedEvent, decision);
+            }
+
+            return;
+        }
+
+        await _next(context);
 
         var isNoisyInfraOrStaticPath =
             requestPath.StartsWith("/health", StringComparison.OrdinalIgnoreCase) ||
@@ -128,42 +154,74 @@ public sealed class CanaryTrapMiddleware
             requestPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
             requestPath.EndsWith(".ico", StringComparison.OrdinalIgnoreCase);
 
-        if (isNoisyInfraOrStaticPath)
+        var hasDecision = decision.Action != ActiveResponseAction.None && decision.ShouldLog;
+        if (isNoisyInfraOrStaticPath && !hasDecision)
         {
             return;
         }
 
-        var hasSignature = signatures.Count > 0;
-        var modelFlaggedAnomaly = anomaly.ModelLoaded && anomaly.IsAnomaly;
-        var isSuspicious = isHeuristicAnomaly || hasSignature || modelFlaggedAnomaly;
+        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision;
 
         if (opts.LogAllRequests || isSuspicious)
         {
-            var topSignature = hasSignature
-                ? signatures.OrderByDescending(s => s.SeverityId).First()
-                : null;
+            var evt = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
+                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious);
+            _ocsfLogger.Enqueue(evt);
+            PublishAlertIfNeeded(evt, decision);
+        }
+    }
 
-            var severityId = 1;
-            if (isHeuristicAnomaly)
-            {
-                severityId = Math.Max(severityId, 3);
-            }
-            if (modelFlaggedAnomaly)
-            {
-                severityId = Math.Max(severityId, 4);
-            }
-            if (topSignature is not null)
-            {
-                severityId = Math.Max(severityId, topSignature.SeverityId);
-            }
+    private OcsfSecurityEvent BuildTrafficEvent(
+        HttpContext context,
+        KestrelWardOptions opts,
+        string sourceIp,
+        string requestPath,
+        MlFeatureVector features,
+        EngagementLabel engagement,
+        AnomalyScore anomaly,
+        IReadOnlyList<RequestSignatureMatch> signatures,
+        ActiveResponseDecision decision,
+        bool isHeuristicAnomaly,
+        bool modelFlaggedAnomaly,
+        bool isSuspicious)
+    {
+        var topSignature = signatures.Count > 0
+            ? signatures.OrderByDescending(s => s.SeverityId).First()
+            : null;
 
-            // Achado prioriza a assinatura nomeada (maior valor forense), depois o modelo, depois a heurística.
-            var findingInfo =
-                topSignature is not null
+        var severityId = 1;
+        if (isHeuristicAnomaly)
+        {
+            severityId = Math.Max(severityId, 3);
+        }
+        if (modelFlaggedAnomaly)
+        {
+            severityId = Math.Max(severityId, 4);
+        }
+        if (topSignature is not null)
+        {
+            severityId = Math.Max(severityId, topSignature.SeverityId);
+        }
+        if (decision.Action >= ActiveResponseAction.BlockRequest)
+        {
+            severityId = Math.Max(severityId, 4);
+        }
+
+        // Achado prioriza a assinatura nomeada (maior valor forense), depois o modelo, depois a heurística.
+        var findingInfo =
+            topSignature is not null
+                ? new OcsfFindingInfo(
+                    RuleId: topSignature.SignatureId,
+                    Title: $"Assinatura de ataque detectada: {topSignature.Category}",
+                    MitreAttackId: topSignature.MitreAttackId,
+                    CanaryTokenId: null,
+                    CanaryToken: null,
+                    CanaryCarrier: null)
+                : decision.Action == ActiveResponseAction.Contained
                     ? new OcsfFindingInfo(
-                        RuleId: topSignature.SignatureId,
-                        Title: $"Assinatura de ataque detectada: {topSignature.Category}",
-                        MitreAttackId: topSignature.MitreAttackId,
+                        RuleId: "KW-RESPONSE-CONTAINED",
+                        Title: "Requisição de ator contido pelo motor de resposta",
+                        MitreAttackId: "T1190",
                         CanaryTokenId: null,
                         CanaryToken: null,
                         CanaryCarrier: null)
@@ -185,32 +243,131 @@ public sealed class CanaryTrapMiddleware
                                 CanaryCarrier: null)
                             : null;
 
-            var evt = new OcsfSecurityEvent
-            {
-                ActivityId = 1,
-                SeverityId = severityId,
-                StatusId = context.Response.StatusCode >= 400 ? 2 : 1,
-                Action = "Allowed",
-                Disposition = isSuspicious
-                    ? "Suspicious Traffic Observed (detection-only)"
-                    : "Normal Traffic Observed",
-                Environment = opts.EnvironmentName,
-                SrcEndpoint = new OcsfEndpoint(sourceIp, context.Connection.RemotePort),
-                HttpRequest = new OcsfHttpRequest(
-                    HttpMethod: context.Request.Method,
-                    UrlPath: PiiSanitizer.SanitizeFreeText(requestPath),
-                    QuerySanitized: PiiSanitizer.SanitizeQueryString(context.Request.Query, opts.CanaryTokenPrefix),
-                    UserAgent: PiiSanitizer.SanitizeFreeText(context.Request.Headers.UserAgent.ToString()),
-                    HeadersSanitized: PiiSanitizer.SanitizeHeaders(context.Request.Headers, opts.CanaryTokenPrefix),
-                    BodyLength: Math.Max(0L, context.Request.ContentLength ?? 0L)),
-                HttpResponse = new OcsfHttpResponse(context.Response.StatusCode),
-                FindingInfo = findingInfo,
-                MlFeatures = features,
-                Engagement = engagement.ToOcsf(),
-                Detection = BuildDetection(anomaly, signatures)
-            };
+        var (action, disposition, activityId, statusId) = DescribeOutcome(decision, isSuspicious);
 
-            _ocsfLogger.Enqueue(evt);
+        return new OcsfSecurityEvent
+        {
+            ActivityId = activityId,
+            SeverityId = severityId,
+            StatusId = statusId ?? (context.Response.StatusCode >= 400 ? 2 : 1),
+            Action = action,
+            Disposition = disposition,
+            Environment = opts.EnvironmentName,
+            SrcEndpoint = new OcsfEndpoint(sourceIp, context.Connection.RemotePort),
+            HttpRequest = new OcsfHttpRequest(
+                HttpMethod: context.Request.Method,
+                UrlPath: PiiSanitizer.SanitizeFreeText(requestPath),
+                QuerySanitized: PiiSanitizer.SanitizeQueryString(context.Request.Query, opts.CanaryTokenPrefix),
+                UserAgent: PiiSanitizer.SanitizeFreeText(context.Request.Headers.UserAgent.ToString()),
+                HeadersSanitized: PiiSanitizer.SanitizeHeaders(context.Request.Headers, opts.CanaryTokenPrefix),
+                BodyLength: Math.Max(0L, context.Request.ContentLength ?? 0L)),
+            HttpResponse = new OcsfHttpResponse(context.Response.StatusCode),
+            FindingInfo = findingInfo,
+            MlFeatures = features,
+            Engagement = engagement.ToOcsf(),
+            Detection = BuildDetection(anomaly, signatures),
+            Response = ToOcsf(decision, opts),
+        };
+    }
+
+    private static (string Action, string Disposition, int ActivityId, int? StatusId) DescribeOutcome(
+        ActiveResponseDecision decision, bool isSuspicious)
+    {
+        var blocking = decision.Action >= ActiveResponseAction.BlockRequest;
+        if (blocking && decision.Enforced)
+        {
+            return decision.Action switch
+            {
+                ActiveResponseAction.Contained => ("Blocked", "Active Response: request from contained actor absorbed", 3, 2),
+                ActiveResponseAction.ContainActor => ("Blocked", "Active Response: request blocked and actor contained", 3, 2),
+                _ => ("Blocked", "Active Response: attack request blocked before backend", 3, 2),
+            };
+        }
+
+        if (blocking)
+        {
+            var why = decision.Allowlisted ? "allowlisted actor" : "Monitor mode";
+            return ("WouldBlock", $"Active Response ({why}): would {DescribeAction(decision.Action)}", 1, null);
+        }
+
+        if (decision.Action == ActiveResponseAction.Alert)
+        {
+            return ("Allowed", "High-fidelity alert raised (no blocking threshold reached)", 1, null);
+        }
+
+        return ("Allowed", isSuspicious ? "Suspicious Traffic Observed (detection-only)" : "Normal Traffic Observed", 1, null);
+    }
+
+    private static string DescribeAction(ActiveResponseAction action) => action switch
+    {
+        ActiveResponseAction.ContainActor => "block request and contain actor",
+        ActiveResponseAction.Contained => "block request from contained actor",
+        _ => "block request",
+    };
+
+    private static OcsfResponseDecision? ToOcsf(ActiveResponseDecision decision, KestrelWardOptions opts)
+    {
+        if (decision.Action == ActiveResponseAction.None)
+        {
+            return null;
+        }
+
+        var enforceConfigured = opts.Response.Mode == ActiveResponseMode.Enforce && opts.DetectionMode == KestrelWardDetectionMode.Enforce;
+        return new OcsfResponseDecision(
+            Mode: enforceConfigured ? "enforce" : "monitor",
+            Action: decision.Action switch
+            {
+                ActiveResponseAction.Alert => "alert",
+                ActiveResponseAction.BlockRequest => "block_request",
+                ActiveResponseAction.ContainActor => "contain_actor",
+                ActiveResponseAction.Contained => "contained",
+                _ => "none",
+            },
+            Enforced: decision.Enforced && decision.Action >= ActiveResponseAction.BlockRequest,
+            RequestScore: decision.RequestScore,
+            ActorScore: decision.ActorScore,
+            Reasons: decision.Reasons)
+        {
+            ContainedUntil = decision.ContainedUntilUtc?.ToString("O"),
+            CircuitOpen = decision.CircuitOpen,
+            Silent = opts.Response.Silent,
+            SuppressedHits = decision.SuppressedHits,
+        };
+    }
+
+    private void PublishAlertIfNeeded(OcsfSecurityEvent trafficEvent, ActiveResponseDecision decision)
+    {
+        if (decision.RaiseAlert)
+        {
+            _alertPublisher.Publish(trafficEvent, decision);
+        }
+    }
+
+    private static async Task WriteBlockResponseAsync(HttpContext context, ActiveResponseDecision decision, KestrelWardOptions opts)
+    {
+        var cfg = opts.Response;
+        if (!cfg.Silent)
+        {
+            context.Response.Headers["X-KestrelWard-Action"] =
+                decision.Action >= ActiveResponseAction.ContainActor ? "Contained" : "Blocked";
+        }
+
+        switch (cfg.BlockStyle)
+        {
+            case ActiveResponseBlockStyle.Forbidden:
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                context.Response.ContentType = "application/json; charset=utf-8";
+                await context.Response.WriteAsync("{\"error\":\"access_denied\"}", context.RequestAborted);
+                break;
+            case ActiveResponseBlockStyle.Deceive:
+                context.Response.StatusCode = StatusCodes.Status200OK;
+                context.Response.ContentType = "application/json; charset=utf-8";
+                await context.Response.WriteAsync("{}", context.RequestAborted);
+                break;
+            default:
+                // Igual ao 404 padrão do ASP.NET Core: sem corpo, sem pistas.
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                break;
         }
     }
 
@@ -218,16 +375,34 @@ public sealed class CanaryTrapMiddleware
         HttpContext context,
         CanaryRule rule,
         string sourceIp,
-        KestrelWardOptions opts)
+        KestrelWardOptions opts,
+        IReadOnlyList<RequestSignatureMatch> signatures)
     {
         var requestPath = context.Request.Path.Value ?? "/";
+
+        // Etapa 9: a isca soma pontos ao ator (reconhecimento). Um ator já contido não recebe mais iscas: é bloqueado.
+        var decision = _responseEngine.Evaluate(new ActiveResponseInput(sourceIp, signatures, CanaryTrap: true));
+        if (decision.ShouldBlock)
+        {
+            await WriteBlockResponseAsync(context, decision, opts);
+            if (decision.ShouldLog)
+            {
+                var blockedFeatures = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: true);
+                var blockedEvent = BuildTrafficEvent(context, opts, sourceIp, requestPath, blockedFeatures,
+                    EngagementLabel.FromContext(context), AnomalyScore.Inert, signatures, decision,
+                    isHeuristicAnomaly: false, modelFlaggedAnomaly: false, isSuspicious: true);
+                _ocsfLogger.Enqueue(blockedEvent);
+                PublishAlertIfNeeded(blockedEvent, decision);
+            }
+
+            return;
+        }
+
         var canaryRecord = _credentialStore.IssueToken(rule.Id, requestPath, sourceIp);
         var features = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: true);
 
-        // Etapa 8: a isca também recebe a inspeção de assinaturas — correlaciona a deception (ex.: /.env) com o
-        // indicador nomeado/CWE do catálogo. Somente telemetria: não altera a resposta enganosa.
-        var pathAndQuery = string.Concat(requestPath, context.Request.QueryString.Value ?? string.Empty);
-        var signatures = InspectSignatures(context, pathAndQuery, opts);
+        // Etapa 8: a isca também carrega a inspeção de assinaturas (feita no InvokeAsync), correlacionando a deception
+        // (ex.: /.env) com o indicador nomeado/CWE do catálogo. Não altera a resposta enganosa.
         var anomaly = opts.AnomalyDetectionEnabled ? _anomalyEngine.Score(features) : AnomalyScore.Inert;
 
         if (rule.DelayMs > 0)
@@ -263,10 +438,12 @@ public sealed class CanaryTrapMiddleware
                 CanaryCarrier: "canary_lure_response"),
             MlFeatures = features,
             Engagement = EngagementLabel.FromContext(context).ToOcsf(),
-            Detection = BuildDetection(anomaly, signatures)
+            Detection = BuildDetection(anomaly, signatures),
+            Response = ToOcsf(decision, opts),
         };
 
         _ocsfLogger.Enqueue(ocsfEvent);
+        PublishAlertIfNeeded(ocsfEvent, decision);
 
         _logger.LogWarning(
             "[KestrelWard][CANARY] Rota isca '{RuleId}' ({Path}) acionada por {Ip}. Canary Credential '{KeyId}' emitida para rastreamento.",

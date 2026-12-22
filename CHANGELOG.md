@@ -3,6 +3,53 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.10.0] — 2026-12-22
+
+Etapa 9 (ticket **KestrelWard-123314**): **motor de resposta graduada**. O KestrelWard passa a **detectar e agir** na
+medida da certeza: alerta silencioso, bloqueio da requisição ou contenção do atacante. **Monitor por padrão**, então o
+upgrade não muda o tráfego até o operador escolher `Response:Mode = Enforce`.
+**`KestrelWard.Core` 0.9.0 → 0.10.0.** `Deception.Sql` 0.2.0 e `Detection.Onnx` 0.6.0 inalterados.
+
+### Adicionado
+- **`IActiveResponseEngine` / `ActiveResponseEngine`** (Core, `KestrelWard.Core.Response`): pontuação por requisição
+  (severidade da família, regras e famílias adicionais, isca, anomalia corroborada) e por ator (janela deslizante); escada
+  alerta (12) → bloqueio da requisição (6) → contenção do ator (30, TTL 15 min); `Release(ip)`.
+- **Resposta silenciosa** (padrão): 404 sem corpo e sem cabeçalhos `X-KestrelWard-*`. Também há os estilos `Forbidden` e `Deceive` (`200 {}`).
+- **Alertas de alta fidelidade:** evento OCSF Detection Finding (`class_uid` 2004) separado do tráfego, deduplicado por
+  ator/nível e com teto global; `IHighFidelityAlertSink` plugável; `WebhookAlertSink` com HMAC-SHA256 + timestamp, fila
+  limitada e retentativas fora do hot-path.
+- **Anti-abuso da resposta:** freio de emergência (`MaxContainmentsPerMinute`), teto de contidos/rastreados, agregação de
+  eventos de ator contido (`suppressed_hits`), `AllowlistCidrs` (fail-fast), `MonitorOnlyFamilies`, `AuditOnly` força Monitor.
+- **OCSF:** bloco `response` (`mode`, `action`, `enforced`, `request_score`, `actor_score`, `reasons`, `contained_until`,
+  `circuit_open`, `silent`, `suppressed_hits`) e `action = WouldBlock` em Monitor.
+- **Opções** `KestrelWard:Response:*` (ver `docs/ACTIVE-RESPONSE.md`).
+- **Adversary:** técnicas `response_campaign` (8 payloads de alta severidade + requisição limpa) e `xff_spoof` (XFF forjado,
+  IP isca restrito à RFC 5737); `ScopeGuard.authorize_action(..., also_requires)`; `--decoy-ip`; `response_proof.py`
+  (bloqueio, tempo até a contenção, vazamento pós-contenção, atribuição ao IP forjado, alertas, visão do atacante).
+- **MCP:** ferramenta `list_high_fidelity_alerts`. `summarize_attack_telemetry` ganhou `high_fidelity_alerts` e `response_actions`.
+- **Docs:** `docs/ACTIVE-RESPONSE.md`, ADR 011 e a prova local em `docs/provas/etapa9-resposta-e2e-local.md`.
+
+### Alterado
+- `CanaryTrapMiddleware`: as assinaturas são avaliadas **antes** da isca e do backend, para que a decisão aconteça antes
+  de a requisição ser encaminhada. Um ator contido não recebe mais iscas.
+- **Segurança de dependência:** YamlDotNet 16.3.0 → **18.1.2** (GHSA-r5w3-c3gf-w53h: recursão em `GetHashCode` de nós
+  YAML derruba o processo com `StackOverflowException` via `YamlStream.Load`). O KestrelWard só usa `DeserializerBuilder` com
+  YAML do operador, então a exposição era baixa, mas a versão vulnerável era arrastada para os consumidores do pacote.
+
+### Corrigido
+- MCP: `list_canary_breaches` contaria bloqueios do motor de resposta e alertas 2004 como reuso de canary, e o resumo
+  contaria cada alerta duas vezes. Agora são separados.
+- Relatórios `signature_proof.py` / `response_proof.py` não abortam mais em consoles Windows (cp1252) ao imprimir emoji.
+
+### Verificado
+- `dotnet build -c Release` 0/0; `dotnet test` **104/104** (+33: 24 unitários do motor e 9 ponta-a-ponta); pytest Adversary
+  **52/52** e MCP **16/16**; `py_compile` OK.
+- Corpus benigno (247 requisições do **mesmo** ator, Enforce): 0 bloqueios, contenções ou alertas. Corpus do Adversary como
+  campanha: 48/48 barradas, contenção na 5ª sonda.
+- Prova ponta-a-ponta local (Gateway em Enforce + agente + `response_proof`): 1ª sonda bloqueada, **ator contido na 3ª em
+  0,87 s**, 0 requisições do ator contido no backend, **0 eventos atribuídos ao IP forjado**, 2 alertas e todos os eventos com
+  engajamento verificado.
+
 ## [0.9.0] — 2026-12-21
 
 Etapa 8 (ticket **KestrelWard-123313**): **catálogo de assinaturas expandido**, de 5 regex fixas para **3.196 regras**

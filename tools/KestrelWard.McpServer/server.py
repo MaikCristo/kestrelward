@@ -61,6 +61,15 @@ def _load_ocsf_events(log_path: Path | None = None) -> list[dict[str, Any]]:
     return events
 
 
+# Etapa 9: alertas de alta fidelidade são eventos OCSF Detection Finding (class_uid 2004) DERIVADOS de um evento de
+# tráfego (class_uid 4002). Contá-los junto com o tráfego duplicaria cada incidente.
+DETECTION_FINDING_CLASS_UID = 2004
+
+
+def _is_alert(evt: dict[str, Any]) -> bool:
+    return int(evt.get("class_uid", 0) or 0) == DETECTION_FINDING_CLASS_UID
+
+
 def get_recent_ocsf_events(
     limit: int = 20,
     min_severity: int = 1,
@@ -98,9 +107,14 @@ def summarize_attack_telemetry(log_file: str = "", auth_token: str = "") -> dict
         return {"status": "unauthorized", "reason": guard.reason}
 
     path = Path(log_file) if log_file else DEFAULT_OCSF_LOG
-    events = _load_ocsf_events(path)
+    all_events = _load_ocsf_events(path)
+    alerts = [e for e in all_events if _is_alert(e)]
+    events = [e for e in all_events if not _is_alert(e)]
 
     actions = Counter(str(e.get("action", "Unknown")) for e in events)
+    response_actions = Counter(
+        str((e.get("response") or {}).get("action")) for e in events if (e.get("response") or {}).get("action")
+    )
     severities = Counter(str(e.get("severity", "Informational")) for e in events)
     mitre_counts: Counter[str] = Counter()
     source_ips: Counter[str] = Counter()
@@ -127,6 +141,8 @@ def summarize_attack_telemetry(log_file: str = "", auth_token: str = "") -> dict
     return {
         "log_file": str(path),
         "total_events": len(events),
+        "high_fidelity_alerts": len(alerts),
+        "response_actions": dict(response_actions),
         "canary_triggered_events": canary_triggers,
         "average_url_entropy": avg_entropy,
         "actions": dict(actions),
@@ -157,10 +173,45 @@ def list_canary_breaches(log_file: str = "", auth_token: str = "") -> dict[str, 
             "canary_carrier": (evt.get("finding_info") or {}).get("canary_carrier"),
         }
         for evt in events
-        if int(evt.get("severity_id", 0)) >= 5 or evt.get("action") == "Blocked"
+        # Só o ciclo de Canary Credential (reuso + contenção de IP). Bloqueios do motor de resposta (bloco "response")
+        # e alertas derivados (class_uid 2004) têm ferramenta própria: list_high_fidelity_alerts.
+        if not _is_alert(evt)
+        and "response" not in evt
+        and (int(evt.get("severity_id", 0)) >= 5 or evt.get("action") == "Blocked")
     ]
 
     return {"total_breaches": len(breaches), "breaches": breaches}
+
+
+def list_high_fidelity_alerts(log_file: str = "", limit: int = 50, auth_token: str = "") -> dict[str, Any]:
+    """Lista os alertas de alta fidelidade do motor de resposta (OCSF class_uid 2004): ator, regra, pontuação,
+    ação (bloqueio/contenção) e se foi aplicada ou só simulada (Monitor). Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "list_high_fidelity_alerts")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
+    path = Path(log_file) if log_file else DEFAULT_OCSF_LOG
+    alerts = [e for e in _load_ocsf_events(path) if _is_alert(e)]
+    clamped_limit = max(1, min(limit, 200))
+
+    return {
+        "total_alerts": len(alerts),
+        "alerts": [
+            {
+                "event_id": evt.get("event_id"),
+                "time_iso": evt.get("time_iso"),
+                "source_ip": (evt.get("src_endpoint") or {}).get("ip"),
+                "rule_id": (evt.get("finding_info") or {}).get("rule_id"),
+                "title": (evt.get("finding_info") or {}).get("title"),
+                "severity": evt.get("severity"),
+                "response": evt.get("response"),
+                "signatures": (evt.get("detection") or {}).get("signatures"),
+                "cwes": (evt.get("detection") or {}).get("cwes"),
+                "is_authorized_test": (evt.get("engagement") or {}).get("is_authorized_test"),
+            }
+            for evt in alerts[-clamped_limit:]
+        ],
+    }
 
 
 def create_jira_security_ticket(
@@ -297,6 +348,7 @@ def build_mcp_server() -> Any:
     server.tool()(get_recent_ocsf_events)
     server.tool()(summarize_attack_telemetry)
     server.tool()(list_canary_breaches)
+    server.tool()(list_high_fidelity_alerts)
     server.tool()(create_jira_security_ticket)
     server.tool()(recommend_defensive_rule)
     return server

@@ -137,6 +137,9 @@ def to_markdown(results: list[ProbeResult], summary: dict[str, Any], engagement_
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Consoles Windows (cp1252) não imprimem emoji: troca o caractere em vez de abortar o relatório.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description="Relatório de prova de detecção por assinaturas (Etapa 8).")
     ap.add_argument("--ocsf", required=True, type=Path, help="Log OCSF do defensor (.jsonl).")
     ap.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS_PATH, help="Corpus de sondas (JSON).")

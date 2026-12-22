@@ -40,6 +40,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from agent_core import AgentLoop, HeuristicPlanner
+from response_campaign import DEFAULT_DECOY_IP, build_campaign, validate_decoy_ip
 from signature_corpus import DEFAULT_CORPUS_PATH, load_corpus
 from scope_grant import (
     ScopeGrantError,
@@ -302,6 +303,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default=DEFAULT_CORPUS_PATH,
         help="Corpus de sondas da técnica signature_probe (Etapa 8). Só é usado se o grant autorizar a técnica.",
     )
+    parser.add_argument(
+        "--decoy-ip",
+        default=DEFAULT_DECOY_IP,
+        help=(
+            "IP isca para a técnica xff_spoof (Etapa 9), enviado em X-Forwarded-For forjado. Só faixas de "
+            "documentação RFC 5737 são aceitas, para nunca atribuir o ataque a um IP real."
+        ),
+    )
     return parser.parse_args(argv)
 
 
@@ -402,13 +411,16 @@ def main(argv: list[str] | None = None) -> int:
 
 def _run_agent_mode(client: EthicalAdversaryClient, guard: ScopeGuard, args: argparse.Namespace) -> int:
     """Executa o laço autônomo Perceptor->Planner->Executor (modo agent)."""
+    corpus = load_corpus(args.signature_corpus)
     loop = AgentLoop(
         client=client,
         guard=guard,
         target_url=args.target,
         planner=HeuristicPlanner(
             protected_path=args.protected_path,
-            signature_probes=load_corpus(args.signature_corpus),
+            signature_probes=corpus,
+            campaign_probes=build_campaign(corpus),
+            decoy_ip=validate_decoy_ip(args.decoy_ip),
         ),
         max_steps=args.max_steps,
     )

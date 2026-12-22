@@ -192,4 +192,10 @@ public sealed class KestrelWardOptions
     /// Vincula-se à subseção <c>KestrelWard:Engagement</c>.
     /// </summary>
     public EngagementLabelingOptions Engagement { get; set; } = new();
+
+    /// <summary>
+    /// Etapa 9: motor de resposta graduada (seção <c>KestrelWard:Response</c>). Padrão: ligado em modo
+    /// <see cref="ActiveResponseMode.Monitor"/>, que só registra as decisões e não altera o fluxo.
+    /// </summary>
+    public ActiveResponseOptions Response { get; set; } = new();
 }

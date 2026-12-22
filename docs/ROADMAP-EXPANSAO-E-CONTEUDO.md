@@ -53,7 +53,7 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 | Etapa | Branch | Tema | Esforço | Impacto no cliente |
 |---|---|---|---|---|
 | 8 ✅ | `123313` | Catálogo de assinaturas expandido (**3.196 regras**, OWASP Top 10) — **FEITA** | Médio | ⭐⭐⭐⭐ (demo "olha quanto ele pega") |
-| 9 | `123314` | **Motor de resposta graduada**: bloqueio por assinatura de alta fidelidade + alertas silenciosos | Médio-alto | ⭐⭐⭐⭐⭐ (deixa de ser "só alarme") |
+| 9 ✅ | `123314` | **Motor de resposta graduada**: bloqueio por assinatura de alta fidelidade + alertas silenciosos — **FEITA** | Médio-alto | ⭐⭐⭐⭐⭐ (deixa de ser "só alarme") |
 | 10 | `123315` | Abuso de autenticação/API na borda | Médio | ⭐⭐⭐⭐ |
 | 11 | `123316` | **Contenção de workload**: isolar contêiner/revisão via Responder fora de banda | Alto | ⭐⭐⭐⭐⭐ (resposta a incidente real) |
 | 12 | `123317` | Abuso/flood L7 + hooks de mitigação (NÃO "anti-DDoS") | Médio | ⭐⭐⭐ |
@@ -89,7 +89,13 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
   curado, explicável e extensível. (Opcional futuro: importar um subconjunto do CRS.)
 - **Risco:** ReDoS (mitigado por timeout + testes) e falso-positivo (mitigado por ser detecção-only; o bloqueio por assinatura entra na Etapa 9).
 
-### Etapa 9 — Motor de resposta graduada (detectar E agir)
+### Etapa 9 — Motor de resposta graduada (detectar E agir) — ✅ FEITA
+> **Resultado (dez/2026):** Core 0.10.0. Pontuação por requisição e por ator; escada alerta → bloqueio → contenção (TTL);
+> resposta silenciosa (404 genérico); alertas OCSF 2004 deduplicados + webhook HMAC; Monitor por padrão; anti-abuso
+> (XFF ignorado, freio de emergência, tetos, allowlist). Prova local em Enforce: ator contido na 3ª sonda em 0,87 s, 0 vazamentos,
+> 0 atribuições ao IP forjado. Corpus benigno em Enforce: 0 bloqueios. Pendentes: prova no SEC e estado compartilhado entre réplicas.
+> Ver `docs/ACTIVE-RESPONSE.md` e o ADR 011.
+
 - **Por quê:** hoje uma assinatura de SQLi em PL1 só gera evento. Um atacante autônomo (ARTEX) testa centenas de
   payloads por minuto; esperar um humano ler o alerta significa perder a corrida.
 - **Defesa:**
@@ -253,5 +259,5 @@ Narrativa **ataque → detecção → contenção → IA explica**:
 ---
 
 ## 5. Próximo passo
-Etapa 8 concluída (`123313`). Próxima: **Etapa 9** (`123314`, motor de resposta graduada + alertas silenciosos).
-Pendências antes dela: prova da Etapa 8 no SEC/GCP e merge das branches do verb (123301 → 123308 → 123313).
+Etapas 8 (`123313`) e 9 (`123314`) concluídas. Próxima: **Etapa 10** (`123315`, abuso de autenticação/API na borda).
+Pendências: provas das Etapas 8 e 9 no SEC/GCP e merge das branches do verb (123301 → 123308 → 123313 → 123314).

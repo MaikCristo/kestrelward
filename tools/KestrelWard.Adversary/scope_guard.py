@@ -88,7 +88,7 @@ class ScopeGuard:
             )
         return self._grant
 
-    def authorize_action(self, target_url: str, technique: str) -> None:
+    def authorize_action(self, target_url: str, technique: str, also_requires: tuple[str, ...] = ()) -> None:
         """4ª trava: valida janela temporal, alvo, técnica e orçamento contra o grant assinado.
 
         É ADITIVA às travas 1–3: `validate_target_url` (allowlist+DNS), rate limit e kill-switch
@@ -107,10 +107,11 @@ class ScopeGuard:
                 f"Alvo '{hostname}' não autorizado pelo grant assinado. Autorizados: {sorted(grant.target_hosts)}."
             )
 
-        if technique not in grant.allowed_techniques:
-            raise ScopeViolationError(
-                f"Técnica '{technique}' não autorizada pelo grant. Autorizadas: {sorted(grant.allowed_techniques)}."
-            )
+        for required in (technique, *also_requires):
+            if required not in grant.allowed_techniques:
+                raise ScopeViolationError(
+                    f"Técnica '{required}' não autorizada pelo grant. Autorizadas: {sorted(grant.allowed_techniques)}."
+                )
 
         if self._grant_requests_used >= grant.max_requests:
             raise ScopeViolationError(
