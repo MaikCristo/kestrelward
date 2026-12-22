@@ -86,6 +86,25 @@ leva ao canal do SOC sem código extra.
 | Inundar o log com um ator contido | no máximo 1 evento por ator por minuto, com `suppressed_hits` |
 | Falso-positivo contendo um cliente | `AllowlistCidrs`, `MonitorOnlyFamilies`, TTL automático, `IActiveResponseEngine.Release(ip)` e o modo Monitor para medir antes |
 
+## Pré-requisito: o IP real do cliente
+
+A contenção é tão confiável quanto o IP que a aplicação enxerga. O KestrelWard ignora `X-Forwarded-For` por padrão, mas
+usa `Connection.RemoteIpAddress`, que o `UseForwardedHeaders()` do host **reescreve**. Se o host aceitar mais saltos do
+que existem de fato, o atacante volta a escolher o próprio IP.
+
+Exemplo real, encontrado no ERP verb-gerencia durante esta etapa: Cloud Run com `run.app` direto e `ForwardLimit = 2`
+fazia `X-Forwarded-For: 192.0.2.66` virar o IP do atacante. Em Enforce, isso deixaria o atacante conter **outro** usuário
+(e já burlava o rate limit de login por IP). A regra:
+
+| Topologia | `ForwardLimit` |
+|---|---:|
+| Cloud Run, `run.app` direto ou domain mapping | 1 |
+| Global External HTTPS Load Balancer → Cloud Run | 2 |
+| Seu próprio proxy (nginx/YARP) → app | 1, com `KnownProxies` apontando para o proxy |
+
+Teste depois do deploy: envie `X-Forwarded-For: 192.0.2.66` e confira se o `src_endpoint.ip` do OCSF é o seu IP real.
+A técnica `xff_spoof` do Adversary faz exatamente isso, e o `response_proof.py` reprova se o ataque for atribuído ao IP isca.
+
 ## Configuração
 
 ```json
