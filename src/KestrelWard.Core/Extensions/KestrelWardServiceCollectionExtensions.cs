@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using KestrelWard.Core.Abuse;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
 using KestrelWard.Core.Detection;
@@ -109,6 +110,8 @@ public static class KestrelWardServiceCollectionExtensions
         // Etapa 9: motor de resposta graduada (padrão Monitor) + alertas de alta fidelidade fora de banda.
         // Destinos extras de alerta: registre outros IHighFidelityAlertSink (todos recebem cada alerta).
         services.TryAddSingleton<IActiveResponseEngine, ActiveResponseEngine>();
+        // Etapa 10: abuso de autenticação/API na borda (força bruta, stuffing, JWT forjado, enumeração).
+        services.TryAddSingleton<IAuthAbuseDetector, AuthAbuseDetector>();
         services.AddSingleton<HighFidelityAlertPublisher>();
         services.AddSingleton<WebhookAlertSink>();
         services.AddSingleton<IHighFidelityAlertSink>(sp => sp.GetRequiredService<WebhookAlertSink>());

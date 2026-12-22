@@ -57,6 +57,9 @@ KNOWN_TECHNIQUES: frozenset[str] = frozenset(
         "signature_probe",       # Etapa 8: payloads inertes do corpus de assinaturas (prova de detecção)
         "response_campaign",     # Etapa 9: campanha multi-família do mesmo ator (prova de bloqueio/contenção)
         "xff_spoof",             # Etapa 9: X-Forwarded-For forjado com IP de documentação (prova anti-abuso)
+        "auth_bruteforce",       # Etapa 10: força bruta + credential stuffing com contas/senhas sintéticas
+        "jwt_forgery",           # Etapa 10: JWTs sintéticos forjados (alg=none, kid, jku) e assinaturas inválidas
+        "api_enumeration",       # Etapa 10: leitura sequencial de IDs (IDOR/BOLA)
     }
 )
 

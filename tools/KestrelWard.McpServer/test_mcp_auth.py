@@ -167,3 +167,44 @@ def test_alerts_tool_requires_read_scope(tmp_path):
     _use(McpAuthenticator(operator_token=OP))
     res = server.list_high_fidelity_alerts(log_file=_write(tmp_path, [_ALERT]), auth_token="errado")
     assert res["status"] == "unauthorized"
+
+
+# ---------------------------------------------------------------- Etapa 10: abuso de autenticação/API
+
+_LOGIN_FAIL = {"class_uid": 4002, "severity_id": 4, "action": "Allowed", "src_endpoint": {"ip": "203.0.113.20"},
+               "http_request": {"url_path": "/api/auth/login"},
+               "auth_abuse": {"signals": ["KW-AUTH-BRUTEFORCE"], "cwes": ["CWE-307"],
+                              "login_outcome": "failure", "account_ref": "a1b2c3d4e5f6"}}
+_JWT_NONE = {"class_uid": 4002, "severity_id": 5, "action": "Blocked", "src_endpoint": {"ip": "203.0.113.21"},
+             "http_request": {"url_path": "/api/me"},
+             "auth_abuse": {"signals": ["KW-AUTH-JWT-NONE"], "cwes": ["CWE-347"], "jwt_alg": "none"},
+             "response": {"action": "block_request", "enforced": True}}
+_AUTH_ALERT = {**_JWT_NONE, "class_uid": 2004}
+
+
+def test_auth_abuse_tool_counts_and_filters(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    log = _write(tmp_path, [_LOGIN_FAIL, _JWT_NONE, _AUTH_ALERT, _CANARY_REUSE])
+    res = server.list_auth_abuse_events(log_file=log, auth_token=OP)
+    assert res["total_events"] == 2, "alertas 2004 e eventos sem auth_abuse ficam de fora"
+    assert res["by_signal"] == {"KW-AUTH-BRUTEFORCE": 1, "KW-AUTH-JWT-NONE": 1}
+    assert res["login_failures"] == 1
+    only = server.list_auth_abuse_events(log_file=log, signal="kw-auth-jwt-none", auth_token=OP)
+    assert only["total_events"] == 1 and only["events"][0]["jwt_alg"] == "none"
+
+
+def test_auth_abuse_tool_requires_read_scope(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    assert server.list_auth_abuse_events(log_file=_write(tmp_path, [_LOGIN_FAIL]), auth_token="x")["status"] == "unauthorized"
+
+
+def test_summary_counts_auth_signals(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    res = server.summarize_attack_telemetry(log_file=_write(tmp_path, [_LOGIN_FAIL, _JWT_NONE, _AUTH_ALERT]), auth_token=OP)
+    assert res["auth_abuse_signals"] == {"KW-AUTH-BRUTEFORCE": 1, "KW-AUTH-JWT-NONE": 1}
+
+
+def test_recommendation_covers_auth_subtechniques():
+    _use(McpAuthenticator(operator_token=OP))
+    assert "MFA" in server.recommend_defensive_rule("T1110.004", auth_token=OP)["action"]
+    assert "none" in server.recommend_defensive_rule("T1606", auth_token=OP)["action"]

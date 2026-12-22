@@ -48,7 +48,11 @@ public sealed class HighFidelityAlertPublisher
     /// <summary>
     /// Deriva o alerta a partir do evento de tráfego já sanitizado e o distribui. Não faz I/O no chamador.
     /// </summary>
-    public void Publish(OcsfSecurityEvent trafficEvent, ActiveResponseDecision decision)
+    /// <param name="trafficEvent">Evento de tráfego já sanitizado que originou o alerta.</param>
+    /// <param name="decision">Decisão do motor de resposta (motivo, pontuações).</param>
+    /// <param name="title">Título do alerta; quando omitido, é derivado do motivo.</param>
+    /// <param name="mitreAttackId">Técnica MITRE do alerta; quando omitida, vem do evento de tráfego.</param>
+    public void Publish(OcsfSecurityEvent trafficEvent, ActiveResponseDecision decision, string? title = null, string? mitreAttackId = null)
     {
         ArgumentNullException.ThrowIfNull(trafficEvent);
         ArgumentNullException.ThrowIfNull(decision);
@@ -66,8 +70,8 @@ public sealed class HighFidelityAlertPublisher
             Disposition = $"High-Fidelity Alert: {reason}",
             FindingInfo = new OcsfFindingInfo(
                 RuleId: "KW-RESPONSE-" + reason.ToUpperInvariant().Replace('_', '-'),
-                Title: AlertTitle(reason, decision),
-                MitreAttackId: trafficEvent.FindingInfo?.MitreAttackId ?? "T1190",
+                Title: title ?? AlertTitle(reason, decision),
+                MitreAttackId: mitreAttackId ?? trafficEvent.FindingInfo?.MitreAttackId ?? "T1190",
                 CanaryTokenId: trafficEvent.FindingInfo?.CanaryTokenId,
                 CanaryToken: trafficEvent.FindingInfo?.CanaryToken,
                 CanaryCarrier: trafficEvent.FindingInfo?.CanaryCarrier),

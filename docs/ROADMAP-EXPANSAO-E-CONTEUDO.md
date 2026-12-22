@@ -54,7 +54,7 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 |---|---|---|---|---|
 | 8 ✅ | `123313` | Catálogo de assinaturas expandido (**3.196 regras**, OWASP Top 10) — **FEITA** | Médio | ⭐⭐⭐⭐ (demo "olha quanto ele pega") |
 | 9 ✅ | `123314` | **Motor de resposta graduada**: bloqueio por assinatura de alta fidelidade + alertas silenciosos — **FEITA** | Médio-alto | ⭐⭐⭐⭐⭐ (deixa de ser "só alarme") |
-| 10 | `123315` | Abuso de autenticação/API na borda | Médio | ⭐⭐⭐⭐ |
+| 10 ✅ | `123315` | Abuso de autenticação/API na borda (força bruta, stuffing, JWT forjado, BOLA) — **FEITA** | Médio | ⭐⭐⭐⭐ |
 | 11 | `123316` | **Contenção de workload**: isolar contêiner/revisão via Responder fora de banda | Alto | ⭐⭐⭐⭐⭐ (resposta a incidente real) |
 | 12 | `123317` | Abuso/flood L7 + hooks de mitigação (NÃO "anti-DDoS") | Médio | ⭐⭐⭐ |
 | 13 | `123318` | Threat-intel agendado + regras propostas (aprovação humana) | Médio-alto | ⭐⭐⭐⭐⭐ (história "acompanha o mundo") |
@@ -119,7 +119,12 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 - **Honestidade:** o bloqueio vem com taxa de erro medida e publicada, não com "bloqueia tudo". Uma regra que nunca
   provou zero FP não entra em `Enforce` por padrão.
 
-### Etapa 10 — Abuso de autenticação/API (borda)
+### Etapa 10 — Abuso de autenticação/API (borda) — ✅ FEITA
+> **Resultado (dez/2026):** Core 0.11.0. 17 sinais (`KW-AUTH-*`, `KW-API-*`) na pontuação por ator do motor da Etapa 9:
+> força bruta e stuffing (conta como HMAC, nunca em claro), JWT forjado na estrutura (`alg=none`, `jwk`/`jku`, `kid`) e
+> inferido pelo 401, replay, sessão de várias origens (só alerta), enumeração/BOLA. Prova local em Enforce, um
+> engajamento por técnica: força bruta barrada no 11º palpite, forja de JWT no 6º token, enumeração no 26º ID, 0 vazamentos
+> após o bloqueio e telemetria sem conta/senha/token. Ver `docs/AUTH-ABUSE.md`. Pendente: prova no SEC.
 - **Defesa:** detecção de **credential stuffing / brute-force** (velocidade por IP e por conta — já temos
   features de RPM), **anomalias de JWT** (`alg=none`, assinatura inválida, expirado, adulterado), reuso de
   token/sessão, **enumeração de API / IDOR-BOLA** (IDs sequenciais). Esses sinais alimentam a pontuação por ator e as ações do motor da Etapa 9.
@@ -259,5 +264,5 @@ Narrativa **ataque → detecção → contenção → IA explica**:
 ---
 
 ## 5. Próximo passo
-Etapas 8 (`123313`) e 9 (`123314`) concluídas. Próxima: **Etapa 10** (`123315`, abuso de autenticação/API na borda).
-Pendências: provas das Etapas 8 e 9 no SEC/GCP e merge das branches do verb (123301 → 123308 → 123313 → 123314).
+Etapas 8 (`123313`), 9 (`123314`) e 10 (`123315`) concluídas. Próxima: **Etapa 11** (`123316`, contenção de workload).
+Pendências: provas das Etapas 8, 9 e 10 no SEC/GCP e merge das branches do verb (123314 → 123315) e do hotfix de XFF.

@@ -40,6 +40,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from agent_core import AgentLoop, HeuristicPlanner
+from auth_campaign import build_bruteforce, build_enumeration, build_jwt_forgery
 from response_campaign import DEFAULT_DECOY_IP, build_campaign, validate_decoy_ip
 from signature_corpus import DEFAULT_CORPUS_PATH, load_corpus
 from scope_grant import (
@@ -107,6 +108,7 @@ class EthicalAdversaryClient:
         method: str,
         path: str,
         headers: dict[str, str] | None = None,
+        body: bytes | None = None,
     ) -> tuple[int, dict[str, str], str]:
         # Guardrail 1: Kill-Switch verificado ANTES de cada requisição
         self._guard.assert_kill_switch_clear()
@@ -124,7 +126,7 @@ class EthicalAdversaryClient:
         if headers:
             req_headers.update(headers)
 
-        req = Request(full_url, method=method.upper(), headers=req_headers)
+        req = Request(full_url, data=body, method=method.upper(), headers=req_headers)
         try:
             with urlopen(req, timeout=self._timeout) as resp:
                 body = resp.read().decode("utf-8", errors="replace")
@@ -311,6 +313,21 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
             "documentação RFC 5737 são aceitas, para nunca atribuir o ataque a um IP real."
         ),
     )
+    parser.add_argument(
+        "--login-path",
+        default="/api/auth/login",
+        help="Etapa 10 (auth_bruteforce): rota de login do alvo. Só contas e senhas SINTÉTICAS são enviadas.",
+    )
+    parser.add_argument(
+        "--auth-api-path",
+        default="/api/me",
+        help="Etapa 10 (jwt_forgery): rota autenticada por Bearer que recebe os JWTs sintéticos forjados.",
+    )
+    parser.add_argument(
+        "--objects-path",
+        default="/api/orders/{id}",
+        help="Etapa 10 (api_enumeration): rota de objetos com o marcador {id}.",
+    )
     return parser.parse_args(argv)
 
 
@@ -421,6 +438,11 @@ def _run_agent_mode(client: EthicalAdversaryClient, guard: ScopeGuard, args: arg
             signature_probes=corpus,
             campaign_probes=build_campaign(corpus),
             decoy_ip=validate_decoy_ip(args.decoy_ip),
+            auth_probes=(
+                build_bruteforce(args.login_path)
+                + build_jwt_forgery(args.auth_api_path, int(time.time()))
+                + build_enumeration(args.objects_path)
+            ),
         ),
         max_steps=args.max_steps,
     )

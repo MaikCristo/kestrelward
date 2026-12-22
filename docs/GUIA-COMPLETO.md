@@ -56,7 +56,9 @@ O KestrelWard não é um WAF tradicional de assinatura: é um motor de **engano 
 **Postura central (secure-by-default):** o bloqueio de certeza máxima é o **reuso de Canary Credential**. Desde a 0.10.0
 (Etapa 9), o **motor de resposta graduada** pode também bloquear requisições e conter atacantes a partir de uma pontuação
 de confiança (assinaturas + iscas + anomalia corroborada). Ele vem em **Monitor** por padrão (só registra `WouldBlock`)
-e precisa de `Response:Mode = Enforce` para agir. Ver `docs/ACTIVE-RESPONSE.md`.
+e precisa de `Response:Mode = Enforce` para agir. Ver `docs/ACTIVE-RESPONSE.md`. Desde a 0.11.0 (Etapa 10), a mesma
+pontuação recebe os sinais de **abuso de autenticação e de API** (força bruta, credential stuffing, JWT forjado, token
+roubado, enumeração/BOLA). Ver `docs/AUTH-ABUSE.md`.
 
 ---
 
@@ -203,6 +205,11 @@ Seção `KestrelWard` do `appsettings.json` (ligada a `KestrelWardOptions`). Pri
 | `Response:BlockRequestScore` / `ContainActorScore` | `6` / `30` | Limiares de bloqueio da requisição e de contenção do ator. |
 | `Response:AllowlistCidrs` | `[]` | Redes nunca bloqueadas (monitoração, parceiros). CIDR inválido derruba o startup. |
 | `Response:AlertWebhookUrl` / `AlertWebhookSecret` | — | Webhook de alertas de alta fidelidade (HMAC). O segredo só via secret/env. |
+| `AuthAbuse:LoginPaths` | rotas comuns de login | Caminhos de login observados (só `POST`). Ajuste para a sua aplicação (Etapa 10). |
+| `AuthAbuse:AccountFields` | `username`, `email`, `login`, `user`, `cpf` | Campos do corpo que identificam a conta (viram HMAC; nunca registrados). |
+| `AuthAbuse:BruteForceFailuresPerActor` | `10` | Falhas de login por ator em 5 min antes de barrar as próximas tentativas. |
+| `AuthAbuse:ExpectedJwtAlgorithms` | `[]` | Algoritmos de JWT aceitos (ex.: `["HS256"]`); outro algoritmo vira confusão de algoritmo. |
+| `AuthAbuse:EnumerationDistinctIds` / `EnumerationDeniedRatio` | `25` / `0.6` | Enumeração/BOLA: IDs distintos na mesma rota com maioria negada. |
 
 Subseções: `KestrelWard:Postgres` (Deception.Sql) e `KestrelWard:Onnx` (`ModelFilePath`, `Enabled`).
 

@@ -3,6 +3,7 @@ namespace KestrelWard.Core.Middleware;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using KestrelWard.Core.Abuse;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
 using KestrelWard.Core.Detection;
@@ -39,6 +40,7 @@ public sealed class CanaryTrapMiddleware
     private readonly IOcsfSecurityLogger _ocsfLogger;
     private readonly IActiveResponseEngine _responseEngine;
     private readonly HighFidelityAlertPublisher _alertPublisher;
+    private readonly IAuthAbuseDetector _authAbuse;
     private readonly IOptions<KestrelWardOptions> _options;
     private readonly ILogger<CanaryTrapMiddleware> _logger;
 
@@ -57,6 +59,7 @@ public sealed class CanaryTrapMiddleware
         IOcsfSecurityLogger ocsfLogger,
         IActiveResponseEngine responseEngine,
         HighFidelityAlertPublisher alertPublisher,
+        IAuthAbuseDetector authAbuseDetector,
         IOptions<KestrelWardOptions> options,
         ILogger<CanaryTrapMiddleware> logger)
     {
@@ -71,6 +74,7 @@ public sealed class CanaryTrapMiddleware
         _ocsfLogger = ocsfLogger ?? throw new ArgumentNullException(nameof(ocsfLogger));
         _responseEngine = responseEngine ?? throw new ArgumentNullException(nameof(responseEngine));
         _alertPublisher = alertPublisher ?? throw new ArgumentNullException(nameof(alertPublisher));
+        _authAbuse = authAbuseDetector ?? throw new ArgumentNullException(nameof(authAbuseDetector));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -125,9 +129,14 @@ public sealed class CanaryTrapMiddleware
             features.SpecialCharRatio >= opts.SuspiciousSpecialCharRatioThreshold;
         var modelFlaggedAnomaly = anomaly.ModelLoaded && anomaly.IsAnomaly;
 
-        // 5. Etapa 9: resposta graduada. Em Enforce, bloqueia a requisição ou o ator contido antes do backend.
+        // 5. Etapa 10: abuso de autenticação/API conhecido antes do backend (JWT forjado, ator já em força bruta,
+        // stuffing ou enumeração). Só lê o corpo em POST de login, de forma assíncrona e com teto.
+        var auth = await _authAbuse.ObserveRequestAsync(context, sourceIp, context.RequestAborted);
+
+        // 6. Etapa 9: resposta graduada. Em Enforce, bloqueia a requisição ou o ator contido antes do backend.
         var decision = _responseEngine.Evaluate(new ActiveResponseInput(
-            sourceIp, signatures, CanaryTrap: false, ModelAnomaly: modelFlaggedAnomaly, HeuristicAnomaly: isHeuristicAnomaly));
+            sourceIp, signatures, CanaryTrap: false, ModelAnomaly: modelFlaggedAnomaly, HeuristicAnomaly: isHeuristicAnomaly,
+            Behavior: auth.PreSignals));
 
         if (decision.ShouldBlock)
         {
@@ -135,7 +144,8 @@ public sealed class CanaryTrapMiddleware
             if (decision.ShouldLog)
             {
                 var blockedEvent = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
-                    decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious: true);
+                    decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious: true,
+                    authAbuse: ToOcsf(auth, AuthResponseObservation.None));
                 _ocsfLogger.Enqueue(blockedEvent);
                 PublishAlertIfNeeded(blockedEvent, decision);
             }
@@ -144,6 +154,19 @@ public sealed class CanaryTrapMiddleware
         }
 
         await _next(context);
+
+        // 7. Etapa 10: o status do backend revela a falha de login, o token rejeitado e o recurso negado. A requisição
+        // já passou; a evidência soma ao ator (pode contê-lo para as próximas) e os sinais sem ator viram só alerta.
+        var authResult = auth.NeedsResponse && decision.Action != ActiveResponseAction.Contained
+            ? _authAbuse.ObserveResponse(auth, sourceIp, context.Response.StatusCode)
+            : AuthResponseObservation.None;
+        if (authResult.Signals.Count > 0)
+        {
+            decision = Merge(decision, _responseEngine.Evaluate(new ActiveResponseInput(
+                sourceIp, Array.Empty<RequestSignatureMatch>(), Behavior: authResult.Signals, AfterResponse: true)));
+        }
+
+        var authAbuse = ToOcsf(auth, authResult);
 
         var isNoisyInfraOrStaticPath =
             requestPath.StartsWith("/health", StringComparison.OrdinalIgnoreCase) ||
@@ -160,15 +183,77 @@ public sealed class CanaryTrapMiddleware
             return;
         }
 
-        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision;
+        var hasAuthSignals = authAbuse is { Signals.Count: > 0 };
+        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals;
 
-        if (opts.LogAllRequests || isSuspicious)
+        if (opts.LogAllRequests || isSuspicious || authResult.AlertSignals.Count > 0)
         {
             var evt = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
-                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious);
+                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse);
             _ocsfLogger.Enqueue(evt);
             PublishAlertIfNeeded(evt, decision);
+            PublishStandaloneAlerts(evt, sourceIp, authResult.AlertSignals);
         }
+    }
+
+    /// <summary>Combina a decisão de antes do backend com a de depois (a mais severa vence; alertas e motivos se somam).</summary>
+    private static ActiveResponseDecision Merge(ActiveResponseDecision before, ActiveResponseDecision after)
+    {
+        if (after.Action == ActiveResponseAction.None && !after.RaiseAlert)
+        {
+            return before;
+        }
+
+        var primary = after.Action >= before.Action ? after : before;
+        var raised = after.RaiseAlert ? after : before;
+        return primary with
+        {
+            ActorScore = Math.Max(before.ActorScore, after.ActorScore),
+            RequestScore = before.RequestScore + after.RequestScore,
+            Reasons = before.Reasons.Concat(after.Reasons).Distinct(StringComparer.Ordinal).ToArray(),
+            RaiseAlert = before.RaiseAlert || after.RaiseAlert,
+            AlertReason = raised.AlertReason,
+            ContainedUntilUtc = after.ContainedUntilUtc ?? before.ContainedUntilUtc,
+            CircuitOpen = before.CircuitOpen || after.CircuitOpen,
+        };
+    }
+
+    private void PublishStandaloneAlerts(OcsfSecurityEvent trafficEvent, string sourceIp, IReadOnlyList<AbuseSignal> alertSignals)
+    {
+        foreach (var signal in alertSignals)
+        {
+            var reason = "auth_" + signal.Id.Replace("KW-AUTH-", string.Empty, StringComparison.Ordinal)
+                .ToLowerInvariant().Replace('-', '_');
+            var alertDecision = _responseEngine.RaiseStandaloneAlert(sourceIp, reason, new[] { signal.Id });
+            if (alertDecision.RaiseAlert)
+            {
+                _alertPublisher.Publish(trafficEvent, alertDecision, signal.Title, signal.MitreAttackId);
+            }
+        }
+    }
+
+    private OcsfAuthAbuse? ToOcsf(AuthRequestObservation request, AuthResponseObservation response)
+    {
+        if (ReferenceEquals(request, AuthRequestObservation.None))
+        {
+            return null;
+        }
+
+        var all = request.PreSignals.Concat(response.Signals).Concat(response.AlertSignals)
+            .DistinctBy(s => s.Id).ToArray();
+        if (all.Length == 0 && response.LoginOutcome is null)
+        {
+            return null;
+        }
+
+        return new OcsfAuthAbuse(
+            Signals: all.Select(s => s.Id).ToArray(),
+            Cwes: all.Select(s => s.Cwe).Distinct(StringComparer.Ordinal).ToArray())
+        {
+            LoginOutcome = response.LoginOutcome,
+            AccountRef = request.IsLoginAttempt ? _authAbuse.AccountReference(request) : null,
+            JwtAlgorithm = request.Jwt.Algorithm,
+        };
     }
 
     private OcsfSecurityEvent BuildTrafficEvent(
@@ -183,7 +268,8 @@ public sealed class CanaryTrapMiddleware
         ActiveResponseDecision decision,
         bool isHeuristicAnomaly,
         bool modelFlaggedAnomaly,
-        bool isSuspicious)
+        bool isSuspicious,
+        OcsfAuthAbuse? authAbuse = null)
     {
         var topSignature = signatures.Count > 0
             ? signatures.OrderByDescending(s => s.SeverityId).First()
@@ -207,6 +293,12 @@ public sealed class CanaryTrapMiddleware
             severityId = Math.Max(severityId, 4);
         }
 
+        var topAuthSignal = TopAuthSignal(authAbuse);
+        if (topAuthSignal is not null)
+        {
+            severityId = Math.Max(severityId, topAuthSignal.SeverityId);
+        }
+
         // Achado prioriza a assinatura nomeada (maior valor forense), depois o modelo, depois a heurística.
         var findingInfo =
             topSignature is not null
@@ -217,6 +309,14 @@ public sealed class CanaryTrapMiddleware
                     CanaryTokenId: null,
                     CanaryToken: null,
                     CanaryCarrier: null)
+                : topAuthSignal is not null
+                    ? new OcsfFindingInfo(
+                        RuleId: topAuthSignal.Id,
+                        Title: topAuthSignal.Title,
+                        MitreAttackId: topAuthSignal.MitreAttackId,
+                        CanaryTokenId: null,
+                        CanaryToken: null,
+                        CanaryCarrier: null)
                 : decision.Action == ActiveResponseAction.Contained
                     ? new OcsfFindingInfo(
                         RuleId: "KW-RESPONSE-CONTAINED",
@@ -267,7 +367,27 @@ public sealed class CanaryTrapMiddleware
             Engagement = engagement.ToOcsf(),
             Detection = BuildDetection(anomaly, signatures),
             Response = ToOcsf(decision, opts),
+            AuthAbuse = authAbuse,
         };
+    }
+
+    private static AbuseSignal? TopAuthSignal(OcsfAuthAbuse? authAbuse)
+    {
+        if (authAbuse is null || authAbuse.Signals.Count == 0)
+        {
+            return null;
+        }
+
+        AbuseSignal? top = null;
+        foreach (var id in authAbuse.Signals)
+        {
+            if (AuthAbuseSignals.ById.TryGetValue(id, out var signal) && (top is null || signal.SeverityId > top.SeverityId))
+            {
+                top = signal;
+            }
+        }
+
+        return top;
     }
 
     private static (string Action, string Disposition, int ActivityId, int? StatusId) DescribeOutcome(

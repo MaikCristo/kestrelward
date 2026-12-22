@@ -34,6 +34,7 @@ Por requisição (inspirado no *anomaly scoring* do OWASP CRS):
 | Cada família adicional na mesma requisição | +2 |
 | Isca tocada | +4 |
 | Anomalia do modelo ML / heurística | +3 / +1, **só se houver assinatura ou isca** |
+| Sinal de abuso de autenticação/API (Etapa 10: força bruta, JWT forjado, enumeração…) | pela severidade, como uma família (ver [AUTH-ABUSE.md](AUTH-ABUSE.md)) |
 
 Por **ator** (o IP resolvido com segurança): soma das requisições na janela deslizante (`ActorWindowSeconds`, 10 min).
 

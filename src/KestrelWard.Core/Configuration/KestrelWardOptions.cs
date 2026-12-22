@@ -198,4 +198,10 @@ public sealed class KestrelWardOptions
     /// <see cref="ActiveResponseMode.Monitor"/>, que só registra as decisões e não altera o fluxo.
     /// </summary>
     public ActiveResponseOptions Response { get; set; } = new();
+
+    /// <summary>
+    /// Etapa 10: detecção de abuso de autenticação e de API na borda (seção <c>KestrelWard:AuthAbuse</c>). Os sinais
+    /// alimentam a pontuação por ator do motor de resposta; ver <see cref="AuthAbuseOptions"/>.
+    /// </summary>
+    public AuthAbuseOptions AuthAbuse { get; set; } = new();
 }
