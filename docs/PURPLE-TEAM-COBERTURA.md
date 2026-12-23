@@ -1,0 +1,99 @@
+# Pente-fino Purple Team — matriz de cobertura e lacunas (Etapa 17, passo 1)
+
+> Papel: arquiteto Purple Team, honesto. Este documento é o **levantamento** Red (Adversary) × Blue (motor/ML/gateway)
+> contra a matriz pedida. Ele separa o que está **coberto**, **parcial**, **lacuna a implementar** e **fora do escopo
+> de um layer de borda por design** (com a forma honesta de cobrir cada caso). Nenhuma promessa de "pega tudo 100%".
+
+## Princípio honesto que atravessa tudo
+
+O KestrelWard vive na **borda da aplicação/API**. Ele vê **requisições e respostas HTTP**; ele **não** conhece a
+lógica de negócio nem o modelo de autorização do app (quem é dono de qual pedido, qual cupom é válido, qual preço é
+correto). Logo:
+- Vetores de **injeção/exposição** (A01–A10) são território natural dele → cobrimos por assinatura + anomalia.
+- Vetores de **autorização e lógica de negócio** (IDOR real, bypass de pagamento, race de cupom, valor negativo) **não
+  podem ser decididos com certeza na borda** sem contexto do app. O que a borda faz, honestamente, é **detectar o
+  padrão de ataque** (velocidade, enumeração sequencial, muitos 403, campos suspeitos) e **dar o gancho** para o app
+  confirmar. Prometer que a borda "bloqueia IDOR" seria mentira; o que entregamos é **sinal + gancho de integração**.
+
+Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fora de escopo de borda (cobrir por integração).
+
+---
+
+## Categoria 1 — Exploração de Acesso e Lógica
+
+| Vetor | Red testa? | Blue detecta/bloqueia? | Veredito |
+|-------|-----------|------------------------|----------|
+| Enumeração de `/admin`, rotas de recon | ✅ `signature`/recon | ✅ `a05-recon-paths`, `a05-scanner-ua` | ✅ |
+| IDOR/BOLA (IDs sequenciais na URL/JSON) | ✅ `auth_campaign.api_enumeration` | 🟡 velocidade/força-bruta pega o *padrão*; não há sinal dedicado de BOLA (sequência + taxa de 403) | ❌ **sinal BOLA** |
+| Injeção de campo privilegiado (`admin`/`premium`) no cadastro | 🟡 forja JWT `role:admin`; não testa mass-assignment no corpo | ✅ `a04-mass-assignment` | ❌ **cenário Red** de mass-assignment |
+| Valores negativos (`-1` item), preço adulterado | ❌ | ⚪ é lógica de negócio (a borda não sabe o preço certo) | ⚪ **sinal de anomalia** (qtd negativa/absurda) + gancho |
+| Bypass de pagamento (webhook/Pix falso) | ❌ | ⚪ exige validar assinatura do PSP (lógica do app) | ⚪ **cenário Red** + guia de verificação de webhook |
+| Abuso de cupom em paralelo (Race Condition) | ❌ | ⚪ concorrência é no app/DB; a borda não serializa | ⚪ **cenário Red** (prova a trava do app) + sinal de rajada |
+| Força-bruta de códigos (OTP/cupom) | 🟡 brute-force de auth | ✅ rate limiting + `KW-AUTH-BRUTEFORCE` | 🟡 estender a **rotas de código/cupom** |
+| Prompt Injection direto/indireto em endpoints de IA | ❌ | ❌ nenhuma família/guardrail | ❌ **família + guardrail + cenário Red** |
+
+## Categoria 2 — Injeção, APIs e Exposição
+
+| Vetor | Red testa? | Blue detecta/bloqueia? | Veredito |
+|-------|-----------|------------------------|----------|
+| SQLi / XSS / CMDi / SSTI / NoSQLi / LDAPi / XPathi | ✅ `signature_corpus` | ✅ famílias `a03-*` | ✅ |
+| SSRF / OAST / XXE / deserialização / log4shell | ✅ | ✅ `a10-*`, `a05-xxe`, `a08-*`, `a06-jndi` | ✅ |
+| Exposição de `.env`/dotfiles e arquivos sensíveis | ✅ | ✅ `a01-sensitive-files`, `a01-traversal` | ✅ |
+| Vazamento de segredo no Git / bundle frontend | 🟡 CodeGuard (SAST) no CI | ⚪ fora de runtime (é CI/SCM) | 🟡 reforçar **gitleaks + scan de bundle** no CI |
+| Permissões abertas em bucket/DB | ❌ | ⚪ é postura de nuvem (IaC/CSPM), não borda | ⚪ **checagem de postura** (script multi-nuvem, opt-in) |
+| Headers de segurança / CORS mal configurado | ❌ | ❌ não inspeciona resposta nem valida CORS | ❌ **inspeção de resposta** (headers + CORS) |
+| Upload malicioso | 🟡 `workload` web shell (hit pós-upload) | ✅ `a05-webshell`; 🟡 não inspeciona conteúdo do upload | 🟡 **regras de upload** (extensão/magic bytes/tamanho) |
+| CSRF | ❌ | 🟡 pode checar Origin/Referer/SameSite, não faz | ❌ **sinal CSRF** (Origin/Referer em mutações) |
+| SCA (dependências desatualizadas) | n/a | 🟡 `dotnet list --vulnerable` manual | ❌ **job SCA** no CI (.NET + pip) |
+| Vazamento de stack trace em erros | ❌ | ❌ não inspeciona corpo de resposta | ❌ **inspeção de resposta** (stack-trace/segredo) |
+
+## Categoria 3 — Detecção e Bloqueio em Tempo Real
+
+| Requisito | Estado | Veredito |
+|-----------|--------|----------|
+| Rate limiting / picos de requisição | ✅ `KW-L7-*` + detector de flood (Etapa 12) | ✅ |
+| Adivinhação repetida de códigos/cupons | 🟡 cobre auth; não há regra específica de cupom/código | 🟡 estender rate a rotas de código |
+| Payloads anômalos antes da lógica de negócio | ✅ assinaturas + anomalia ML (Etapa 5/14) na borda | ✅ |
+| Logs estruturados, imutáveis, sem PII | ✅ OCSF + trilha encadeada por hash (Responder) + sanitização de PII | ✅ |
+| Alimenta alertas/playbooks em tempo real | ✅ alertas alta-fidelidade + MCP + SIEM (Etapa 16) | ✅ |
+
+## Categoria 4 — Governança, Guardrails e Conformidade
+
+| Requisito | Estado | Veredito |
+|-----------|--------|----------|
+| Red Team com allowlist de alvos + kill-switch | ✅ `scope_guard` (allowlist assinada) + kill-switch | ✅ |
+| Não causar indisponibilidade real em prod | ✅ regras CLAUDE.md + escopo; flood só no lab | ✅ |
+| TLS ativo | ❌ não há checagem automatizada | ❌ **checagem de postura TLS** (opt-in) |
+| Retenção/exclusão de dados funcionando | 🟡 TTL de canary; sem teste de retenção/exclusão | ❌ **prova de retenção** |
+| Avisos de transparência de IA | 🟡 `EngagementLabeling` é só telemetria | 🟡 documentar + cabeçalho opcional de transparência |
+
+---
+
+## O que a Etapa 17 vai implementar (das lacunas ❌ priorizadas)
+
+Ordem proposta (do maior valor/menor risco ao mais integrado):
+
+1. **Prompt injection** — nova família de assinaturas `a?-prompt-injection.yaml` (padrões diretos e indiretos:
+   "ignore previous instructions", exfiltração de system prompt, delimitadores) + cenário Red + guardrail no
+   `KestrelWard.Analyst` (a IA já tem guarda de saída; adicionar guarda de **entrada** para conteúdo recuperado).
+2. **Inspeção de resposta** (opt-in, fora do hot-path crítico): detectar **stack trace** e **segredos** vazando no
+   corpo/headers de erro, e **CORS**/headers de segurança ausentes/perigosos. Emite alerta (não reescreve a resposta
+   por padrão — honestidade sobre latência).
+3. **Sinal BOLA/IDOR** — detector comportamental: acesso sequencial a IDs + taxa de 403/404 por ator → alerta
+   `KW-AUTH-BOLA` + gancho de confirmação para o app.
+4. **Sinal CSRF** — em mutações (POST/PUT/DELETE) sem `Origin`/`Referer` de mesma origem → alerta `KW-AUTH-CSRF`.
+5. **Regras de upload** — extensão/magic-bytes/tamanho em rotas de upload.
+6. **Cenários Red** que faltam (mass-assignment no corpo, bypass de pagamento/webhook, race de cupom, valor negativo):
+   provam **as travas do app**, com o lab exercendo a lógica — honestidade: a borda dá o sinal, o app decide.
+7. **CI**: job **SCA** (.NET + pip) e **gitleaks**; e o **conserto dos 57 testes que falham só no Linux** (a CI está
+   vermelha desde o merge #17 — o gate está, na prática, desligado; isso é prioridade de segurança do nosso próprio
+   sistema, pois regressões entram sem barreira).
+8. **Checagens de postura** (opt-in, multi-nuvem): TLS ativo, buckets/DB sem permissão aberta — como script de
+   conformidade, não como bloqueio de borda.
+
+## Plano de validação ponta-a-ponta (a detalhar na implementação)
+
+Uma simulação Purple Team única (`adversary.py purple --lab`) que: sobe o lab, roda cada cenário Red, e **afirma** que
+cada ataque gerou o alerta/bloqueio esperado no OCSF — um teste verde = "este vetor é detectado e mitigado". Para os
+vetores ⚪ (lógica de negócio), o verde prova que **a trava do app** segurou e **o sinal da borda** disparou, deixando
+explícito o limite.
