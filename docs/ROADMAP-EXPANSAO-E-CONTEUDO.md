@@ -57,7 +57,7 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 | 10 ✅ | `123315` | Abuso de autenticação/API na borda (força bruta, stuffing, JWT forjado, BOLA) — **FEITA** | Médio | ⭐⭐⭐⭐ |
 | 11 ✅ | `123316` | **Contenção de workload**: isolar contêiner/revisão via Responder fora de banda — **FEITA** | Alto | ⭐⭐⭐⭐⭐ (resposta a incidente real) |
 | 12 ✅ | `123317` | Abuso/flood L7 + hooks de mitigação (NÃO "anti-DDoS") — **FEITA** | Médio | ⭐⭐⭐ |
-| 13 | `123318` | Threat-intel agendado + regras propostas (aprovação humana) | Médio-alto | ⭐⭐⭐⭐⭐ (história "acompanha o mundo") |
+| 13 ✅ | `123318` | Threat-intel agendado + regras propostas (aprovação humana) — **FEITA** (job agnóstico de nuvem; 5 feeds; portão de aprovação no motor + Ed25519) | Médio-alto | ⭐⭐⭐⭐⭐ (história "acompanha o mundo") |
 | 14 | `123319` | Loop de retreino de ML automatizado e medido (MLOps) | Médio | ⭐⭐⭐ |
 | 15 | `123320` | Assistente RAG (provedor free+pago, LangChain/LlamaIndex, LLMOps) | Alto | ⭐⭐⭐⭐⭐ (a "nossa IA") |
 | 16 | `123321` | Correlação + dashboard SOC + conectores SIEM | Alto | ⭐⭐⭐⭐ |
@@ -306,8 +306,9 @@ Narrativa **ataque → detecção → contenção → IA explica**:
 ---
 
 ## 5. Próximo passo
-Etapas 8 (`123313`) a 12 (`123317`) concluídas. Próxima: **Etapa 13** (`123318`, threat-intel agendado + proposta de
-regras com aprovação humana). Depois da 17, a **Etapa 18** (`123323`, sensor de runtime plugável). Lembrete de
+Etapas 8 (`123313`) a 13 (`123318`) concluídas. Próxima: **Etapa 14** (`123319`, loop de retreino de ML automatizado
+e medido — MLOps, com deploy do novo modelo gated por aprovação). Depois da 17, a **Etapa 18** (`123323`, sensor de
+runtime plugável). Lembrete de
 posicionamento: o KestrelWard é agnóstico de nuvem (GCP, AWS, Azure e outros) e de linguagem (via Gateway); toda
 integração com provedor sai com o equivalente de cada nuvem. Pendências: provas das Etapas 8 a 11 no SEC/GCP (na 11, o Responder contra a API real do Cloud
 Run, com conta de serviço própria) e merge das branches do verb.

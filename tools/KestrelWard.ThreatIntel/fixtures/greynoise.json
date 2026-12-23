@@ -1,0 +1,20 @@
+{
+  "complete": true,
+  "count": 2,
+  "data": [
+    {
+      "ip": "192.0.2.44",
+      "classification": "malicious",
+      "name": "Unknown",
+      "last_seen": "2026-12-20",
+      "tags": ["Web Crawler", "Path Traversal Attempt"]
+    },
+    {
+      "ip": "192.0.2.91",
+      "classification": "malicious",
+      "name": "Unknown",
+      "last_seen": "2026-12-20",
+      "tags": ["SQL Injection Attempt"]
+    }
+  ]
+}
