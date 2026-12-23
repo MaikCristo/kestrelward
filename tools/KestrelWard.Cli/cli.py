@@ -5,6 +5,7 @@ KestrelWard CLI — Central de Observabilidade, Evolução ML, Postura de Segura
 Comandos para times de Engenharia, SegInfo e Decisão:
   - logs:      inspeciona eventos OCSF (.jsonl) com filtros de severidade, ação e MITRE ATT&CK.
   - ml-status: exibe a curva de evolução do modelo IsolationForest/ONNX (training_history.jsonl).
+  - ml-registry: linhagem de modelos (MLOps): versões, qual está em produção, deriva (PSI) e aprovação humana.
   - report:    gera relatório executivo e técnico (Markdown/JSON) com rotas visadas e plano de correção.
   - posture:   executa checagem passiva e não-destrutiva de postura HTTP OWASP (headers + canary) sob ScopeGuard.
   - validate-rules: lint estrutural de pré-voo do YAML de Canary Traps (complementa o validador autoritativo do Core).
@@ -94,6 +95,37 @@ def cmd_ml_status(args: argparse.Namespace) -> int:
         delta_str = "baseline" if prev_gap is None else f"{gap - prev_gap:+.4f}"
         prev_gap = gap
         print(f"#{idx:<5} {ts:<20} {real:<7} {canaries:<7} {norm:<8.4f} {anom:<9.4f} {gap:<8.4f} {delta_str}")
+    return 0
+
+
+def cmd_ml_registry(args: argparse.Namespace) -> int:
+    """Mostra a linhagem de modelos (MLOps, Etapa 14): versões, qual está em produção, deriva e recomendação."""
+    path = args.registry
+    if not path.is_file():
+        print(
+            f"Nenhum registro de modelos em '{path}'.\n"
+            "Execute: python ml-pipeline/retrain_job.py --input logs/kestrelward-ocsf.jsonl"
+        )
+        return 0
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    versions = doc.get("versions", [])
+    prod = next((v for v in versions if v.get("status") == "production"), None)
+    print(f"=== Registro de Modelos KestrelWard (MLOps) | {len(versions)} versão(ões) ===")
+    print(f"Produção vigente: {'v' + str(prod['version']) if prod else '(nenhuma — aguardando aprovação humana)'}")
+    print(f"{'VERSÃO':<8} {'STATUS':<12} {'TREINADO (UTC)':<21} {'REAIS':<7} {'GAP':<8} {'DERIVA':<13} {'FINGERPRINT'}")
+    print("-" * 92)
+    for v in versions:
+        drift = (v.get("drift") or {}).get("overall_level", "-")
+        gap = (v.get("metrics") or {}).get("separation_gap", 0.0)
+        real = (v.get("sample_counts") or {}).get("real", 0)
+        ts = str(v.get("trained_at", ""))[:19].replace("T", " ")
+        print(f"v{str(v.get('version')):<7} {v.get('status',''):<12} {ts:<21} {real:<7} {gap:<8.4f} "
+              f"{drift:<13} {str(v.get('data_fingerprint',''))[:12]}")
+    cand = [v for v in versions if v.get("status") == "candidate"]
+    if cand:
+        print(f"\n{len(cand)} candidato(s) aguardando aprovação humana. Promova com: "
+              "python ml-pipeline/promote_model.py promote ...")
+        print("A produção NÃO muda sozinha: a troca exige token Ed25519 de um aprovador humano.")
     return 0
 
 
@@ -408,6 +440,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_ml = sub.add_parser("ml-status", help="Exibe histórico quantitativo de evolução da ML (ONNX).")
     p_ml.add_argument("--history", type=Path, default=REPO_ROOT / "ml-pipeline" / "models" / "training_history.jsonl")
     p_ml.set_defaults(func=cmd_ml_status)
+
+    p_reg = sub.add_parser("ml-registry", help="Linhagem de modelos (MLOps): versões, produção, deriva, aprovação.")
+    p_reg.add_argument("--registry", type=Path, default=REPO_ROOT / "ml-pipeline" / "models" / "registry.json")
+    p_reg.set_defaults(func=cmd_ml_registry)
 
     p_rep = sub.add_parser("report", help="Gera relatório executivo/técnico com recomendações OWASP/MITRE.")
     p_rep.add_argument("--input", type=Path, default=REPO_ROOT / "logs" / "kestrelward-ocsf.jsonl")

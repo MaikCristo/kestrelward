@@ -5,6 +5,15 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [Etapa 14] — 2026-12-23 (MLOps, sem mudança no pacote Core)
+
+Etapa 14 (ticket **KestrelWard-123319**): **loop de retreino de ML automatizado e medido (MLOps)**. Novo job agnóstico
+de nuvem (`ml-pipeline/retrain_job.py`) retreina o IsolationForest numa janela deslizante do OCSF, **versiona** modelos
+num registro (`models/registry.json`) com proveniência (fingerprint dos dados), mede **deriva (PSI)** vs. a produção e
+**recomenda** — mas **nunca promove**. A troca do `.onnx` que o .NET carrega exige **token Ed25519 de um aprovador
+humano** (`promote_model.py`). Exposição: CLI `ml-registry` e ferramenta MCP `list_model_versions`. **Sem alteração no
+`KestrelWard.Core`** (o deploy é só a troca do arquivo de modelo), então **não há novo pacote** nem mudança no verb.
+
 ## [0.14.0] — 2026-12-23
 
 Etapa 13 (ticket **KestrelWard-123318**): **threat-intel agendado + proposta de regras com aprovação humana**. Um job

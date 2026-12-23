@@ -89,7 +89,7 @@ Tudo acima **+**:
 - **`KestrelWard.Adversary`** sozinho, apontado **apenas** para um alvo autorizado (nunca produção).
 
 ### 🧰 Ferramental transversal
-- **`KestrelWard.Cli`** (Python) — observabilidade: `logs`, `ml-status`, `report`, `posture`, `validate-rules`.
+- **`KestrelWard.Cli`** (Python) — observabilidade: `logs`, `ml-status`, `ml-registry`, `report`, `posture`, `validate-rules`, `signatures`.
 - **`KestrelWard.McpServer`** (Python) — ponte **MCP** entre uma **LLM Blue Team** (Claude Code / Antigravity)
   e os logs OCSF + Jira, com **autenticação por token** (escopos read/write).
 - **`ml-pipeline/`** (Python) — treino do IsolationForest→ONNX e extração de datasets (RAG/fine-tuning).
@@ -335,6 +335,16 @@ Tráfego real/testes  ──(LogAllRequests=true)──►  OCSF .jsonl  ──�
 4. **Acompanhar a evolução:**
    ```bash
    python tools/KestrelWard.Cli/cli.py ml-status    # histórico quantitativo da ML (ONNX)
+   python tools/KestrelWard.Cli/cli.py ml-registry  # linhagem de modelos (MLOps): produção, deriva, aprovação
+   ```
+4b. **Retreino automatizado (MLOps, Etapa 14).** O job `ml-pipeline/retrain_job.py` retreina numa janela deslizante do
+   OCSF, versiona o modelo, mede **deriva (PSI)** vs. a produção e **recomenda** — mas **nunca troca** o modelo sozinho.
+   A troca do `.onnx` que o .NET carrega exige **aprovação humana assinada** (`promote_model.py`, token Ed25519). É um
+   CLI agnóstico de nuvem (agende com Cloud Scheduler, EventBridge, Container Apps Job ou cron). Guia: `docs/MLOPS.md`.
+   ```bash
+   python ml-pipeline/retrain_job.py --input logs/kestrelward-ocsf.jsonl --window-days 14  # registra candidato
+   python ml-pipeline/promote_model.py approve --version N --out approval.json             # aprovador humano assina
+   python ml-pipeline/promote_model.py promote --version N --approval approval.json --approver-pubkey <pub>
    ```
 5. **Datasets (RAG/fine-tuning):**
    ```bash

@@ -1,0 +1,5 @@
+# Artefatos gerados pelo loop de MLOps não são versionados como código.
+*.onnx
+registry.json
+training_history.jsonl
+versions/
