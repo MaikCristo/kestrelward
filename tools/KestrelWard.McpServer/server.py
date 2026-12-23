@@ -7,6 +7,7 @@ Ferramentas expostas via MCP (todas exigem um token de capacidade — ver auth.p
   - get_recent_ocsf_events       [read]  consulta eventos OCSF (.jsonl) com filtros.
   - summarize_attack_telemetry   [read]  sumariza técnicas MITRE ATT&CK, IPs ativos e métricas ML.
   - list_canary_breaches         [read]  lista alertas críticos de reuso de Canary Credentials.
+  - list_kill_chains             [read]  correlaciona eventos por ator numa kill-chain (recon->...->contenção).
   - recommend_defensive_rule     [read]  sugere regras defensivas mapeadas para MITRE ATT&CK.
   - create_jira_security_ticket  [write] cria (ou simula) ticket de incidente no Jira Cloud.
 
@@ -570,6 +571,38 @@ def list_model_versions(registry_file: str = "", auth_token: str = "") -> dict[s
     }
 
 
+def list_kill_chains(log_file: str = "", significant_only: bool = True, limit: int = 20,
+                     auth_token: str = "") -> dict[str, Any]:
+    """Etapa 16: correlaciona os eventos OCSF por ator numa kill-chain (recon -> tentativa -> canary -> reuso ->
+    contenção) e lista os casos. `significant_only` traz só os casos com reuso confirmado, contenção ou cadeia >=3
+    estágios. É ANÁLISE: não decide bloqueio (isso é do motor). Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "list_kill_chains")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
+    import sys as _sys
+    soc_dir = str((Path(__file__).resolve().parents[1] / "KestrelWard.Soc"))
+    if soc_dir not in _sys.path:
+        _sys.path.insert(0, soc_dir)
+    try:
+        import correlate as _corr  # noqa: PLC0415
+    except ImportError as ex:
+        return {"status": "error", "reason": f"módulo de correlação indisponível: {ex}"}
+
+    path = Path(log_file) if log_file else DEFAULT_OCSF_LOG
+    cases = _corr.correlate(_corr.load_events(path))
+    shown = [c for c in cases if c.significant] if significant_only else cases
+    clamped = max(1, min(limit, 100))
+    return {
+        "total_cases": len(cases),
+        "significant_cases": sum(1 for c in cases if c.significant),
+        "findings": _corr.correlation_findings(cases),
+        "cases": [c.to_json() for c in shown[:clamped]],
+        "honest_note": "Correlação é análise sobre a telemetria; a contenção é do motor (Etapa 9/11), com humano no "
+                       "controle. Reuso de credencial isca = malícia confirmada.",
+    }
+
+
 def create_jira_security_ticket(
     summary: str,
     description: str,
@@ -737,6 +770,7 @@ def build_mcp_server() -> Any:
     server.tool()(recommend_rate_limit_rule)
     server.tool()(list_intel_proposals)
     server.tool()(list_model_versions)
+    server.tool()(list_kill_chains)
     server.tool()(create_jira_security_ticket)
     server.tool()(recommend_defensive_rule)
     return server

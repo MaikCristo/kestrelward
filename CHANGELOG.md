@@ -5,6 +5,21 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [Etapa 16] — 2026-12-23 (SOC: correlação, dashboard e SIEM; sem mudança no pacote Core)
+
+### Adicionado
+- `tools/KestrelWard.Soc/` (stdlib-only): **correlação de kill-chain** por ator (recon → tentativa → canary → reuso →
+  contenção), com findings `KW-CORR-KILLCHAIN` para casos significativos (reuso, contenção ou cadeia ≥3 estágios).
+- **Dashboard SOC** estático, offline e auto-contido (sem servidor/JS/CDN; dados escapados contra XSS).
+- **Conectores SIEM**: Splunk (HEC), Elastic (`_bulk`), Loki (streams) e Chronicle (GCP). Envio **opt-in** com
+  credenciais só do ambiente; sem `--push`, apenas formata.
+- MCP `list_kill_chains` (escopo `read`) expõe as kill-chains ao analista Blue Team.
+- Docs: `docs/SOC-CORRELATION.md`, ADR 018, prova `docs/provas/etapa16-soc-correlacao.md`.
+
+### Observações
+- **Sem mudança no `KestrelWard.Core`** → sem novo pacote; `verb` inalterado. Correlação/dashboard/export são análise
+  fora do hot-path; a contenção segue no motor (Etapas 9/11), com humano no controle.
+
 ## [Etapa 15] — 2026-12-23 (assistente RAG, sem mudança no pacote Core)
 
 Etapa 15 (ticket **KestrelWard-123320**): **assistente RAG — a "nossa IA" analista** (`tools/KestrelWard.Analyst/`).
