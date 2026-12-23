@@ -199,6 +199,24 @@ public sealed class KestrelWardOptions
     public int MaxBodyInspectionBytes { get; set; } = 64 * 1024;
 
     /// <summary>
+    /// Etapa 17: habilita a inspeção da <b>resposta</b> (stack-trace, formato de segredo, CORS curinga com
+    /// credenciais, divulgação de versão) que sai para o cliente. Padrão: <c>false</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Somente alerta:</b> a resposta <b>nunca</b> é alterada nem bloqueada — já foi gerada pelo backend.
+    /// Os achados vão para o campo OCSF <c>response_findings</c> para o operador corrigir a origem.</para>
+    /// <para><b>Custo:</b> captura apenas os primeiros <see cref="MaxResponseInspectionBytes"/> bytes de respostas
+    /// textuais (o resto passa direto, sem buffering) e inspeciona os cabeçalhos. Por isso é opt-in.</para>
+    /// </remarks>
+    public bool ResponseInspectionEnabled { get; set; }
+
+    /// <summary>
+    /// Etapa 17: bytes iniciais da resposta capturados para inspeção (o restante passa direto, sem buffer). Padrão:
+    /// 32&#160;KiB. Limitado a [1&#160;KiB, 512&#160;KiB].
+    /// </summary>
+    public int MaxResponseInspectionBytes { get; set; } = 32 * 1024;
+
+    /// <summary>
     /// Etapa 5: habilita a pontuação pelo motor de detecção de anomalias (ex.: modelo ONNX via
     /// <c>KestrelWard.Detection.Onnx</c>). Padrão: <c>true</c>. Sem um backend concreto registrado, o motor fica
     /// inerte. É somente detecção/telemetria — não altera decisões de bloqueio.

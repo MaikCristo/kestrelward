@@ -179,7 +179,8 @@ public sealed class CanaryTrapMiddleware
             return;
         }
 
-        await _next(context);
+        // Etapa 17: envolve o backend para inspecionar a RESPOSTA (alerta-apenas). Sem a flag, chama o next direto.
+        var responseFindings = await InvokeNextWithResponseInspectionAsync(context, opts);
 
         // 7. Etapa 10: o status do backend revela a falha de login, o token rejeitado e o recurso negado. A requisição
         // já passou; a evidência soma ao ator (pode contê-lo para as próximas) e os sinais sem ator viram só alerta.
@@ -220,12 +221,12 @@ public sealed class CanaryTrapMiddleware
         }
 
         var hasAuthSignals = authAbuse is { Signals.Count: > 0 };
-        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals || webShell || flood.HasSignals || bodySignatures.Count > 0;
+        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals || webShell || flood.HasSignals || bodySignatures.Count > 0 || responseFindings.Count > 0;
 
         if (opts.LogAllRequests || isSuspicious || authResult.AlertSignals.Count > 0 || flood.AlertSignals.Count > 0)
         {
             var evt = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
-                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse, l7Flood, bodySignatures);
+                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse, l7Flood, bodySignatures, responseFindings);
             if (webShell)
             {
                 var outcome = _workload.Report(
@@ -359,7 +360,8 @@ public sealed class CanaryTrapMiddleware
         bool isSuspicious,
         OcsfAuthAbuse? authAbuse = null,
         OcsfL7Flood? l7Flood = null,
-        IReadOnlyList<RequestSignatureMatch>? bodySignatures = null)
+        IReadOnlyList<RequestSignatureMatch>? bodySignatures = null,
+        IReadOnlyList<string>? responseFindings = null)
     {
         var topSignature = signatures.Count > 0
             ? signatures.OrderByDescending(s => s.SeverityId).First()
@@ -469,7 +471,7 @@ public sealed class CanaryTrapMiddleware
             FindingInfo = findingInfo,
             MlFeatures = features,
             Engagement = engagement.ToOcsf(),
-            Detection = BuildDetection(anomaly, signatures, bodySignatures),
+            Detection = BuildDetection(anomaly, signatures, bodySignatures, responseFindings),
             Response = ToOcsf(decision, opts),
             AuthAbuse = authAbuse,
             L7Flood = l7Flood,
@@ -761,6 +763,59 @@ public sealed class CanaryTrapMiddleware
             : _signatureInspector.InspectBody(System.Text.Encoding.UTF8.GetString(buffer, 0, read));
     }
 
+    /// <summary>
+    /// Etapa 17: chama o backend; se a inspeção de resposta estiver ligada, captura os primeiros bytes (sem bufferizar
+    /// a resposta inteira) e inspeciona cabeçalhos + corpo por vazamentos. <b>Alerta-apenas</b>: a resposta nunca é
+    /// alterada nem bloqueada. Retorna os códigos de achado (vazio quando desligado ou nada encontrado).
+    /// </summary>
+    private async ValueTask<IReadOnlyList<string>> InvokeNextWithResponseInspectionAsync(HttpContext context, KestrelWardOptions opts)
+    {
+        if (!opts.ResponseInspectionEnabled)
+        {
+            await _next(context);
+            return Array.Empty<string>();
+        }
+
+        var cap = Math.Clamp(opts.MaxResponseInspectionBytes, 1024, 512 * 1024);
+        var originalBody = context.Response.Body;
+        var capture = new ResponseCaptureStream(originalBody, cap);
+        context.Response.Body = capture;
+        try
+        {
+            await _next(context);
+        }
+        finally
+        {
+            context.Response.Body = originalBody;
+        }
+
+        try
+        {
+            var body = IsInspectableResponseContentType(context.Response.ContentType)
+                ? capture.GetCapturedText()
+                : null;
+            return ResponseLeakInspector.Inspect(context.Response.Headers, body);
+        }
+        finally
+        {
+            capture.ReturnBuffer();
+        }
+    }
+
+    /// <summary>Tipos textuais de resposta que valem inspeção de corpo (stack-trace/segredo). Binários são ignorados.</summary>
+    private static bool IsInspectableResponseContentType(string? contentType)
+    {
+        if (string.IsNullOrEmpty(contentType))
+        {
+            return false;
+        }
+
+        return contentType.Contains("json", StringComparison.OrdinalIgnoreCase)
+            || contentType.Contains("xml", StringComparison.OrdinalIgnoreCase)
+            || contentType.Contains("html", StringComparison.OrdinalIgnoreCase)
+            || contentType.StartsWith("text/", StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Tipos de conteúdo textuais onde payloads de injeção/prompt chegam. Binários são ignorados.</summary>
     private static bool IsInspectableBodyContentType(string? contentType)
     {
@@ -780,7 +835,8 @@ public sealed class CanaryTrapMiddleware
     private static OcsfDetection BuildDetection(
         AnomalyScore anomaly,
         IReadOnlyList<RequestSignatureMatch> signatures,
-        IReadOnlyList<RequestSignatureMatch>? bodySignatures = null) =>
+        IReadOnlyList<RequestSignatureMatch>? bodySignatures = null,
+        IReadOnlyList<string>? responseFindings = null) =>
         new(
             ModelLoaded: anomaly.ModelLoaded,
             ModelFlaggedAnomaly: anomaly.ModelLoaded && anomaly.IsAnomaly,
@@ -791,6 +847,9 @@ public sealed class CanaryTrapMiddleware
             Cwes = signatures.Select(s => s.Cwe).OfType<string>().Distinct(StringComparer.Ordinal).ToArray(),
             BodySignatures = bodySignatures is { Count: > 0 }
                 ? bodySignatures.Select(s => s.SignatureId).ToArray()
+                : Array.Empty<string>(),
+            ResponseFindings = responseFindings is { Count: > 0 }
+                ? responseFindings.ToArray()
                 : Array.Empty<string>(),
         };
 

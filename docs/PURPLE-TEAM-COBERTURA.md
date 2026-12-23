@@ -41,11 +41,11 @@ Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fo
 | Exposição de `.env`/dotfiles e arquivos sensíveis | ✅ | ✅ `a01-sensitive-files`, `a01-traversal` | ✅ |
 | Vazamento de segredo no Git / bundle frontend | 🟡 CodeGuard (SAST) no CI | ⚪ fora de runtime (é CI/SCM) | 🟡 reforçar **gitleaks + scan de bundle** no CI |
 | Permissões abertas em bucket/DB | ❌ | ⚪ é postura de nuvem (IaC/CSPM), não borda | ⚪ **checagem de postura** (script multi-nuvem, opt-in) |
-| Headers de segurança / CORS mal configurado | ❌ | ❌ não inspeciona resposta nem valida CORS | ❌ **inspeção de resposta** (headers + CORS) |
+| Headers de segurança / CORS mal configurado | ❌ | ✅ **inspeção de resposta** (`ResponseInspectionEnabled`): CORS curinga+credenciais e divulgação de versão viram `response_findings` (alerta) | ✅ Etapa 17 (monitor/alerta) |
 | Upload malicioso | 🟡 `workload` web shell (hit pós-upload) | ✅ `a05-webshell`; 🟡 não inspeciona conteúdo do upload | 🟡 **regras de upload** (extensão/magic bytes/tamanho) |
 | CSRF | ❌ | 🟡 pode checar Origin/Referer/SameSite, não faz | ❌ **sinal CSRF** (Origin/Referer em mutações) |
 | SCA (dependências desatualizadas) | n/a | 🟡 `dotnet list --vulnerable` manual | ❌ **job SCA** no CI (.NET + pip) |
-| Vazamento de stack trace em erros | ❌ | ❌ não inspeciona corpo de resposta | ❌ **inspeção de resposta** (stack-trace/segredo) |
+| Vazamento de stack trace / segredo em erros | ❌ | ✅ **inspeção de resposta** (`ResponseInspectionEnabled`): stack-trace e formatos de segredo nos 1ºs bytes da resposta viram `response_findings` (alerta, sem logar o valor) | ✅ Etapa 17 (monitor/alerta) |
 
 ## Categoria 3 — Detecção e Bloqueio em Tempo Real
 

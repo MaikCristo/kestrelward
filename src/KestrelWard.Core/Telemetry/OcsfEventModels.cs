@@ -279,6 +279,15 @@ public sealed record OcsfDetection(
     /// </summary>
     [JsonPropertyName("body_signatures")]
     public IReadOnlyList<string> BodySignatures { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Etapa 17: vazamentos detectados na <b>resposta</b> que saiu para o cliente (stack-trace, formato de segredo,
+    /// CORS curinga com credenciais, divulgação de versão). <b>Somente alerta</b>: a resposta não é alterada nem
+    /// bloqueada; serve para o operador corrigir a origem. Carrega só o código do achado (nunca o valor). Vazio
+    /// quando a inspeção de resposta está desligada.
+    /// </summary>
+    [JsonPropertyName("response_findings")]
+    public IReadOnlyList<string> ResponseFindings { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>
