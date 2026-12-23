@@ -5,6 +5,15 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [0.14.0] — 2026-12-23
+
+Etapa 13 (ticket **KestrelWard-123318**): **threat-intel agendado + proposta de regras com aprovação humana**. Um job
+agnóstico de nuvem (`tools/KestrelWard.ThreatIntel/`) puxa feeds públicos (CISA KEV, NVD, MITRE ATT&CK, abuse.ch,
+GreyNoise), normaliza, armazena numa base encadeada por hash e **propõe** assinaturas/reputação/notas de cobertura.
+**Nada vindo da web se aplica sozinho:** o `SignatureCatalog` passa a **recusar carregar** famílias com `status`
+diferente de `approved`, e a promoção exige token Ed25519 de um aprovador humano. **`KestrelWard.Core` 0.13.0 → 0.14.0.**
+`Deception.Sql` 0.2.0 e `Detection.Onnx` 0.6.0 inalterados. Ferramenta MCP nova: `list_intel_proposals` (escopo `read`).
+
 ## [0.13.0] — 2026-12-23
 
 Etapa 12 (ticket **KestrelWard-123317**): **abuso e flood na camada 7**. Rajada, flood sustentado e martelo de rota

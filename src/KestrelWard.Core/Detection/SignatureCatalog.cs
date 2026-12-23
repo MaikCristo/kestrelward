@@ -280,6 +280,18 @@ public sealed class SignatureCatalog
             throw new SignatureCatalogException(source, new[] { "campo 'family' obrigatório" });
         }
 
+        // Portão de aprovação humana (Etapa 13): uma família proposta por threat-intel NÃO entra no motor vivo.
+        // Só um humano promovendo a proposta — mudando 'status' para 'approved' ou removendo o campo — a libera.
+        if (!string.IsNullOrWhiteSpace(doc.Status) &&
+            !doc.Status.Equals("approved", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new SignatureCatalogException(source, new[]
+            {
+                $"família '{doc.Family}' tem status '{doc.Status}': uma proposta de threat-intel não pode ser " +
+                "carregada no catálogo vivo antes da aprovação humana (promova para 'approved' ou remova o campo)."
+            });
+        }
+
         if (doc.CatalogVersion != 1)
         {
             errors.Add($"catalog_version não suportada: {doc.CatalogVersion} (esperado 1)");
@@ -413,6 +425,7 @@ public sealed class SignatureCatalog
     private sealed class CatalogFileDto
     {
         public int CatalogVersion { get; set; }
+        public string? Status { get; set; }
         public string? Family { get; set; }
         public string? Category { get; set; }
         public string? Owasp { get; set; }

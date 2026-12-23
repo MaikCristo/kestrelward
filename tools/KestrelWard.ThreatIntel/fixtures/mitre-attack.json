@@ -1,0 +1,26 @@
+{
+  "type": "bundle",
+  "id": "bundle--fixture",
+  "objects": [
+    {
+      "type": "attack-pattern",
+      "name": "Exploit Public-Facing Application",
+      "x_mitre_is_subtechnique": false,
+      "external_references": [
+        {"source_name": "mitre-attack", "external_id": "T1190", "url": "https://attack.mitre.org/techniques/T1190"}
+      ]
+    },
+    {
+      "type": "attack-pattern",
+      "name": "Endpoint Denial of Service: Application Exhaustion Flood",
+      "x_mitre_is_subtechnique": true,
+      "external_references": [
+        {"source_name": "mitre-attack", "external_id": "T1499.002", "url": "https://attack.mitre.org/techniques/T1499/002"}
+      ]
+    },
+    {
+      "type": "intrusion-set",
+      "name": "ShouldBeIgnored"
+    }
+  ]
+}

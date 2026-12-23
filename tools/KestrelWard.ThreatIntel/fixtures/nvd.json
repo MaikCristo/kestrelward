@@ -1,0 +1,29 @@
+{
+  "resultsPerPage": 1,
+  "totalResults": 1,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2026-40055",
+        "published": "2026-12-15T10:00:00.000",
+        "lastModified": "2026-12-16T12:00:00.000",
+        "descriptions": [
+          {"lang": "en", "value": "SQL injection in ExampleShop search endpoint via the q parameter using UNION SELECT."}
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {"cvssData": {"baseScore": 9.8, "baseSeverity": "CRITICAL"}}
+          ]
+        },
+        "weaknesses": [
+          {"description": [{"lang": "en", "value": "CWE-89"}]}
+        ],
+        "references": [
+          {"url": "https://example.com/nvd/40055"}
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 """Testes da autenticação/autorização do KestrelWard MCP Server (Etapa 6)."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -313,3 +314,40 @@ def test_rate_limit_recommendation_is_multicloud():
     aws = server.recommend_rate_limit_rule("AWS-WAF", auth_token=OP)
     assert "RateBasedStatement" in aws["recommendation"]
     assert server.recommend_rate_limit_rule("x", auth_token="y")["status"] == "unauthorized"
+
+
+def _make_proposals(tmp_path):
+    """Gera um diretório de propostas real rodando o job de threat-intel contra as fixtures."""
+    import sys
+    ti = str((Path(__file__).resolve().parents[1] / "KestrelWard.ThreatIntel"))
+    sys.path.insert(0, ti)
+    try:
+        import intel_job
+        intel_job.run(None, live=False, store_path=str(tmp_path / "intel.jsonl"),
+                      proposals_dir=str(tmp_path / "proposals"))
+    finally:
+        sys.path.remove(ti)
+    return str(tmp_path / "proposals")
+
+
+def test_intel_proposals_tool_lists_inert_proposals(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    res = server.list_intel_proposals(proposals_dir=_make_proposals(tmp_path), auth_token=OP)
+    assert res["counts"]["signatures"] == 1
+    sig = res["signature_proposals"][0]
+    assert sig["status"] == "proposed" and sig["inert_until_approved"] is True
+    assert "/panel/gate.php" in sig["phrases"]
+    assert res["reputation_proposals"][0]["indicator_count"] == 4
+    assert any("NUNCA auto-aplicar" in c for c in res["review_checklist"])
+    assert "se aplica sozinho" in res["honest_note"]
+
+
+def test_intel_proposals_tool_requires_read_scope(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    assert server.list_intel_proposals(proposals_dir=str(tmp_path), auth_token="x")["status"] == "unauthorized"
+
+
+def test_intel_proposals_tool_handles_missing_dir():
+    _use(McpAuthenticator(operator_token=OP))
+    res = server.list_intel_proposals(proposals_dir="C:/no/such/dir/xyz", auth_token=OP)
+    assert res["status"] == "empty"

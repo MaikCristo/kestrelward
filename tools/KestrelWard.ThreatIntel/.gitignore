@@ -1,0 +1,7 @@
+# Saídas geradas pelo job: base de conhecimento e propostas não são versionadas como código.
+intel/
+proposals/signatures/*.yaml
+proposals/reputation/*.json
+proposals/manifest.json
+*.jsonl
+__pycache__/

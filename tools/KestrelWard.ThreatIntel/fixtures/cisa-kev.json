@@ -1,0 +1,34 @@
+{
+  "title": "CISA Catalog of Known Exploited Vulnerabilities",
+  "catalogVersion": "FIXTURE",
+  "dateReleased": "2026-12-20T00:00:00.000Z",
+  "count": 2,
+  "vulnerabilities": [
+    {
+      "cveID": "CVE-2026-31001",
+      "vendorProject": "ExampleVendor",
+      "product": "ExampleApp",
+      "vulnerabilityName": "ExampleApp Path Traversal",
+      "dateAdded": "2026-12-18",
+      "shortDescription": "Directory traversal in ExampleApp allows reading arbitrary files via ../ in the path.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2027-01-08",
+      "knownRansomwareCampaignUse": "Known",
+      "notes": "https://example.com/advisory/31001",
+      "cwes": ["CWE-22"]
+    },
+    {
+      "cveID": "CVE-2026-31002",
+      "vendorProject": "ExampleVendor",
+      "product": "ExampleGateway",
+      "vulnerabilityName": "ExampleGateway OS Command Injection",
+      "dateAdded": "2026-12-19",
+      "shortDescription": "OS command injection via crafted query string parameter.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2027-01-09",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "https://example.com/advisory/31002",
+      "cwes": ["CWE-78"]
+    }
+  ]
+}

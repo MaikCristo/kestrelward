@@ -147,7 +147,17 @@ dotnet restore && dotnet build -c Release
 ```bash
 pip install -r tools/KestrelWard.McpServer/requirements.txt   # servidor MCP
 pip install -r ml-pipeline/requirements.txt                   # treino ONNX (scikit-learn, skl2onnx)
-# Adversary e CLI são stdlib-only (PyYAML é opcional no CLI p/ validate-rules).
+# Adversary, CLI e ThreatIntel são stdlib-only (PyYAML é opcional no CLI p/ validate-rules).
+```
+
+**Threat-intel (Etapa 13).** O job `tools/KestrelWard.ThreatIntel/intel_job.py` acompanha feeds públicos (CISA KEV,
+NVD, MITRE ATT&CK, abuse.ch, GreyNoise) e **propõe** regras — nunca aplica. É um CLI agnóstico de nuvem (agende com
+Cloud Scheduler, EventBridge, Container Apps Job ou cron). O motor **recusa carregar** famílias `status: proposed`, e
+a promoção exige token Ed25519 de um aprovador humano. Guia completo: `docs/THREAT-INTEL.md`.
+
+```bash
+python tools/KestrelWard.ThreatIntel/intel_job.py run --store intel/intel.jsonl --proposals proposals  # offline
+python tools/KestrelWard.ThreatIntel/intel_job.py run --live --feeds cisa-kev mitre-attack --store intel/intel.jsonl
 ```
 
 ---

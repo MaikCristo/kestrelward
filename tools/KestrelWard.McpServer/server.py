@@ -476,6 +476,57 @@ def recommend_rate_limit_rule(platform: str, auth_token: str = "") -> dict[str, 
     }
 
 
+def list_intel_proposals(proposals_dir: str = "", limit: int = 50, auth_token: str = "") -> dict[str, Any]:
+    """Etapa 13: lê as PROPOSTAS de regra geradas pelo job de threat-intel (`intel_job.py`) a partir de feeds públicos
+    (CISA KEV, NVD, MITRE ATT&CK, abuse.ch, GreyNoise). Resume as assinaturas propostas (com proveniência), a lista de
+    reputação proposta, as notas de cobertura e o checklist de revisão. Serve para um humano/LLM REVISAR — nada aqui é
+    aplicado: o motor recusa `status: proposed` e a promoção exige assinatura humana. Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "list_intel_proposals")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
+    base = Path(proposals_dir) if proposals_dir else (
+        Path(__file__).resolve().parents[1] / "KestrelWard.ThreatIntel" / "proposals"
+    )
+    if not base.exists():
+        return {"status": "empty", "reason": f"diretório de propostas não encontrado: {base}",
+                "note": "Rode intel_job.py run --proposals <dir> primeiro."}
+
+    manifest_path = base / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    clamped = max(1, min(limit, 200))
+
+    signatures: list[dict[str, Any]] = []
+    for yml in sorted((base / "signatures").glob("*.yaml")) if (base / "signatures").exists() else []:
+        text = yml.read_text(encoding="utf-8")
+        status = next((ln.split(":", 1)[1].strip() for ln in text.splitlines()
+                       if ln.strip().startswith("status:")), "approved")
+        phrases = [ln.split("phrase:", 1)[1].split(",")[0].strip().strip("'")
+                   for ln in text.splitlines() if "phrase:" in ln]
+        signatures.append({"file": str(yml), "status": status, "phrases": phrases[:clamped],
+                           "inert_until_approved": status.lower() != "approved"})
+
+    reputation: list[dict[str, Any]] = []
+    for rep in sorted((base / "reputation").glob("*.json")) if (base / "reputation").exists() else []:
+        doc = json.loads(rep.read_text(encoding="utf-8"))
+        reputation.append({"file": str(rep), "status": doc.get("status"),
+                           "indicator_count": len(doc.get("indicators", [])),
+                           "indicators": doc.get("indicators", [])[:clamped]})
+
+    return {
+        "proposals_dir": str(base),
+        "generated_at": manifest.get("generated_at"),
+        "mode": manifest.get("mode"),
+        "counts": manifest.get("counts", {}),
+        "signature_proposals": signatures,
+        "reputation_proposals": reputation,
+        "coverage_notes": (manifest.get("coverage_notes") or [])[:clamped],
+        "review_checklist": manifest.get("review_checklist", []),
+        "honest_note": "Propostas são INERTES: o motor recusa 'status: proposed' e a promoção exige assinatura "
+                       "humana (Ed25519). Nada vindo da web se aplica sozinho.",
+    }
+
+
 def create_jira_security_ticket(
     summary: str,
     description: str,
@@ -641,6 +692,7 @@ def build_mcp_server() -> Any:
     server.tool()(summarize_containment_audit)
     server.tool()(list_l7_flood_events)
     server.tool()(recommend_rate_limit_rule)
+    server.tool()(list_intel_proposals)
     server.tool()(create_jira_security_ticket)
     server.tool()(recommend_defensive_rule)
     return server

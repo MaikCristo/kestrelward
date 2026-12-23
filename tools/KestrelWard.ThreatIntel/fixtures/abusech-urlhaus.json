@@ -1,0 +1,25 @@
+{
+  "query_status": "ok",
+  "urls": [
+    {
+      "id": "900001",
+      "urlhaus_reference": "https://urlhaus.abuse.ch/url/900001/",
+      "url": "http://198.51.100.23/panel/gate.php",
+      "url_status": "online",
+      "host": "198.51.100.23",
+      "date_added": "2026-12-19 08:00:00 UTC",
+      "threat": "malware_download",
+      "tags": ["CobaltStrike", "exe"]
+    },
+    {
+      "id": "900002",
+      "urlhaus_reference": "https://urlhaus.abuse.ch/url/900002/",
+      "url": "http://203.0.113.77/js/payload.js",
+      "url_status": "online",
+      "host": "203.0.113.77",
+      "date_added": "2026-12-19 09:30:00 UTC",
+      "threat": "malware_download",
+      "tags": ["loader"]
+    }
+  ]
+}
