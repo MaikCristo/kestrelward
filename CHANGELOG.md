@@ -3,6 +3,14 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Segurança (ferramentas e testes; nenhum pacote NuGet muda)
+- `tools/KestrelWard.Adversary/lab_backend.py` não tem mais senha nem assinatura literais: `LabSecrets` gera valores
+  aleatórios por execução (`secrets.token_urlsafe`), compara em tempo constante e nunca os imprime (`repr` redigido).
+  Valor fixo para depuração só via `KW_LAB_PASSWORD` / `KW_LAB_SIGNATURE`, fora do repositório.
+- `AuthAbuseIntegrationTests`: a credencial sintética do backend de teste também passa a ser gerada por execução.
+
 ## [0.11.0] — 2026-12-22
 
 Etapa 10 (ticket **KestrelWard-123315**): **abuso de autenticação e de API na borda**. Força bruta, credential

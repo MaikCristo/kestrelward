@@ -16,7 +16,7 @@ from auth_campaign import (
     synthetic_jwt,
 )
 from auth_proof import PRIVACY_CANARIES, analyze, to_markdown
-from lab_backend import LAB_PASSWORD, LAB_SIGNATURE, _status_for
+from lab_backend import LabSecrets, _status_for
 from scope_grant import KNOWN_TECHNIQUES
 from scope_guard import ScopeViolationError
 from test_agent_core import _grant, _guard
@@ -64,7 +64,9 @@ def test_jwt_forgery_tokens_are_synthetic_and_cover_each_attack():
     sig_probes = [p for p in probes if p.probe_id.startswith("ab-jwt-sig-")]
     assert len(sig_probes) == 6
     assert len({p.bearer for p in sig_probes}) == 6, "tokens distintos (forja, não replay)"
-    assert all(p.bearer.split(".")[2] != LAB_SIGNATURE for p in probes), "nenhum token passa na validação"
+    lab = LabSecrets.generate()
+    assert all(_status_for("GET", "/api/me", "Bearer " + p.bearer, b"", lab) == 401 for p in probes), \
+        "nenhum token passa na validação"
 
 
 def test_enumeration_requires_id_placeholder():
@@ -112,15 +114,27 @@ def test_jwt_probes_send_bearer_header(tmp_path):
 
 
 def test_lab_backend_semantics():
-    ok_body = json.dumps({"email": "x@example.test", "password": LAB_PASSWORD}).encode()
-    assert _status_for("POST", "/api/auth/login", "", ok_body) == 200
-    assert _status_for("POST", "/api/auth/login", "", b'{"password":"nope"}') == 401
-    assert _status_for("POST", "/api/auth/login", "", b"{broken") == 400
-    valid = synthetic_jwt({"alg": "RS256"}, {"sub": "s"}, signature=LAB_SIGNATURE)
-    assert _status_for("GET", "/api/me", "Bearer " + valid, b"") == 200
-    assert _status_for("GET", "/api/me", "Bearer " + synthetic_jwt({"alg": "RS256"}, {"sub": "s"}), b"") == 401
-    assert _status_for("GET", "/api/orders/30", "", b"") == 200
-    assert _status_for("GET", "/api/orders/31", "", b"") == 403
+    lab = LabSecrets.generate()
+    ok_body = json.dumps({"email": "x@example.test", "password": lab.password}).encode()
+    assert _status_for("POST", "/api/auth/login", "", ok_body, lab) == 200
+    assert _status_for("POST", "/api/auth/login", "", b'{"password":"nope"}', lab) == 401
+    assert _status_for("POST", "/api/auth/login", "", b'{"password":123}', lab) == 401
+    assert _status_for("POST", "/api/auth/login", "", b"{broken", lab) == 400
+    valid = synthetic_jwt({"alg": "RS256"}, {"sub": "s"}, signature=lab.signature)
+    assert _status_for("GET", "/api/me", "Bearer " + valid, b"", lab) == 200
+    assert _status_for("GET", "/api/me", "Bearer " + synthetic_jwt({"alg": "RS256"}, {"sub": "s"}), b"", lab) == 401
+    assert _status_for("GET", "/api/orders/30", "", b"", lab) == 200
+    assert _status_for("GET", "/api/orders/31", "", b"", lab) == 403
+
+
+def test_lab_secrets_are_ephemeral_and_redacted(monkeypatch):
+    monkeypatch.delenv("KW_LAB_PASSWORD", raising=False)
+    monkeypatch.delenv("KW_LAB_SIGNATURE", raising=False)
+    a, b = LabSecrets.from_env_or_random(), LabSecrets.from_env_or_random()
+    assert a.password != b.password and a.signature != b.signature
+    assert len(a.password) >= 24 and a.password not in repr(a) and a.signature not in str(a)
+    monkeypatch.setenv("KW_LAB_PASSWORD", "from-env-only")
+    assert LabSecrets.from_env_or_random().password == "from-env-only"
 
 
 def _agent(technique, ids, statuses=None):

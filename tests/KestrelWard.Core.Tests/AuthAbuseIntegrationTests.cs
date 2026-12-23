@@ -26,7 +26,8 @@ public sealed class AuthAbuseIntegrationTests : IAsyncLifetime
     private const string TestRemoteIpHeader = "X-Test-Remote-Ip";
     private const string Attacker = "198.51.100.60";
     private const string Victim = "198.51.100.61";
-    private const string SyntheticPassword = "correct-horse-synthetic";
+    // Gerada por execução: nada de credencial literal no código, nem sintética.
+    private static readonly string SyntheticPassword = "kw-test-" + Guid.NewGuid().ToString("N");
 
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "kw_auth_" + Guid.NewGuid().ToString("N"));
     private IHost _host = null!;
