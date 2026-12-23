@@ -5,6 +5,22 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [Etapa 17 — em andamento] — pente-fino Purple Team
+
+### Corrigido
+- **CI (gate .NET) vermelha desde a Etapa 14**: 3 regex do catálogo embutido estouravam o limite de autômato do
+  `RegexOptions.NonBacktracking` no runtime .NET 8 (quantificador limitado grande sobre classe ampla). Trocadas por
+  `+`/`*` (laço único, tempo linear, sem ReDoS). 308/308 sob .NET 8 e .NET 10. (PR #20)
+
+### Adicionado
+- **Matriz de cobertura/lacunas Purple Team** (`docs/PURPLE-TEAM-COBERTURA.md`): Red × Blue nas 4 categorias, com o
+  limite honesto do que uma borda genérica não decide sozinha (IDOR/pagamento/race) → sinal + gancho.
+- **Guarda de prompt injection de ENTRADA no analista RAG** (`tools/KestrelWard.Analyst/prompt_guard.py`): detecta
+  injeção direta (pergunta) e indireta (contexto recuperado), **blinda** o system prompt (contexto = dado não
+  confiável) e **sinaliza** `injection_findings` — sem bloquear a análise (um analista examina payloads) e sem logar
+  o valor cru. Defesa estrutural real = guarda de saída + propõe-nunca-executa. +6 testes (27 no total). Sem mudança
+  no Core.
+
 ## [Etapa 16] — 2026-12-23 (SOC: correlação, dashboard e SIEM; sem mudança no pacote Core)
 
 ### Adicionado

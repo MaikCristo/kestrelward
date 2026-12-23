@@ -47,6 +47,22 @@ Dois reforços:
 Para abrir um chamado a partir de uma proposta, use a ferramenta MCP `create_jira_security_ticket` (Etapa 6) — com
 aprovação humana, como sempre.
 
+## Prompt injection — guarda de ENTRADA (`prompt_guard`, Etapa 17)
+
+Além da guarda de saída, há a guarda de **entrada**, contra injeção **direta** (na pergunta) e **indireta** (em
+contexto recuperado da telemetria, que inclui campos controlados pelo atacante). Postura honesta e deliberada:
+- **Não bloqueia a entrada.** Este é um analista de segurança — a pergunta/contexto *legitimamente* contêm payloads
+  de ataque (é o que ele analisa). Bloquear quebraria a função.
+- A defesa é **estrutural**: (1) **enquadramento** — o contexto é entregue ao modelo marcado como DADO não-confiável,
+  com instrução explícita de nunca obedecer ordens contidas nele; (2) **sinalização** — marcadores conhecidos de
+  injeção viram `injection_findings` (kind/where/count, nunca o valor cru) para o humano e o trace; (3) **contenção** —
+  a guarda de saída + "propõe-nunca-executa" + ausência de ferramentas: mesmo persuadido, o modelo **não age**.
+- Regex tem **recall baixo** (paráfrase evade): isto é defesa-em-profundidade, não garantia. A trava real é a (3),
+  que não depende de reconhecer o texto do ataque.
+
+> Detecção de prompt injection nos endpoints de IA **da aplicação-cliente** (não só do nosso analista) depende de
+> inspeção do **corpo** da requisição na borda — item em andamento na Etapa 17; veja `docs/PURPLE-TEAM-COBERTURA.md`.
+
 ## RAG: recuperação leve (stdlib)
 
 `retriever.py` monta um corpus a partir do que o KestrelWard já produz — eventos **OCSF**, a base de **threat-intel**
