@@ -60,6 +60,12 @@ corpo no hot-path exige bufferização, e isso é uma decisão separada (ver ADR
    `prefilter` só roda se o literal aparecer na entrada, como no Hyperscan/CRS.
 4. A entrada é truncada em 8 KiB (URL) e 1 KiB (User-Agent).
 
+> **Regra de ouro ao escrever regex (NonBacktracking):** evite quantificadores **limitados grandes** sobre classes
+> amplas (ex.: `[^>]{0,200}`, `[^&\s]{1,200}`). Sob `NonBacktracking` cada repetição limitada vira estados no
+> autômato, e o .NET **recusa** a regex quando o autômato passa de ~1000 nós (`NotSupportedException` na carga —
+> fail-fast). Prefira `*`/`+` (ilimitado = um laço, barato; e o tempo segue linear, sem ReDoS). O limite de nós pode
+> variar entre versões do runtime .NET, então deixe folga — a CI valida sob o runtime-alvo (.NET 8).
+
 Medido nos testes (máquina de desenvolvimento): cerca de **34 µs por requisição benigna** com o catálogo
 inteiro carregado, e no máximo **~4 ms** no pior caso patológico (8 KB desenhados contra backtracking).
 

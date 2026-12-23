@@ -193,7 +193,7 @@ rules:
   - { id: KW-SIG-XSS-0182, phrase: '%3c/script', pl: 1 }
   - { id: KW-SIG-XSS-0183, name: 'javascript: ofuscado por espaços', regex: 'j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:', prefilter: 'java', sample: '/r?u=java script:alert(1)', pl: 1 }
   - { id: KW-SIG-XSS-0184, name: 'vbscript: ofuscado por espaços', regex: 'v\s*b\s*s\s*c\s*r\s*i\s*p\s*t\s*:', prefilter: 'vb', sample: '/r?u=vb script:msgbox(1)', pl: 1 }
-  - { id: KW-SIG-XSS-0185, name: 'Tag com atributo perigoso', regex: '<[a-z][a-z0-9-]*[\s/][^>]{0,200}\b(?:src|href|action|formaction|data|style|background)\s*=\s*["\x60\'']?\s*(?:javascript|vbscript|data):', prefilter: '<', sample: '/p?x=<a href="javascript:alert(1)">', pl: 1 }
+  - { id: KW-SIG-XSS-0185, name: 'Tag com atributo perigoso', regex: '<[a-z][a-z0-9-]*[\s/][^>]*\b(?:src|href|action|formaction|data|style|background)\s*=\s*["\x60\'']?\s*(?:javascript|vbscript|data):', prefilter: '<', sample: '/p?x=<a href="javascript:alert(1)">', pl: 1 }
   - { id: KW-SIG-XSS-0186, name: 'Fechamento de atributo + tag', regex: '["\'']\s*>\s*<\s*[a-z/!]', prefilter: '>', sample: '/p?x="><svg', pl: 1 }
   - { id: KW-SIG-XSS-0187, name: 'Fechamento de atributo + handler', regex: '["\''][\s/]+on[a-z]{3,30}\s*=', prefilter: 'on', sample: '/p?x=" onmouseover=alert(1) x="', pl: 1 }
   - { id: KW-SIG-XSS-0188, name: 'Chamada alert/prompt/confirm genérica', regex: '\b(?:alert|prompt|confirm)\s*(?:\(|`|&#40;|%28)\s*[^)]{0,40}', prefilter: 'al', sample: '/p?x=alert (document.domain)', pl: 2 }
@@ -202,7 +202,7 @@ rules:
   - { id: KW-SIG-XSS-0191, name: 'Entidade numérica em sequência', regex: '(?:&#x?[0-9a-f]{2,6};?){4,}', prefilter: '&#', sample: '/p?x=&#106;&#97;&#118;&#97;&#115;', pl: 2 }
   - { id: KW-SIG-XSS-0192, name: 'Unicode escape em sequência', regex: '(?:\\u00[0-9a-f]{2}){3,}', prefilter: '\u00', sample: '/p?x=\u0061\u006c\u0065', pl: 2 }
   - { id: KW-SIG-XSS-0193, name: 'Hex escape em sequência', regex: '(?:\\x[0-9a-f]{2}){3,}', prefilter: '\x', sample: '/p?x=\x61\x6c\x65', pl: 2 }
-  - { id: KW-SIG-XSS-0194, name: 'Tag HTML genérica com handler', regex: '<[a-z][a-z0-9-]{0,20}[\s/][^>]{0,200}\bon[a-z]{3,30}\s*=', prefilter: '<', sample: '/p?x=<zz onfoo=1>', pl: 1 }
+  - { id: KW-SIG-XSS-0194, name: 'Tag HTML genérica com handler', regex: '<[a-z][a-z0-9-]{0,20}[\s/][^>]*\bon[a-z]{3,30}\s*=', prefilter: '<', sample: '/p?x=<zz onfoo=1>', pl: 1 }
   - { id: KW-SIG-XSS-0195, phrase: 'top[', pl: 2 }
   - { id: KW-SIG-XSS-0196, phrase: 'self[', pl: 2 }
   - { id: KW-SIG-XSS-0197, phrase: 'import(', pl: 2 }
