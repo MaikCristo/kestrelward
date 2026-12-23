@@ -462,6 +462,25 @@ Para evitar confusão: **o KestrelWard em si não é uma LLM.** A "inteligência
    `write`) abre tickets. Ela **não** fica no caminho da requisição e **não** toma decisão de bloqueio —
    isso é da camada determinística, por segurança e latência.
 
+### 13.1. O assistente RAG (`KestrelWard.Analyst`, Etapa 15)
+
+A "nossa IA" propriamente dita é o `tools/KestrelWard.Analyst/`: um analista RAG que recupera contexto (OCSF +
+threat-intel + catálogo, por BM25 leve) e **propõe** explicações/regras. Três garantias de **código** (não só de
+prompt):
+- **Provedor plugável** (`LlmProvider`): `ollama`/`stub` locais (grátis/offline) ou `anthropic`/`deepseek`/`gemini`
+  externos (chave **só** por env). Rode grátis, pago ou misto via `KW_ANALYST_PROVIDER`.
+- **Nunca PII para API externa** (`pii_guard`, padrão `block`; opção `redact`): dado sensível não sai; o modelo local
+  pode vê-lo (on-prem).
+- **A LLM propõe, nunca executa**: a guarda de saída reescreve qualquer alegação de execução; quem aplica é o motor
+  (§9/§11) ou um humano, e o ticket vai pelo MCP.
+
+```bash
+python tools/KestrelWard.Analyst/analyst.py ask "explique KW-RESPONSE-ACTOR-CONTAINED em /api/login"
+python tools/KestrelWard.Analyst/evals.py          # casos-ouro de LLMOps (offline)
+```
+
+Guia completo: `docs/RAG-ANALYST.md`.
+
 No agente de **ataque**, o "cérebro" hoje é o `HeuristicPlanner` (determinístico). Uma LLM pode assumir o
 papel de planner (§15), mas **sempre** subordinada às travas do `ScopeGuard`.
 
