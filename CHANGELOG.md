@@ -5,6 +5,15 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [Etapa 15] — 2026-12-23 (assistente RAG, sem mudança no pacote Core)
+
+Etapa 15 (ticket **KestrelWard-123320**): **assistente RAG — a "nossa IA" analista** (`tools/KestrelWard.Analyst/`).
+Abstração de provedor plugável (`stub`/`ollama` locais; `anthropic`/`deepseek`/`gemini` externos, chave só por env),
+recuperação **BM25 leve** (stdlib) sobre OCSF + threat-intel + catálogo, e três garantias de código: **nunca PII para
+API externa** (`pii_guard`, padrão *block*, opção *redact*), **a LLM propõe mas nunca executa** (system prompt + guarda
+de saída), e **LLMOps** (evals determinísticos offline + trace). **Sem alteração no `KestrelWard.Core`** → sem novo
+pacote; verb inalterado.
+
 ## [Etapa 14] — 2026-12-23 (MLOps, sem mudança no pacote Core)
 
 Etapa 14 (ticket **KestrelWard-123319**): **loop de retreino de ML automatizado e medido (MLOps)**. Novo job agnóstico

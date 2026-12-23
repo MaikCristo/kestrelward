@@ -59,7 +59,7 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 | 12 ✅ | `123317` | Abuso/flood L7 + hooks de mitigação (NÃO "anti-DDoS") — **FEITA** | Médio | ⭐⭐⭐ |
 | 13 ✅ | `123318` | Threat-intel agendado + regras propostas (aprovação humana) — **FEITA** (job agnóstico de nuvem; 5 feeds; portão de aprovação no motor + Ed25519) | Médio-alto | ⭐⭐⭐⭐⭐ (história "acompanha o mundo") |
 | 14 ✅ | `123319` | Loop de retreino de ML automatizado e medido (MLOps) — **FEITA** (retreino em janela deslizante; registro versionado; deriva PSI; promoção Ed25519 humana) | Médio | ⭐⭐⭐ |
-| 15 | `123320` | Assistente RAG (provedor free+pago, LangChain/LlamaIndex, LLMOps) | Alto | ⭐⭐⭐⭐⭐ (a "nossa IA") |
+| 15 ✅ | `123320` | Assistente RAG — **FEITA** (provedor plugável Ollama/Claude/DeepSeek/Gemini; RAG BM25 stdlib; guarda de PII; LLM propõe nunca executa; evals/trace) | Alto | ⭐⭐⭐⭐⭐ (a "nossa IA") |
 | 16 | `123321` | Correlação + dashboard SOC + conectores SIEM | Alto | ⭐⭐⭐⭐ |
 | 17 | `123322` | **Rumo à paridade com o OWASP CRS**: corpo, cabeçalhos, anomaly scoring, suíte de regressão do CRS | Muito alto | ⭐⭐⭐⭐⭐ (substitui WAF básico) |
 | 18 | `123323` | **Sensor de runtime plugável**: integração Falco/Tetragon + sensor próprio opcional (`KestrelWard.Sensor`) | Muito alto | ⭐⭐⭐⭐⭐ (enxerga dentro do workload) |
@@ -306,9 +306,8 @@ Narrativa **ataque → detecção → contenção → IA explica**:
 ---
 
 ## 5. Próximo passo
-Etapas 8 (`123313`) a 14 (`123319`) concluídas. Próxima: **Etapa 15** (`123320`, assistente RAG com abstração de
-provedor plugável — Ollama local grátis ou DeepSeek/Claude/Gemini pago). Depois da 17, a **Etapa 18** (`123323`, sensor de
-runtime plugável). Lembrete de
+Etapas 8 (`123313`) a 15 (`123320`) concluídas. Próxima: **Etapa 16** (`123321`, correlação kill-chain + dashboard SOC
++ conectores SIEM). Depois da 17, a **Etapa 18** (`123323`, sensor de runtime plugável). Lembrete de
 posicionamento: o KestrelWard é agnóstico de nuvem (GCP, AWS, Azure e outros) e de linguagem (via Gateway); toda
-integração com provedor sai com o equivalente de cada nuvem. Pendências: provas das Etapas 8 a 14 no SEC/GCP (na 11, o Responder contra a API real do Cloud
+integração com provedor sai com o equivalente de cada nuvem. Pendências: provas das Etapas 8 a 15 no SEC/GCP (na 11, o Responder contra a API real do Cloud
 Run, com conta de serviço própria) e merge das branches do verb.
