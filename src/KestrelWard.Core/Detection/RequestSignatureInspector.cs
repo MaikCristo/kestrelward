@@ -18,6 +18,13 @@ public interface IRequestSignatureInspector
     /// preservando a compatibilidade de implementações externas da Etapa 5.
     /// </summary>
     IReadOnlyList<RequestSignatureMatch> InspectRequest(string pathAndQuery, string? userAgent) => Inspect(pathAndQuery);
+
+    /// <summary>
+    /// Inspeciona o <b>corpo</b> da requisição (Etapa 17) com as regras de conteúdo (as de alvo <c>Url</c>) mais as de
+    /// alvo <c>Body</c> (ex.: injeção de prompt). <b>Somente monitoramento</b>: o chamador não deve usar o resultado
+    /// para bloquear por si só. A implementação padrão retorna vazio (compatibilidade com implementações externas).
+    /// </summary>
+    IReadOnlyList<RequestSignatureMatch> InspectBody(string? body) => Array.Empty<RequestSignatureMatch>();
 }
 
 /// <summary>
@@ -36,6 +43,9 @@ public sealed class SignatureInspectorSettings
 
     /// <summary>Máximo de caracteres do User-Agent inspecionados.</summary>
     public int MaxUserAgentLength { get; init; } = 1024;
+
+    /// <summary>Máximo de caracteres do corpo inspecionados (Etapa 17). Padrão: 64&#160;KiB.</summary>
+    public int MaxBodyLength { get; init; } = 64 * 1024;
 }
 
 /// <summary>
@@ -60,6 +70,7 @@ public sealed class RegexRequestSignatureInspector : IRequestSignatureInspector
     private readonly TargetIndex _url;
     private readonly TargetIndex _path;
     private readonly TargetIndex _userAgent;
+    private readonly TargetIndex _body;
     private readonly SignatureInspectorSettings _settings;
 
     /// <summary>Usa o catálogo embutido com paranoia 1.</summary>
@@ -91,6 +102,7 @@ public sealed class RegexRequestSignatureInspector : IRequestSignatureInspector
         _url = new TargetIndex(active.Where(r => r.Target == SignatureTarget.Url));
         _path = new TargetIndex(active.Where(r => r.Target == SignatureTarget.Path));
         _userAgent = new TargetIndex(active.Where(r => r.Target == SignatureTarget.UserAgent));
+        _body = new TargetIndex(active.Where(r => r.Target == SignatureTarget.Body));
     }
 
     /// <summary>Número de regras ativas após filtro de paranoia e desativações.</summary>
@@ -124,6 +136,28 @@ public sealed class RegexRequestSignatureInspector : IRequestSignatureInspector
         return hits is null ? Array.Empty<RequestSignatureMatch>() : Aggregate(hits);
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<RequestSignatureMatch> InspectBody(string? body)
+    {
+        if (string.IsNullOrEmpty(body))
+        {
+            return Array.Empty<RequestSignatureMatch>();
+        }
+
+        List<SignatureRule>? hits = null;
+        var text = Truncate(body, _settings.MaxBodyLength);
+
+        // As regras de conteúdo (alvo Url) valem igualmente para o corpo — os mesmos payloads (SQLi/XSS/etc.) chegam
+        // por query OU por body. As regras de alvo Body (ex.: injeção de prompt) só fazem sentido no corpo.
+        _url.Collect(text, ref hits);
+        if (_body.HasRules)
+        {
+            _body.Collect(text, ref hits);
+        }
+
+        return hits is null ? Array.Empty<RequestSignatureMatch>() : Aggregate(hits);
+    }
+
     private static SignatureCatalog BuildCatalog(IOptions<KestrelWardOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -140,6 +174,7 @@ public sealed class RegexRequestSignatureInspector : IRequestSignatureInspector
         {
             ParanoiaLevel = Math.Clamp(options.Value.SignatureParanoiaLevel, 1, 4),
             DisabledRuleIds = options.Value.DisabledSignatureRules,
+            MaxBodyLength = Math.Clamp(options.Value.MaxBodyInspectionBytes, 1024, 1024 * 1024),
         };
     }
 

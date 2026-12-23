@@ -30,7 +30,7 @@ Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fo
 | Bypass de pagamento (webhook/Pix falso) | ❌ | ⚪ exige validar assinatura do PSP (lógica do app) | ⚪ **cenário Red** + guia de verificação de webhook |
 | Abuso de cupom em paralelo (Race Condition) | ❌ | ⚪ concorrência é no app/DB; a borda não serializa | ⚪ **cenário Red** (prova a trava do app) + sinal de rajada |
 | Força-bruta de códigos (OTP/cupom) | 🟡 brute-force de auth | ✅ rate limiting + `KW-AUTH-BRUTEFORCE` | 🟡 estender a **rotas de código/cupom** |
-| Prompt Injection direto/indireto em endpoints de IA | 🟡 cenário Red pende | 🟡 **guarda de entrada no analista FEITA** (`prompt_guard`, Etapa 17); família de borda pende inspeção de corpo | 🟡 falta família de borda + cenário Red |
+| Prompt Injection direto/indireto em endpoints de IA | 🟡 cenário Red pende | ✅ **guarda de entrada no analista** (`prompt_guard`) + **família de borda** `KW-SIG-LLM01` sobre o corpo (`BodyInspectionEnabled`, monitor-only), Etapa 17 | 🟡 falta cenário Red |
 
 ## Categoria 2 — Injeção, APIs e Exposição
 
