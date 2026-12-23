@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pii_guard
+import prompt_guard
 from config import AnalystConfig
 from llm_provider import make_provider, available_providers
 from retriever import Retriever, Doc
@@ -57,12 +58,14 @@ class AnalystAnswer:
     blocked: bool
     reason: str
     trace_id: str
+    injection_findings: list[dict] = field(default_factory=list)
     disclaimer: str = ("Proposta gerada por IA a partir do contexto citado. Nada foi executado: a aplicação de "
                        "qualquer regra/resposta cabe ao motor (Etapa 9/11) ou a um humano.")
 
     def to_json(self) -> dict:
         d = {k: getattr(self, k) for k in ("answer", "citations", "provider", "provider_is_local",
-                                           "pii_findings", "blocked", "reason", "trace_id", "disclaimer")}
+                                           "pii_findings", "injection_findings", "blocked", "reason",
+                                           "trace_id", "disclaimer")}
         return d
 
 
@@ -102,13 +105,20 @@ def ask(question: str, cfg: AnalystConfig, retriever: Retriever | None = None,
     prompt = _build_prompt(question, hits)
     trace_id = f"tr_{int(time.time() * 1000)}"
 
+    # Guarda de prompt injection (entrada): detecta marcadores na pergunta e no contexto recuperado e BLINDA o
+    # system prompt (contexto = dado não confiável). NÃO bloqueia — um analista legitimamente analisa payloads;
+    # a contenção real é a guarda de saída + propõe-nunca-executa.
+    inj = prompt_guard.scan(question, [d.text for d, _ in hits])
+    injection_findings = inj.to_json()
+    system_prompt = prompt_guard.harden_system_prompt(SYSTEM_PROMPT, inj)
+
     # Guarda de PII antes de qualquer envio.
     guard = pii_guard.enforce_outbound(prompt, provider.is_local, cfg.pii_policy)
     findings = [{"kind": f.kind, "count": f.count} for f in guard.findings]
 
     base_trace = {"trace_id": trace_id, "provider": provider.name, "is_local": provider.is_local,
-                  "pii_findings": findings, "retrieved": [c["doc_id"] for c in citations],
-                  "policy": cfg.pii_policy}
+                  "pii_findings": findings, "injection_findings": injection_findings,
+                  "retrieved": [c["doc_id"] for c in citations], "policy": cfg.pii_policy}
 
     if not guard.allowed:
         _write_trace(cfg, {**base_trace, "blocked": True, "latency_ms": 0})
@@ -116,17 +126,19 @@ def ask(question: str, cfg: AnalystConfig, retriever: Retriever | None = None,
             answer="Não enviei nada ao provedor externo porque o contexto contém PII. "
                    "Use um provedor local (Ollama) para dados sensíveis, ou a política 'redact'.",
             citations=citations, provider=provider.name, provider_is_local=provider.is_local,
-            pii_findings=findings, blocked=True, reason=guard.reason, trace_id=trace_id)
+            pii_findings=findings, blocked=True, reason=guard.reason, trace_id=trace_id,
+            injection_findings=injection_findings)
 
     t0 = time.time()
-    raw = provider.complete(SYSTEM_PROMPT, guard.text or prompt)
+    raw = provider.complete(system_prompt, guard.text or prompt)
     latency = int((time.time() - t0) * 1000)
     answer = enforce_output_guardrail(raw)
 
     _write_trace(cfg, {**base_trace, "blocked": False, "latency_ms": latency})
     return AnalystAnswer(answer=answer, citations=citations, provider=provider.name,
                          provider_is_local=provider.is_local, pii_findings=findings,
-                         blocked=False, reason=guard.reason, trace_id=trace_id)
+                         blocked=False, reason=guard.reason, trace_id=trace_id,
+                         injection_findings=injection_findings)
 
 
 # ------------------------------- CLI -------------------------------
