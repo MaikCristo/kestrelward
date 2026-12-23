@@ -55,13 +55,14 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 | 8 ✅ | `123313` | Catálogo de assinaturas expandido (**3.196 regras**, OWASP Top 10) — **FEITA** | Médio | ⭐⭐⭐⭐ (demo "olha quanto ele pega") |
 | 9 ✅ | `123314` | **Motor de resposta graduada**: bloqueio por assinatura de alta fidelidade + alertas silenciosos — **FEITA** | Médio-alto | ⭐⭐⭐⭐⭐ (deixa de ser "só alarme") |
 | 10 ✅ | `123315` | Abuso de autenticação/API na borda (força bruta, stuffing, JWT forjado, BOLA) — **FEITA** | Médio | ⭐⭐⭐⭐ |
-| 11 | `123316` | **Contenção de workload**: isolar contêiner/revisão via Responder fora de banda | Alto | ⭐⭐⭐⭐⭐ (resposta a incidente real) |
+| 11 ✅ | `123316` | **Contenção de workload**: isolar contêiner/revisão via Responder fora de banda — **FEITA** | Alto | ⭐⭐⭐⭐⭐ (resposta a incidente real) |
 | 12 | `123317` | Abuso/flood L7 + hooks de mitigação (NÃO "anti-DDoS") | Médio | ⭐⭐⭐ |
 | 13 | `123318` | Threat-intel agendado + regras propostas (aprovação humana) | Médio-alto | ⭐⭐⭐⭐⭐ (história "acompanha o mundo") |
 | 14 | `123319` | Loop de retreino de ML automatizado e medido (MLOps) | Médio | ⭐⭐⭐ |
 | 15 | `123320` | Assistente RAG (provedor free+pago, LangChain/LlamaIndex, LLMOps) | Alto | ⭐⭐⭐⭐⭐ (a "nossa IA") |
 | 16 | `123321` | Correlação + dashboard SOC + conectores SIEM | Alto | ⭐⭐⭐⭐ |
-| 17 (final) | `123322` | **Rumo à paridade com o OWASP CRS**: corpo, cabeçalhos, anomaly scoring, suíte de regressão do CRS | Muito alto | ⭐⭐⭐⭐⭐ (substitui WAF básico) |
+| 17 | `123322` | **Rumo à paridade com o OWASP CRS**: corpo, cabeçalhos, anomaly scoring, suíte de regressão do CRS | Muito alto | ⭐⭐⭐⭐⭐ (substitui WAF básico) |
+| 18 | `123323` | **Sensor de runtime plugável**: integração Falco/Tetragon + sensor próprio opcional (`KestrelWard.Sensor`) | Muito alto | ⭐⭐⭐⭐⭐ (enxerga dentro do workload) |
 | — | a definir | Trilha paralela: supply-chain / SDLC seguro (SBOM/SCA) | Médio | ⭐⭐⭐ |
 | — | a definir | Trilha paralela: **gate de validação pré-merge** (CI bloqueia merge sem prova) | Baixo-médio | ⭐⭐⭐⭐ (confiança/qualidade) |
 
@@ -192,7 +193,7 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 - **Dashboard** sobre OCSF agregado (o "cliente vê o sistema dele sendo protegido em tempo real").
 - **Conectores**: Chronicle/Splunk/Elastic/Loki. Passamos de "SIEM-ready" para "SIEM-integrado".
 
-### Etapa 17 (final) — Rumo à paridade com o OWASP CRS
+### Etapa 17 — Rumo à paridade com o OWASP CRS
 - **Objetivo:** fechar a distância entre o catálogo curado da Etapa 8 e um WAF completo, sem perder o que nos diferencia
   (explicabilidade, prova, deception).
 - **Escopo:**
@@ -204,6 +205,36 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
   - rodar a **suíte de regressão oficial do CRS** (go-ftw) e publicar a taxa de acerto, que é a métrica comparável do mercado.
 - **Honestidade:** "aproximar" é a palavra certa. O CRS tem anos de ajuste de falso-positivo em produção do mundo todo.
   O compromisso é publicar o número de cobertura da suíte de regressão, e não declarar paridade sem ele.
+
+### Etapa 18 — Sensor de runtime plugável (Falco/Tetragon + sensor próprio)
+- **Por quê:** a Etapa 11 só enxerga o que a borda e o `HttpClient` veem. Um sensor de runtime vê o que acontece
+  **dentro** do workload: processo filho inesperado (`sh` lançado pelo app), escrita em binário, leitura de
+  `/var/run/secrets`, conexão para fora que não passa pelo `HttpClient`. É o sinal que falta para o Responder agir com
+  mais certeza.
+- **Decisão (pedido do usuário):** o cliente **escolhe**. A interface é uma só (`IRuntimeSignalSource` → evento
+  assinado para o Responder, o mesmo contrato da Etapa 11), com três fontes plugáveis, todas opcionais:
+  1. **Falco** (CNCF, Apache-2.0, gratuito): receber os alertas pelo `falcosidekick` (webhook) e traduzir regras Falco
+     para sinais `KW-RUNTIME-*` com MITRE/CWE.
+  2. **Tetragon** (Cilium/CNCF, Apache-2.0, gratuito): ler o export JSON/gRPC de eventos de processo, arquivo e rede, com
+     `TracingPolicy` mínimas que o KestrelWard fornece prontas.
+  3. **Sensor próprio (`KestrelWard.Sensor`)**, em fases:
+     - **18a, espaço de usuário:** sidecar/DaemonSet que observa `/proc` (árvore de processos, conexões) e a integridade
+       de arquivos do contêiner. Sem kernel, roda em qualquer Linux; perde eventos curtos (é amostragem, não captura).
+     - **18b, eBPF:** programas CO-RE (`execve`, `openat`, `connect`) com carregador em Go (`cilium/ebpf`) ou Rust (Aya),
+       ring buffer para o espaço de usuário e filtros no kernel para o custo ficar baixo.
+     - **18c, resposta no kernel (opcional):** bloquear a ação no momento (LSM-BPF / `SIGKILL` do processo suspeito), só
+       em Enforce explícito e com os mesmos freios da Etapa 11.
+- **Onde NÃO roda (honestidade):** Cloud Run não permite eBPF nem contêiner privilegiado. No verb, o sensor próprio só
+  funciona na fase 18a, como processo dentro do mesmo contêiner. Falco e Tetragon exigem Kubernetes ou VM com acesso ao kernel.
+- **Licença:** o código eBPF que roda no kernel precisa declarar licença compatível com GPL para usar certos helpers.
+  Ele fica num módulo separado com licença dupla (`Dual BSD/GPL`, como o próprio Tetragon); o resto segue Apache-2.0.
+  Decisão a registrar em ADR antes de começar.
+- **Ataque (prova):** o Adversary simula, no SEC, a pós-exploração dentro de um contêiner de laboratório (shell
+  reverso inerte, leitura de token de conta de serviço, conexão para fora) e mede **cobertura e tempo** de cada fonte:
+  Falco, Tetragon e sensor próprio lado a lado.
+- **Honestidade:** um sensor próprio é **território de EDR**, com anos de trabalho de quem faz isso há uma década
+  (compatibilidade de kernel, evasão, desempenho). A meta não é superar o Falco/Tetragon; é ter uma opção leve e
+  integrada para quem não quer operá-los, e publicar a comparação medida.
 
 ### Trilha paralela — Gate de validação pré-merge (CI)
 - **Objetivo:** nenhum código chega à `main` sem prova automatizada. Hoje existe só o pré-commit local (CodeGuard SAST).
@@ -270,6 +301,6 @@ Narrativa **ataque → detecção → contenção → IA explica**:
 ---
 
 ## 5. Próximo passo
-Etapas 8 (`123313`), 9 (`123314`), 10 (`123315`) e 11 (`123316`) concluídas. Próxima: **Etapa 12** (`123317`, abuso/flood
-L7 + hooks de mitigação). Pendências: provas das Etapas 8 a 11 no SEC/GCP (na 11, o Responder contra a API real do Cloud
+Etapas 8 (`123313`), 9 (`123314`), 10 (`123315`) e 11 (`123316`) concluídas. Em andamento: **Etapa 12** (`123317`,
+abuso/flood L7 + hooks de mitigação). Depois da 17, a **Etapa 18** (`123323`, sensor de runtime plugável). Pendências: provas das Etapas 8 a 11 no SEC/GCP (na 11, o Responder contra a API real do Cloud
 Run, com conta de serviço própria) e merge das branches do verb.

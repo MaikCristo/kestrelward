@@ -118,8 +118,26 @@ dotnet KestrelWard.Responder.dll verify-audit /caminho/audit.jsonl  # confere a 
 | Plataforma | Isolamento | Desfazer (TTL ou `release`) | O que fica manual |
 |---|---|---|---|
 | **Cloud Run** (`cloudrun`) | `PATCH` só do `traffic` do serviço (com `etag`): a parte da revisão suspeita vai para a maior revisão saudável, ou para `FallbackRevision`; as tags da suspeita saem | devolve o tráfego original, só se ninguém mexeu desde então | revogar IAM da conta de serviço, rotacionar segredos, exportar logs (o plano lista os passos). **Cloud Run não tem "pausar"**: a revisão sai do tráfego, mas continua existindo para perícia. |
-| **Kubernetes** (`kubernetes`) | NetworkPolicy `kestrelward-quarantine` (nega tudo, nos dois sentidos) + rótulo de quarentena no pod + remoção dos rótulos do seletor (sai do Service e do ReplicaSet) | devolve os rótulos e tira a quarentena | `cordon` do nó e perícia. **A NetworkPolicy só funciona se o CNI a suportar** (Calico, Cilium…; o kubenet puro ignora). |
+| **Kubernetes** (`kubernetes`) | NetworkPolicy `kestrelward-quarantine` (nega tudo, nos dois sentidos) + rótulo de quarentena no pod + remoção dos rótulos do seletor (sai do Service e do ReplicaSet) | devolve os rótulos e tira a quarentena | `cordon` do nó e perícia. **A NetworkPolicy só funciona se o CNI a suportar** (ver abaixo). |
 | **Docker** (`docker`) | desconecta de todas as redes e faz `pause` (a memória fica preservada para perícia, ao contrário de `kill`) | `unpause` e reconecta | perícia da imagem e do volume. |
+
+### Kubernetes: qual plugin de rede (CNI) aplica a quarentena
+
+A NetworkPolicy é só um objeto na API; quem a faz valer é o CNI. Se o CNI não a implementa, o objeto é aceito **e
+ignorado em silêncio**, e o pod "em quarentena" continua falando com a rede.
+
+| Ambiente | Aplica NetworkPolicy? |
+|---|---|
+| **Cilium** (eBPF) | Sim |
+| **Calico** | Sim |
+| **Antrea**, **kube-router** | Sim |
+| **Canal** (Flannel + Calico) | Sim (a política vem do Calico) |
+| **Flannel** sozinho, **kubenet** | **Não** |
+| **GKE** | Sim com **Dataplane V2** (Cilium; padrão no Autopilot) ou com `--enable-network-policy` (Calico) |
+| **EKS** | Sim com o **VPC CNI** ≥ 1.14 e a política de rede habilitada no add-on, ou com Calico/Cilium |
+| **AKS** | Sim com Azure Network Policy Manager, Calico ou Azure CNI powered by Cilium |
+
+Teste antes de confiar: aplique a política num pod de teste e confira que um `curl` a partir dele falha.
 
 ### Privilégio mínimo do Responder (Cloud Run)
 
@@ -141,7 +159,7 @@ tenta forçar um isolamento indevido; `workload_proof.py` mede e confere. Execu�
 ## Limites (o que esta etapa NÃO faz)
 
 - **Não é EDR.** Não vê processo, arquivo, syscall nem conexão crua dentro do contêiner. As evidências vêm do que a
-  borda e o `HttpClient` guardado enxergam. A evolução prevista é **integrar** Falco/Tetragon como fonte de sinal.
+  borda e o `HttpClient` guardado enxergam. A evolução prevista é a Etapa 18: sensor de runtime plugável (Falco, Tetragon ou um sensor próprio, à escolha do cliente).
 - **Uma instância do Responder.** O estado (casos, nonces, tetos) é de um processo, persistido em arquivo. Duas
   réplicas teriam tetos independentes. Rode com `max-instances=1`.
 - **Cloud Run validado só contra uma API simulada** (mesmo formato v2, `etag` conferido). A validação na API real é no SEC.
