@@ -137,6 +137,29 @@ public sealed record OcsfSecurityEvent
     [JsonPropertyName("workload")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public OcsfWorkload? Workload { get; init; }
+
+    /// <summary>
+    /// Etapa 12: sinais de flood/abuso na camada 7 desta requisição (rajada, flood sustentado, rota cara, surto). Ausente
+    /// quando não houve sinal de flood.
+    /// </summary>
+    [JsonPropertyName("l7_flood")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OcsfL7Flood? L7Flood { get; init; }
+}
+
+/// <summary>
+/// Bloco OCSF (extensão KestrelWard) com os sinais de flood na camada 7 desta requisição (Etapa 12).
+/// </summary>
+/// <param name="Signals">Ids dos sinais de flood observados (ex.: <c>KW-L7-BURST</c>).</param>
+/// <param name="ActorRequestsInWindow">Requisições do ator na janela longa quando o sinal disparou.</param>
+public sealed record OcsfL7Flood(
+    [property: JsonPropertyName("signals")] IReadOnlyList<string> Signals,
+    [property: JsonPropertyName("actor_requests_in_window")] int ActorRequestsInWindow)
+{
+    /// <summary>Rota cara associada ao sinal, quando aplicável (prefixo normalizado).</summary>
+    [JsonPropertyName("route")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Route { get; init; }
 }
 
 /// <summary>

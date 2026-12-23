@@ -369,6 +369,113 @@ def summarize_containment_audit(audit_file: str, auth_token: str = "") -> dict[s
     }
 
 
+def list_l7_flood_events(log_file: str = "", signal: str = "", limit: int = 50, auth_token: str = "") -> dict[str, Any]:
+    """Etapa 12: lista eventos de flood/abuso na camada 7 (rajada, flood sustentado, rota cara martelada, flood
+    distribuído e surto global). Conta por sinal, por IP e por rota cara. Filtra por `signal` (ex.: KW-L7-BURST).
+    NÃO é anti-DDoS: a borda só vê o tráfego que já chegou ao app. Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "list_l7_flood_events")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
+    path = Path(log_file) if log_file else DEFAULT_OCSF_LOG
+    wanted = signal.strip().upper()
+    events = [
+        e
+        for e in _load_ocsf_events(path)
+        if (e.get("l7_flood") or {}).get("signals")
+        and (not wanted or wanted in (e.get("l7_flood") or {}).get("signals", []))
+    ]
+    by_signal: Counter[str] = Counter(str(s) for e in events for s in e["l7_flood"]["signals"])
+    by_ip: Counter[str] = Counter(str((e.get("src_endpoint") or {}).get("ip")) for e in events)
+    by_route: Counter[str] = Counter(
+        str(e["l7_flood"]["route"]) for e in events if (e.get("l7_flood") or {}).get("route")
+    )
+    contained = sum(1 for e in events if (e.get("response") or {}).get("action") in ("contain_actor", "contained"))
+    clamped_limit = max(1, min(limit, 200))
+
+    return {
+        "total_events": len(events),
+        "by_signal": dict(by_signal),
+        "top_source_ips": by_ip.most_common(10),
+        "top_expensive_routes": by_route.most_common(10),
+        "contained_actor_events": contained,
+        "events": [
+            {
+                "event_id": evt.get("event_id"),
+                "time_iso": evt.get("time_iso"),
+                "source_ip": (evt.get("src_endpoint") or {}).get("ip"),
+                "path": (evt.get("http_request") or {}).get("url_path"),
+                "action": evt.get("action"),
+                "signals": evt["l7_flood"].get("signals"),
+                "route": evt["l7_flood"].get("route"),
+                "actor_requests_in_window": evt["l7_flood"].get("actor_requests_in_window"),
+                "response": evt.get("response"),
+                "is_authorized_test": (evt.get("engagement") or {}).get("is_authorized_test"),
+            }
+            for evt in events[-clamped_limit:]
+        ],
+    }
+
+
+_RATE_LIMIT_PLATFORMS: dict[str, dict[str, str]] = {
+    "cloudarmor": {
+        "name": "Google Cloud Armor (GCP)",
+        "rule": "Política de segurança com rate-based ban: `gcloud compute security-policies rules create 1000 "
+                "--security-policy=<pol> --action=rate-based-ban --rate-limit-threshold-count=120 "
+                "--rate-limit-threshold-interval-sec=10 --ban-duration-sec=300 --conform-action=allow "
+                "--exceed-action=deny-429 --enforce-on-key=IP`. Para rota cara, acrescente "
+                "`--expression=\"request.path.matches('/api/reports.*')\"`.",
+    },
+    "aws-waf": {
+        "name": "AWS WAF (ALB/CloudFront)",
+        "rule": "Rule do tipo RateBasedStatement com `AggregateKeyType=IP`, `Limit=1200` (janela de 5 min; mínimo 100), "
+                "`Action=Block` (resposta 429 custom). Para rota cara, combine com um ByteMatchStatement no "
+                "`UriPath`. Em escala volumétrica, use AWS Shield Advanced na borda.",
+    },
+    "azure-frontdoor": {
+        "name": "Azure Front Door / Application Gateway WAF",
+        "rule": "Custom rule `RateLimitRule` com `rateLimitThreshold=120`, `rateLimitDurationInMinutes=1`, "
+                "matchCondition por `RemoteAddr`, `action=Block`. Para rota cara, adicione matchCondition "
+                "`RequestUri Contains /api/reports`.",
+    },
+    "cloudflare": {
+        "name": "Cloudflare",
+        "rule": "Rate Limiting Rule: `(http.request.uri.path contains \"/api/reports\")` com characteristics por "
+                "`ip.src`, `requests_per_period=120`, `period=10s`, `action=block` (ou managed_challenge).",
+    },
+    "nginx": {
+        "name": "nginx (ingress / proxy reverso)",
+        "rule": "`limit_req_zone $binary_remote_addr zone=kw:10m rate=12r/s;` e no location da rota cara "
+                "`limit_req zone=kw burst=20 nodelay; limit_req_status 429;`. É mitigação na app; não substitui a borda de rede.",
+    },
+}
+
+
+def recommend_rate_limit_rule(platform: str, auth_token: str = "") -> dict[str, Any]:
+    """Etapa 12: sugere uma regra de rate limit para a borda de rede/CDN, a partir dos sinais de flood L7. Multi-nuvem:
+    `cloudarmor` (GCP), `aws-waf`, `azure-frontdoor`, `cloudflare`, `nginx`. Sem argumento, lista as plataformas.
+    Lembrete honesto: DDoS volumétrico se mitiga AQUI (rede/CDN), não na aplicação. Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "recommend_rate_limit_rule")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
+    key = platform.strip().lower()
+    if not key or key not in _RATE_LIMIT_PLATFORMS:
+        return {
+            "platforms": sorted(_RATE_LIMIT_PLATFORMS),
+            "note": "Informe uma plataforma. DDoS volumétrico mitiga-se na borda de rede/CDN, não na aplicação.",
+        }
+
+    entry = _RATE_LIMIT_PLATFORMS[key]
+    return {
+        "platform": key,
+        "name": entry["name"],
+        "recommendation": entry["rule"],
+        "honest_note": "Ajuste o limiar ao seu tráfego real (medido em Monitor). Isto reduz abuso/flood L7; ataque "
+                       "volumétrico de rede exige proteção dedicada (Shield, Cloud Armor adaptive, Cloudflare).",
+    }
+
+
 def create_jira_security_ticket(
     summary: str,
     description: str,
@@ -532,6 +639,8 @@ def build_mcp_server() -> Any:
     server.tool()(list_auth_abuse_events)
     server.tool()(list_workload_evidence)
     server.tool()(summarize_containment_audit)
+    server.tool()(list_l7_flood_events)
+    server.tool()(recommend_rate_limit_rule)
     server.tool()(create_jira_security_ticket)
     server.tool()(recommend_defensive_rule)
     return server

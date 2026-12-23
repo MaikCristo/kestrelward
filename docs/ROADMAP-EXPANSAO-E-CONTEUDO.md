@@ -56,7 +56,7 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 | 9 ✅ | `123314` | **Motor de resposta graduada**: bloqueio por assinatura de alta fidelidade + alertas silenciosos — **FEITA** | Médio-alto | ⭐⭐⭐⭐⭐ (deixa de ser "só alarme") |
 | 10 ✅ | `123315` | Abuso de autenticação/API na borda (força bruta, stuffing, JWT forjado, BOLA) — **FEITA** | Médio | ⭐⭐⭐⭐ |
 | 11 ✅ | `123316` | **Contenção de workload**: isolar contêiner/revisão via Responder fora de banda — **FEITA** | Alto | ⭐⭐⭐⭐⭐ (resposta a incidente real) |
-| 12 | `123317` | Abuso/flood L7 + hooks de mitigação (NÃO "anti-DDoS") | Médio | ⭐⭐⭐ |
+| 12 ✅ | `123317` | Abuso/flood L7 + hooks de mitigação (NÃO "anti-DDoS") — **FEITA** | Médio | ⭐⭐⭐ |
 | 13 | `123318` | Threat-intel agendado + regras propostas (aprovação humana) | Médio-alto | ⭐⭐⭐⭐⭐ (história "acompanha o mundo") |
 | 14 | `123319` | Loop de retreino de ML automatizado e medido (MLOps) | Médio | ⭐⭐⭐ |
 | 15 | `123320` | Assistente RAG (provedor free+pago, LangChain/LlamaIndex, LLMOps) | Alto | ⭐⭐⭐⭐⭐ (a "nossa IA") |
@@ -160,7 +160,12 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 - **Ataque (prova):** no SEC, o Adversary simula a pós-exploração (uso de credencial isca de dentro, acesso a metadados) e
   mede o tempo até o isolamento, além de tentar forçar um isolamento indevido.
 
-### Etapa 12 — Abuso/flood L7 + hooks de mitigação
+### Etapa 12 — Abuso/flood L7 + hooks de mitigação — ✅ FEITA
+> **Resultado (dez/2026):** Core 0.13.0. Sinais `KW-L7-*` (rajada, sustentado, rota cara → pontuam o ator; distribuído e
+> surto global → só alerta) no motor da Etapa 9. Recomendação de regra de rate limit multi-nuvem (Cloud Armor, AWS WAF,
+> Azure Front Door, Cloudflare, nginx) via MCP. Flood do Adversary LIMITADO (5ª trava: tetos de RPS/duração/total,
+> alvo loopback/privado). Prova local: os 3 perfis detectados e o ator contido. **Não é anti-DDoS** (volumétrico é da
+> borda de rede). Ver `docs/L7-FLOOD.md`. Pendente: prova no SEC.
 - **Defesa:** detecção de **flood de camada 7** (picos de velocidade, burst scoring), rate-limit adaptativo
   opcional e **recomendação de regras do Cloud Armor** via telemetria.
 - **Ataque (prova):** simulação de flood L7 **limitada** e **só no SEC** (com teto rígido de RPS/duração).
@@ -301,6 +306,8 @@ Narrativa **ataque → detecção → contenção → IA explica**:
 ---
 
 ## 5. Próximo passo
-Etapas 8 (`123313`), 9 (`123314`), 10 (`123315`) e 11 (`123316`) concluídas. Em andamento: **Etapa 12** (`123317`,
-abuso/flood L7 + hooks de mitigação). Depois da 17, a **Etapa 18** (`123323`, sensor de runtime plugável). Pendências: provas das Etapas 8 a 11 no SEC/GCP (na 11, o Responder contra a API real do Cloud
+Etapas 8 (`123313`) a 12 (`123317`) concluídas. Próxima: **Etapa 13** (`123318`, threat-intel agendado + proposta de
+regras com aprovação humana). Depois da 17, a **Etapa 18** (`123323`, sensor de runtime plugável). Lembrete de
+posicionamento: o KestrelWard é agnóstico de nuvem (GCP, AWS, Azure e outros) e de linguagem (via Gateway); toda
+integração com provedor sai com o equivalente de cada nuvem. Pendências: provas das Etapas 8 a 11 no SEC/GCP (na 11, o Responder contra a API real do Cloud
 Run, com conta de serviço própria) e merge das branches do verb.

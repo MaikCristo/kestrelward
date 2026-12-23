@@ -5,6 +5,26 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [0.13.0] — 2026-12-23
+
+Etapa 12 (ticket **KestrelWard-123317**): **abuso e flood na camada 7**. Rajada, flood sustentado e martelo de rota
+cara passam a alimentar a pontuação por ator do motor de resposta; flood distribuído e surto global viram alerta e
+recomendação de regra na borda de rede. **Não é mitigação de DDoS.** **`KestrelWard.Core` 0.12.0 → 0.13.0.**
+`Deception.Sql` 0.2.0 e `Detection.Onnx` 0.6.0 inalterados.
+
+### Adicionado
+- **Detecção de flood L7** (`KestrelWard.Core.Abuse.L7FloodDetector`, sinais `KW-L7-*`): `BURST` (rajada por ator),
+  `SUSTAINED` (flood sustentado), `ROUTE-HAMMER` (rota cara martelada por um ator), `DISTRIBUTED` e `GLOBAL-SURGE`
+  (sem ator atribuível — só alerta). Janelas deslizantes em memória por ator e por rota cara, linha de base global por
+  EWMA, cooldown anti-ruído e poda por inatividade. Nenhum sinal bloqueia uma requisição isolada.
+- Seção de configuração `KestrelWard:Flood` (`L7FloodOptions`) e bloco OCSF `l7_flood`.
+- **Adversary:** `flood_campaign.py` (flood LIMITADO contra laboratório, perfis burst/sustained/route-hammer) e
+  `flood_proof.py`. 5ª trava `ScopeGuard.authorize_flood`: tetos rígidos de RPS (150), duração (15 s) e total (2000),
+  e alvo obrigatoriamente loopback/privado. Técnica `l7_flood` nos grants.
+- **MCP:** `list_l7_flood_events` e `recommend_rate_limit_rule` (multi-nuvem: Cloud Armor, AWS WAF, Azure Front Door,
+  Cloudflare, nginx).
+- Docs: `docs/L7-FLOOD.md`, ADR 014 e a prova local `docs/provas/etapa12-flood-l7-e2e-local.md`.
+
 ## [0.12.0] — 2026-12-22
 
 Etapa 11 (ticket **KestrelWard-123316**): **contenção de workload**. Quando a evidência diz que o atacante já passou

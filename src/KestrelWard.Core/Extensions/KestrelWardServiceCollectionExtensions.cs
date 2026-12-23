@@ -113,6 +113,8 @@ public static class KestrelWardServiceCollectionExtensions
         services.TryAddSingleton<IActiveResponseEngine, ActiveResponseEngine>();
         // Etapa 10: abuso de autenticação/API na borda (força bruta, stuffing, JWT forjado, enumeração).
         services.TryAddSingleton<IAuthAbuseDetector, AuthAbuseDetector>();
+        // Etapa 12: detecção de flood/abuso na camada 7 (rajada, flood sustentado, rota cara, surto). Não é anti-DDoS.
+        services.TryAddSingleton<IL7FloodDetector, L7FloodDetector>();
         services.AddSingleton<HighFidelityAlertPublisher>();
         services.AddSingleton<WebhookAlertSink>();
         services.AddSingleton<IHighFidelityAlertSink>(sp => sp.GetRequiredService<WebhookAlertSink>());

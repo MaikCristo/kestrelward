@@ -210,4 +210,10 @@ public sealed class KestrelWardOptions
     /// <c>KestrelWard:Workload</c>); ver <see cref="WorkloadOptions"/>.
     /// </summary>
     public WorkloadOptions Workload { get; set; } = new();
+
+    /// <summary>
+    /// Etapa 12: detecção de abuso/flood na camada 7 (seção <c>KestrelWard:Flood</c>). Os sinais alimentam a pontuação
+    /// por ator do motor de resposta; não é mitigação de DDoS. Ver <see cref="L7FloodOptions"/>.
+    /// </summary>
+    public L7FloodOptions Flood { get; set; } = new();
 }

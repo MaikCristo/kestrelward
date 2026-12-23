@@ -274,3 +274,42 @@ def test_recommendation_covers_workload_techniques():
     assert "Responder" in server.recommend_defensive_rule("T1505.003", auth_token=OP)["action"]
     assert "egress" in server.recommend_defensive_rule("T1552.005", auth_token=OP)["action"]
     assert "movimento lateral" in server.recommend_defensive_rule("T1552", auth_token=OP)["action"]
+
+
+# ---------------- Etapa 12: flood na camada 7 ----------------
+
+_L7_EVENT = {"class_uid": 4002, "severity_id": 4, "action": "Blocked", "src_endpoint": {"ip": "198.51.100.10"},
+             "http_request": {"url_path": "/produtos"},
+             "response": {"action": "contained"},
+             "l7_flood": {"signals": ["KW-L7-BURST"], "actor_requests_in_window": 60, "route": None}}
+_L7_ROUTE = {"class_uid": 2004, "severity_id": 4, "action": "Allowed", "src_endpoint": {"ip": "198.51.100.11"},
+             "http_request": {"url_path": "/api/reports/x"},
+             "finding_info": {"rule_id": "KW-RESPONSE-L7-DISTRIBUTED"},
+             "l7_flood": {"signals": ["KW-L7-DISTRIBUTED"], "actor_requests_in_window": 1, "route": "/api/reports"}}
+
+
+def test_l7_flood_tool_counts_signals_routes_and_containment(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    res = server.list_l7_flood_events(log_file=_write(tmp_path, [_L7_EVENT, _L7_ROUTE, _AUTH_ALERT]), auth_token=OP)
+    assert res["total_events"] == 2, "eventos sem bloco l7_flood ficam de fora"
+    assert res["by_signal"] == {"KW-L7-BURST": 1, "KW-L7-DISTRIBUTED": 1}
+    assert res["contained_actor_events"] == 1
+    assert res["top_expensive_routes"] == [("/api/reports", 1)]
+    only = server.list_l7_flood_events(log_file=_write(tmp_path, [_L7_EVENT, _L7_ROUTE]), signal="kw-l7-burst", auth_token=OP)
+    assert only["total_events"] == 1 and only["events"][0]["signals"] == ["KW-L7-BURST"]
+
+
+def test_l7_flood_tool_requires_read_scope(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    assert server.list_l7_flood_events(log_file=_write(tmp_path, [_L7_EVENT]), auth_token="x")["status"] == "unauthorized"
+
+
+def test_rate_limit_recommendation_is_multicloud():
+    _use(McpAuthenticator(operator_token=OP))
+    platforms = server.recommend_rate_limit_rule("", auth_token=OP)["platforms"]
+    assert {"cloudarmor", "aws-waf", "azure-frontdoor", "cloudflare", "nginx"} <= set(platforms)
+    gcp = server.recommend_rate_limit_rule("cloudarmor", auth_token=OP)
+    assert "rate-based-ban" in gcp["recommendation"] and "volumétrico" in gcp["honest_note"]
+    aws = server.recommend_rate_limit_rule("AWS-WAF", auth_token=OP)
+    assert "RateBasedStatement" in aws["recommendation"]
+    assert server.recommend_rate_limit_rule("x", auth_token="y")["status"] == "unauthorized"

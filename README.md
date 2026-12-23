@@ -20,8 +20,10 @@ ou token. Desde a 0.12.0, quando a evidência diz que o atacante **já passou da
 reusada de dentro da rede, o app chamando metadados de nuvem), o app pede a **contenção do workload** a um serviço
 separado, o `KestrelWard.Responder`, que valida a assinatura e a política e, com aprovação humana por padrão, tira a
 revisão do tráfego (Cloud Run), coloca o pod em quarentena (Kubernetes) ou pausa o contêiner (Docker). Não é um EDR.
-Detalhes em [`docs/SIGNATURE-CATALOG.md`](docs/SIGNATURE-CATALOG.md), [`docs/ACTIVE-RESPONSE.md`](docs/ACTIVE-RESPONSE.md),
-[`docs/AUTH-ABUSE.md`](docs/AUTH-ABUSE.md) e [`docs/WORKLOAD-CONTAINMENT.md`](docs/WORKLOAD-CONTAINMENT.md).
+Desde a 0.13.0, ele também vê **abuso e flood na camada 7** (rajada, flood sustentado, rota cara martelada) e recomenda
+a regra de rate limit para a borda da sua nuvem (GCP, AWS, Azure, Cloudflare) — sem se vender como anti-DDoS, que é coisa
+da borda de rede. Detalhes em [`docs/SIGNATURE-CATALOG.md`](docs/SIGNATURE-CATALOG.md), [`docs/ACTIVE-RESPONSE.md`](docs/ACTIVE-RESPONSE.md),
+[`docs/AUTH-ABUSE.md`](docs/AUTH-ABUSE.md), [`docs/WORKLOAD-CONTAINMENT.md`](docs/WORKLOAD-CONTAINMENT.md) e [`docs/L7-FLOOD.md`](docs/L7-FLOOD.md).
 
 ## Origem
 

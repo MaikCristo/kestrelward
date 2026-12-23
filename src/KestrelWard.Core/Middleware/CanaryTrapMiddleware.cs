@@ -42,6 +42,7 @@ public sealed class CanaryTrapMiddleware
     private readonly IActiveResponseEngine _responseEngine;
     private readonly HighFidelityAlertPublisher _alertPublisher;
     private readonly IAuthAbuseDetector _authAbuse;
+    private readonly IL7FloodDetector _flood;
     private readonly IWorkloadContainmentEmitter _workload;
     private readonly IOptions<KestrelWardOptions> _options;
     private readonly ILogger<CanaryTrapMiddleware> _logger;
@@ -62,6 +63,7 @@ public sealed class CanaryTrapMiddleware
         IActiveResponseEngine responseEngine,
         HighFidelityAlertPublisher alertPublisher,
         IAuthAbuseDetector authAbuseDetector,
+        IL7FloodDetector floodDetector,
         IWorkloadContainmentEmitter workloadEmitter,
         IOptions<KestrelWardOptions> options,
         ILogger<CanaryTrapMiddleware> logger)
@@ -78,6 +80,7 @@ public sealed class CanaryTrapMiddleware
         _responseEngine = responseEngine ?? throw new ArgumentNullException(nameof(responseEngine));
         _alertPublisher = alertPublisher ?? throw new ArgumentNullException(nameof(alertPublisher));
         _authAbuse = authAbuseDetector ?? throw new ArgumentNullException(nameof(authAbuseDetector));
+        _flood = floodDetector ?? throw new ArgumentNullException(nameof(floodDetector));
         _workload = workloadEmitter ?? throw new ArgumentNullException(nameof(workloadEmitter));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -137,10 +140,23 @@ public sealed class CanaryTrapMiddleware
         // stuffing ou enumeração). Só lê o corpo em POST de login, de forma assíncrona e com teto.
         var auth = await _authAbuse.ObserveRequestAsync(context, sourceIp, context.RequestAborted);
 
+        // 5b. Etapa 12: taxa por ator/rota (flood L7). A rajada não bloqueia a requisição (MayBlock=false), mas soma ao
+        // ator; um flood sustentado acumula o bastante para a Etapa 9 conter o ator. Rotas de infra não contam.
+        var floodEligible = opts.Flood.Enabled &&
+            !requestPath.StartsWith("/health", StringComparison.OrdinalIgnoreCase) &&
+            !requestPath.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase);
+        var flood = floodEligible ? _flood.Observe(sourceIp, requestPath) : L7FloodObservation.None;
+
         // 6. Etapa 9: resposta graduada. Em Enforce, bloqueia a requisição ou o ator contido antes do backend.
         var decision = _responseEngine.Evaluate(new ActiveResponseInput(
             sourceIp, signatures, CanaryTrap: false, ModelAnomaly: modelFlaggedAnomaly, HeuristicAnomaly: isHeuristicAnomaly,
-            Behavior: auth.PreSignals));
+            Behavior: CombineBehavior(auth.PreSignals, flood.Signals)));
+
+        var l7Flood = flood.HasSignals
+            ? new OcsfL7Flood(
+                flood.Signals.Concat(flood.AlertSignals).Select(s => s.Id).ToArray(),
+                flood.ActorRequestsInWindow) { Route = flood.RouteKey }
+            : null;
 
         if (decision.ShouldBlock)
         {
@@ -149,9 +165,10 @@ public sealed class CanaryTrapMiddleware
             {
                 var blockedEvent = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
                     decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious: true,
-                    authAbuse: ToOcsf(auth, AuthResponseObservation.None));
+                    authAbuse: ToOcsf(auth, AuthResponseObservation.None), l7Flood: l7Flood);
                 _ocsfLogger.Enqueue(blockedEvent);
                 PublishAlertIfNeeded(blockedEvent, decision);
+                PublishFloodAlerts(blockedEvent, sourceIp, flood.AlertSignals);
             }
 
             return;
@@ -198,12 +215,12 @@ public sealed class CanaryTrapMiddleware
         }
 
         var hasAuthSignals = authAbuse is { Signals.Count: > 0 };
-        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals || webShell;
+        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals || webShell || flood.HasSignals;
 
-        if (opts.LogAllRequests || isSuspicious || authResult.AlertSignals.Count > 0)
+        if (opts.LogAllRequests || isSuspicious || authResult.AlertSignals.Count > 0 || flood.AlertSignals.Count > 0)
         {
             var evt = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
-                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse);
+                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse, l7Flood);
             if (webShell)
             {
                 var outcome = _workload.Report(
@@ -226,6 +243,39 @@ public sealed class CanaryTrapMiddleware
             _ocsfLogger.Enqueue(evt);
             PublishAlertIfNeeded(evt, decision);
             PublishStandaloneAlerts(evt, sourceIp, authResult.AlertSignals);
+            PublishFloodAlerts(evt, sourceIp, flood.AlertSignals);
+        }
+    }
+
+    /// <summary>Junta os sinais comportamentais de auth e de flood para a avaliação antes do backend.</summary>
+    private static IReadOnlyList<AbuseSignal> CombineBehavior(
+        IReadOnlyList<AbuseSignal> auth, IReadOnlyList<AbuseSignal> flood)
+    {
+        if (flood.Count == 0)
+        {
+            return auth;
+        }
+
+        if (auth.Count == 0)
+        {
+            return flood;
+        }
+
+        return auth.Concat(flood).ToArray();
+    }
+
+    /// <summary>Publica os sinais de flood sem ator atribuível (distribuído, surto global) como alerta de alta fidelidade.</summary>
+    private void PublishFloodAlerts(OcsfSecurityEvent trafficEvent, string sourceIp, IReadOnlyList<AbuseSignal> alertSignals)
+    {
+        foreach (var signal in alertSignals)
+        {
+            var reason = signal.Id.Replace("KW-L7-", "l7_", StringComparison.Ordinal)
+                .ToLowerInvariant().Replace('-', '_');
+            var alertDecision = _responseEngine.RaiseStandaloneAlert(sourceIp, reason, new[] { signal.Id });
+            if (alertDecision.RaiseAlert)
+            {
+                _alertPublisher.Publish(trafficEvent, alertDecision, signal.Title, signal.MitreAttackId);
+            }
         }
     }
 
@@ -302,7 +352,8 @@ public sealed class CanaryTrapMiddleware
         bool isHeuristicAnomaly,
         bool modelFlaggedAnomaly,
         bool isSuspicious,
-        OcsfAuthAbuse? authAbuse = null)
+        OcsfAuthAbuse? authAbuse = null,
+        OcsfL7Flood? l7Flood = null)
     {
         var topSignature = signatures.Count > 0
             ? signatures.OrderByDescending(s => s.SeverityId).First()
@@ -332,6 +383,12 @@ public sealed class CanaryTrapMiddleware
             severityId = Math.Max(severityId, topAuthSignal.SeverityId);
         }
 
+        var topFloodSignal = TopFloodSignal(l7Flood);
+        if (topFloodSignal is not null)
+        {
+            severityId = Math.Max(severityId, topFloodSignal.SeverityId);
+        }
+
         // Achado prioriza a assinatura nomeada (maior valor forense), depois o modelo, depois a heurística.
         var findingInfo =
             topSignature is not null
@@ -347,6 +404,14 @@ public sealed class CanaryTrapMiddleware
                         RuleId: topAuthSignal.Id,
                         Title: topAuthSignal.Title,
                         MitreAttackId: topAuthSignal.MitreAttackId,
+                        CanaryTokenId: null,
+                        CanaryToken: null,
+                        CanaryCarrier: null)
+                : topFloodSignal is not null
+                    ? new OcsfFindingInfo(
+                        RuleId: topFloodSignal.Id,
+                        Title: topFloodSignal.Title,
+                        MitreAttackId: topFloodSignal.MitreAttackId,
                         CanaryTokenId: null,
                         CanaryToken: null,
                         CanaryCarrier: null)
@@ -401,7 +466,27 @@ public sealed class CanaryTrapMiddleware
             Detection = BuildDetection(anomaly, signatures),
             Response = ToOcsf(decision, opts),
             AuthAbuse = authAbuse,
+            L7Flood = l7Flood,
         };
+    }
+
+    private static AbuseSignal? TopFloodSignal(OcsfL7Flood? l7Flood)
+    {
+        if (l7Flood is null || l7Flood.Signals.Count == 0)
+        {
+            return null;
+        }
+
+        AbuseSignal? top = null;
+        foreach (var id in l7Flood.Signals)
+        {
+            if (L7FloodSignals.ById.TryGetValue(id, out var signal) && (top is null || signal.SeverityId > top.SeverityId))
+            {
+                top = signal;
+            }
+        }
+
+        return top;
     }
 
     private static AbuseSignal? TopAuthSignal(OcsfAuthAbuse? authAbuse)
