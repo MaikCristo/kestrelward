@@ -204,4 +204,10 @@ public sealed class KestrelWardOptions
     /// alimentam a pontuação por ator do motor de resposta; ver <see cref="AuthAbuseOptions"/>.
     /// </summary>
     public AuthAbuseOptions AuthAbuse { get; set; } = new();
+
+    /// <summary>
+    /// Etapa 11: evidência de comprometimento do workload e pedido assinado de contenção ao Responder (seção
+    /// <c>KestrelWard:Workload</c>); ver <see cref="WorkloadOptions"/>.
+    /// </summary>
+    public WorkloadOptions Workload { get; set; } = new();
 }

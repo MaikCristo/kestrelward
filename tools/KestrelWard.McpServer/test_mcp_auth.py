@@ -208,3 +208,69 @@ def test_recommendation_covers_auth_subtechniques():
     _use(McpAuthenticator(operator_token=OP))
     assert "MFA" in server.recommend_defensive_rule("T1110.004", auth_token=OP)["action"]
     assert "none" in server.recommend_defensive_rule("T1606", auth_token=OP)["action"]
+
+
+# ---------------- Etapa 11: evidência de workload e auditoria do Responder ----------------
+
+_WL_ALERT = {"class_uid": 2004, "severity_id": 5, "action": "Alerted", "src_endpoint": {"ip": "198.51.100.70"},
+             "http_request": {"url_path": "/uploads/x.php"},
+             "finding_info": {"rule_id": "KW-WORKLOAD-WEBSHELL", "title": "web shell", "mitre_attack_id": "T1505.003"},
+             "workload": {"signals": ["KW-WORKLOAD-WEBSHELL"], "target_kind": "self", "containment_requested": True,
+                          "request_id": "r1"}}
+_WL_TRAFFIC = {**_WL_ALERT, "class_uid": 4002}
+
+
+def test_workload_tool_lists_only_workload_alerts(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    res = server.list_workload_evidence(log_file=_write(tmp_path, [_WL_ALERT, _WL_TRAFFIC, _AUTH_ALERT]), auth_token=OP)
+    assert res["total_alerts"] == 1, "tráfego 4002 e alertas de outras regras ficam de fora"
+    assert res["by_signal"] == {"KW-WORKLOAD-WEBSHELL": 1}
+    assert res["containment_requested"] == 1
+    assert res["alerts"][0]["workload"]["request_id"] == "r1"
+
+
+def _audit(tmp_path, entries):
+    import hashlib as _h
+
+    prev, lines = "0" * 64, []
+    for e in entries:
+        line = json.dumps({**e, "prev_hash": prev}, separators=(",", ":"))
+        lines.append(line)
+        prev = _h.sha256(line.encode()).hexdigest()
+    path = tmp_path / "audit.jsonl"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def test_containment_audit_summary_and_tamper_detection(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    path = _audit(tmp_path, [
+        {"seq": 1, "event": "case_opened", "actor": "lab-app", "case_id": "c1", "ts": "t1"},
+        {"seq": 2, "event": "request_rejected", "actor": "127.0.0.1", "reason": "replay"},
+        {"seq": 3, "event": "approver_denied", "actor": "127.0.0.1", "reason": "invalid_token"},
+        {"seq": 4, "event": "isolated", "actor": "alice", "case_id": "c1", "details": {"target": "svc/revisions/r2"}},
+        {"seq": 5, "event": "released", "actor": "system", "case_id": "c1", "reason": "ttl"},
+    ])
+    res = server.summarize_containment_audit(str(path), auth_token=OP)
+    assert res["chain_valid"] is True and res["lines"] == 5
+    assert res["rejection_reasons"] == {"replay": 1} and res["approver_denied"] == 1
+    assert res["cases"] == [{"case_id": "c1", "opened_at": "t1", "state": "released", "last_actor": "system",
+                             "reason": "ttl", "target": "svc/revisions/r2"}]
+
+    path.write_text(path.read_text(encoding="utf-8").replace('"alice"', '"mallory"'), encoding="utf-8")
+    tampered = server.summarize_containment_audit(str(path), auth_token=OP)
+    assert tampered["chain_valid"] is False and tampered["first_broken_line"] == 5
+
+
+def test_workload_tools_require_read_scope(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    assert server.list_workload_evidence(log_file=_write(tmp_path, [_WL_ALERT]), auth_token="x")["status"] == "unauthorized"
+    assert server.summarize_containment_audit(str(tmp_path / "a.jsonl"), auth_token="x")["status"] == "unauthorized"
+    assert server.summarize_containment_audit(str(tmp_path / "missing.jsonl"), auth_token=OP)["status"] == "not_found"
+
+
+def test_recommendation_covers_workload_techniques():
+    _use(McpAuthenticator(operator_token=OP))
+    assert "Responder" in server.recommend_defensive_rule("T1505.003", auth_token=OP)["action"]
+    assert "egress" in server.recommend_defensive_rule("T1552.005", auth_token=OP)["action"]
+    assert "movimento lateral" in server.recommend_defensive_rule("T1552", auth_token=OP)["action"]

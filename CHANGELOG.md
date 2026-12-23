@@ -5,7 +5,41 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
-### Segurança (ferramentas e testes; nenhum pacote NuGet muda)
+## [0.12.0] — 2026-12-22
+
+Etapa 11 (ticket **KestrelWard-123316**): **contenção de workload**. Quando a evidência diz que o atacante já passou
+da borda, o app pede, por um pedido assinado, que um serviço separado isole o workload. Padrão: **DryRun e aprovação
+humana**. **`KestrelWard.Core` 0.11.0 → 0.12.0.** `Deception.Sql` 0.2.0 e `Detection.Onnx` 0.6.0 inalterados.
+
+### Adicionado
+- **Evidências de workload** (`KW-WORKLOAD-*`, severidade 5, alerta OCSF 2004 com bloco `workload`):
+  credencial isca reusada de dentro da rede (`CANARY-INTERNAL`, T1552), script em pasta de upload respondendo 2xx
+  (`WEBSHELL`, T1505.003; também pontua o ator), isca saindo pelo egress (`EGRESS-CANARY`, T1552.001) e chamada a
+  metadados de nuvem (`EGRESS-METADATA`, T1552.005).
+- **Guarda de egress** para `HttpClient`: `AddKestrelWardEgressGuard()`, em Monitor (padrão) ou Enforce (403
+  sintético), conferindo também o IP resolvido (pega DNS rebinding para `169.254.169.254`).
+- **`WorkloadContainmentEmitter`**: assina o pedido (ECDSA P-256, ES256, sobre os bytes exatos do corpo), com nonce,
+  validade curta, deduplicação e fila em segundo plano. Configuração em `KestrelWard:Workload`; a chave privada fica fora
+  do appsettings.
+- **`KestrelWard.Responder`** (novo serviço, não é pacote NuGet; `Dockerfile.responder`): valida assinatura, nonce,
+  validade, política, severidade e raio de impacto; o **alvo vem da política, nunca do pedido**. Aprovação humana por
+  token (`Bearer`, guardado como SHA-256), teto de 1 isolamento por hora, nunca a última réplica saudável, rollback por
+  TTL que não sobrescreve mudança humana (`ReleaseSkippedDrift`), freio de emergência, auditoria JSONL encadeada por
+  hash (`verify-audit`), estado persistido e aviso ao SOC por webhook HMAC.
+- **Adaptadores:** Cloud Run (tira a revisão do tráfego por `PATCH` só de `traffic`, com `etag`), Kubernetes
+  (NetworkPolicy deny-all, rótulo de quarentena, saída do Service) e Docker (desconecta as redes e pausa).
+- **Adversary:** `workload_campaign.py` (pós-exploração e abuso do Responder: pedido forjado, adulterado, replay,
+  aprovação sem token, força bruta), `workload_proof.py` (aprovação humana de laboratório e relatório) e `lab_platform.py`
+  (Cloud Run v2 simulado em loopback). Técnicas `workload_postexploit` e `responder_abuse` nos grants.
+- **MCP:** `list_workload_evidence` e `summarize_containment_audit` (confere a cadeia de hashes); recomendações para
+  T1505.003, T1552 e T1552.005.
+- Docs: `docs/WORKLOAD-CONTAINMENT.md`, ADR 013 e a prova local `docs/provas/etapa11-contencao-workload-e2e-local.md`.
+
+### Alterado
+- `ml-pipeline/dataset_extractor.py` ignora alertas derivados (`class_uid` 2004): eles duplicavam o incidente no
+  dataset e, no caso do egress, traziam features zeradas. O relatório conta os ignorados (`skipped_findings`).
+
+### Segurança (ferramentas e testes)
 - `tools/KestrelWard.Adversary/lab_backend.py` não tem mais senha nem assinatura literais: `LabSecrets` gera valores
   aleatórios por execução (`secrets.token_urlsafe`), compara em tempo constante e nunca os imprime (`repr` redigido).
   Valor fixo para depuração só via `KW_LAB_PASSWORD` / `KW_LAB_SIGNATURE`, fora do repositório.

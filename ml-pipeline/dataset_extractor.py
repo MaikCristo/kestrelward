@@ -58,11 +58,12 @@ def build_datasets(input_path: Path, output_dir: Path, salt_str: str) -> dict[st
     if not input_path.is_file():
         rag_path.write_text("", encoding="utf-8")
         finetune_path.write_text("", encoding="utf-8")
-        return {"processed_events": 0, "rag_chunks": 0, "finetune_examples": 0}
+        return {"processed_events": 0, "rag_chunks": 0, "finetune_examples": 0, "skipped_findings": 0}
 
     processed = 0
     rag_count = 0
     ft_count = 0
+    skipped_findings = 0
 
     with (
         input_path.open("r", encoding="utf-8") as src,
@@ -76,6 +77,13 @@ def build_datasets(input_path: Path, output_dir: Path, salt_str: str) -> dict[st
             try:
                 evt: dict[str, Any] = json.loads(line)
             except json.JSONDecodeError:
+                continue
+
+            # Alertas de alta fidelidade (OCSF Detection Finding, class_uid 2004) são DERIVADOS de um evento de tráfego
+            # (Etapa 9) ou vêm de uma chamada de saída sem features de requisição (Etapa 11, egress). Entrar no dataset
+            # duplicaria o incidente e poluiria o treino com vetores zerados.
+            if int(evt.get("class_uid", 0) or 0) == 2004:
+                skipped_findings += 1
                 continue
 
             processed += 1
@@ -163,6 +171,7 @@ def build_datasets(input_path: Path, output_dir: Path, salt_str: str) -> dict[st
         "processed_events": processed,
         "rag_chunks": rag_count,
         "finetune_examples": ft_count,
+        "skipped_findings": skipped_findings,
     }
 
 

@@ -93,6 +93,28 @@ public sealed class HighFidelityAlertPublisher
         }
     }
 
+    /// <summary>
+    /// Distribui um alerta já montado (OCSF <c>class_uid</c> 2004) ao log e a cada destino. Usado por detectores que não
+    /// passam pelo motor de resposta (Etapa 11: evidência de workload comprometido).
+    /// </summary>
+    /// <param name="alert">Alerta já sanitizado.</param>
+    public void PublishFinding(OcsfSecurityEvent alert)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        _ocsfLogger.Enqueue(alert);
+        foreach (var sink in _sinks)
+        {
+            try
+            {
+                sink.Publish(alert);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[KestrelWard][ALERT] Falha ao enfileirar alerta em {Sink}.", sink.GetType().Name);
+            }
+        }
+    }
+
     private static string AlertTitle(string reason, ActiveResponseDecision decision) => reason switch
     {
         "actor_contained" => $"Ator contido pelo motor de resposta (pontuação {decision.ActorScore}{(decision.Enforced ? string.Empty : ", simulado")})",

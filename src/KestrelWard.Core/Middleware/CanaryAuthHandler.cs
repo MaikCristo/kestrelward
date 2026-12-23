@@ -9,6 +9,7 @@ using KestrelWard.Core.Deception;
 using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Telemetry;
+using KestrelWard.Core.Workload;
 
 /// <summary>
 /// Contrato do tratador de defesa ativa contra reuso de Canary Credentials e IPs previamente bloqueados.
@@ -48,6 +49,7 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
     private readonly IOcsfSecurityLogger _ocsfLogger;
     private readonly IOptions<KestrelWardOptions> _options;
     private readonly ILogger<CanaryAuthHandler> _logger;
+    private readonly IWorkloadContainmentEmitter? _workload;
 
     /// <summary>
     /// Inicializa o handler de defesa ativa de Canary Credentials.
@@ -57,13 +59,15 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
         IMlFeatureExtractor featureExtractor,
         IOcsfSecurityLogger ocsfLogger,
         IOptions<KestrelWardOptions> options,
-        ILogger<CanaryAuthHandler> logger)
+        ILogger<CanaryAuthHandler> logger,
+        IWorkloadContainmentEmitter? workloadEmitter = null)
     {
         _credentialStore = credentialStore ?? throw new ArgumentNullException(nameof(credentialStore));
         _featureExtractor = featureExtractor ?? throw new ArgumentNullException(nameof(featureExtractor));
         _ocsfLogger = ocsfLogger ?? throw new ArgumentNullException(nameof(ocsfLogger));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _workload = workloadEmitter;
     }
 
     /// <inheritdoc />
@@ -123,6 +127,20 @@ public sealed class CanaryAuthHandler : ICanaryAuthHandler
             };
 
             _ocsfLogger.Enqueue(ocsfEvent);
+
+            // Etapa 11: a isca só existe como isca. Se volta de DENTRO da rede, quem a usa está num workload interno.
+            if (_workload is not null && opts.Workload.Enabled &&
+                WorkloadEvidenceRules.IsInNetworks(sourceIp, opts.Workload.InternalNetworks))
+            {
+                _workload.Report(
+                    new WorkloadEvidence(WorkloadSignals.CanaryInternalReuse, ContainmentTargetKinds.SourceIp, sourceIp,
+                        new ContainmentEvidence
+                        {
+                            Path = PiiSanitizer.SanitizeFreeText(context.Request.Path.Value),
+                            CanaryKeyId = record?.KeyId,
+                        }),
+                    ocsfEvent with { FindingInfo = ocsfEvent.FindingInfo! with { CanaryToken = null } });
+            }
 
             if (isAuditOnly)
             {

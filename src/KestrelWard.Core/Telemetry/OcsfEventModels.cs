@@ -129,6 +129,46 @@ public sealed record OcsfSecurityEvent
     [JsonPropertyName("auth_abuse")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public OcsfAuthAbuse? AuthAbuse { get; init; }
+
+    /// <summary>
+    /// Etapa 11: evidência de workload comprometido e o pedido de contenção ao Responder. Ausente (omitido) quando não
+    /// houve sinal de workload.
+    /// </summary>
+    [JsonPropertyName("workload")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OcsfWorkload? Workload { get; init; }
+}
+
+/// <summary>
+/// Etapa 11: bloco OCSF de evidência de workload comprometido.
+/// </summary>
+/// <param name="Signals">Ids dos sinais (ex.: <c>KW-WORKLOAD-WEBSHELL</c>).</param>
+/// <param name="TargetKind">Alvo apontado: <c>self</c> ou <c>source_ip</c>.</param>
+/// <param name="ContainmentRequested">Se um pedido assinado foi enfileirado para o Responder.</param>
+public sealed record OcsfWorkload(
+    [property: JsonPropertyName("signals")] IReadOnlyList<string> Signals,
+    [property: JsonPropertyName("target_kind")] string TargetKind,
+    [property: JsonPropertyName("containment_requested")] bool ContainmentRequested)
+{
+    /// <summary>Id do pedido enviado ao Responder (correlação com a auditoria dele).</summary>
+    [JsonPropertyName("request_id")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RequestId { get; init; }
+
+    /// <summary>Id do emissor na política do Responder.</summary>
+    [JsonPropertyName("emitter_id")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EmitterId { get; init; }
+
+    /// <summary>Host de destino da chamada de saída suspeita (sinais de egress).</summary>
+    [JsonPropertyName("egress_host")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EgressHost { get; init; }
+
+    /// <summary>A chamada de saída foi recusada pelo guarda de egress (modo Enforce).</summary>
+    [JsonPropertyName("egress_blocked")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EgressBlocked { get; init; }
 }
 
 /// <summary>

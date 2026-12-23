@@ -196,4 +196,6 @@ como campanha (48/48 sondas barradas, contenção na 5ª).
 - **Campanha lenta.** Sondas espaçadas além da janela não acumulam: são barradas uma a uma (as de severidade ≥ alta), mas
   o ator não é contido. Esse comportamento é medido em teste e assumido como limite.
 - **Só URL, query e User-Agent.** Payload no corpo não é visto (Etapa 17).
-- **Não isola o workload.** Conter o ator na borda não limpa um servidor já comprometido. Isso é a Etapa 11 (Responder fora de banda).
+- **Não isola o workload.** Conter o ator na borda não limpa um servidor já comprometido. Para isso existe, desde a
+  0.12.0, o `KestrelWard.Responder` fora de banda (ver [WORKLOAD-CONTAINMENT.md](WORKLOAD-CONTAINMENT.md)); o motor
+  daqui só soma a evidência de web shell na pontuação do ator.

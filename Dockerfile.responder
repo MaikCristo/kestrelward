@@ -1,0 +1,29 @@
+# KestrelWard.Responder (.NET 8) — contenção de workload FORA do app protegido. Contêiner non-root (CIS Docker Benchmark).
+# Rode como serviço próprio, com conta de serviço própria e de privilégio mínimo (Cloud Run: roles/run.developer só no
+# serviço protegido; nunca a mesma conta do app). Configuração por variáveis de ambiente (Responder__*); chaves públicas
+# dos emissores e hashes de token de aprovador também. O padrão é DryRun + aprovação humana.
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+COPY ["src/KestrelWard.Core/KestrelWard.Core.csproj", "src/KestrelWard.Core/"]
+COPY ["src/KestrelWard.Responder/KestrelWard.Responder.csproj", "src/KestrelWard.Responder/"]
+COPY ["Directory.Build.props", "README.md", "./"]
+RUN dotnet restore "src/KestrelWard.Responder/KestrelWard.Responder.csproj"
+
+COPY src/ src/
+
+WORKDIR "/src/src/KestrelWard.Responder"
+RUN dotnet publish "KestrelWard.Responder.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+WORKDIR /app
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+    DOTNET_EnableDiagnostics=0 \
+    Responder__AuditLogPath=/app/audit/responder-audit.jsonl
+
+COPY --from=build --chown=$APP_UID:$APP_UID /app/publish .
+RUN mkdir -p /app/audit && chown $APP_UID:$APP_UID /app/audit
+
+EXPOSE 8080
+USER $APP_UID
+ENTRYPOINT ["dotnet", "KestrelWard.Responder.dll"]
