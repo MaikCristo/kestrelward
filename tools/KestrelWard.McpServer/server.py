@@ -527,6 +527,49 @@ def list_intel_proposals(proposals_dir: str = "", limit: int = 50, auth_token: s
     }
 
 
+def list_model_versions(registry_file: str = "", auth_token: str = "") -> dict[str, Any]:
+    """Etapa 14 (MLOps): lista a linhagem de modelos do detector de anomalias a partir do registro
+    (`ml-pipeline/models/registry.json`): versões, qual está em produção, deriva (PSI) de cada candidato vs. produção,
+    métricas e candidatos aguardando aprovação humana. Serve para revisar a evolução do modelo — nada é promovido aqui:
+    a troca da produção exige token Ed25519 de um aprovador humano. Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "list_model_versions")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
+    path = Path(registry_file) if registry_file else (
+        Path(__file__).resolve().parents[1] / ".." / "ml-pipeline" / "models" / "registry.json"
+    ).resolve()
+    if not path.is_file():
+        return {"status": "empty", "reason": f"registro de modelos não encontrado: {path}",
+                "note": "Rode retrain_job.py primeiro."}
+
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    versions = doc.get("versions", [])
+    prod = next((v for v in versions if v.get("status") == "production"), None)
+    candidates = [v for v in versions if v.get("status") == "candidate"]
+    return {
+        "total_versions": len(versions),
+        "production_version": prod.get("version") if prod else None,
+        "candidates_awaiting_approval": [v.get("version") for v in candidates],
+        "versions": [
+            {
+                "version": v.get("version"),
+                "status": v.get("status"),
+                "trained_at": v.get("trained_at"),
+                "real_samples": (v.get("sample_counts") or {}).get("real"),
+                "separation_gap": (v.get("metrics") or {}).get("separation_gap"),
+                "drift_level": (v.get("drift") or {}).get("overall_level"),
+                "drift_max_psi": (v.get("drift") or {}).get("max_psi"),
+                "data_fingerprint": v.get("data_fingerprint"),
+                "promoted_at": v.get("promoted_at"),
+            }
+            for v in versions
+        ],
+        "honest_note": "A produção não muda sozinha: a promoção de um candidato exige token Ed25519 de um aprovador "
+                       "humano. Deriva (PSI) é sinal para revisão, não gatilho de deploy.",
+    }
+
+
 def create_jira_security_ticket(
     summary: str,
     description: str,
@@ -693,6 +736,7 @@ def build_mcp_server() -> Any:
     server.tool()(list_l7_flood_events)
     server.tool()(recommend_rate_limit_rule)
     server.tool()(list_intel_proposals)
+    server.tool()(list_model_versions)
     server.tool()(create_jira_security_ticket)
     server.tool()(recommend_defensive_rule)
     return server

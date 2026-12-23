@@ -351,3 +351,28 @@ def test_intel_proposals_tool_handles_missing_dir():
     _use(McpAuthenticator(operator_token=OP))
     res = server.list_intel_proposals(proposals_dir="C:/no/such/dir/xyz", auth_token=OP)
     assert res["status"] == "empty"
+
+
+def test_model_versions_tool_lists_lineage(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    reg = tmp_path / "registry.json"
+    reg.write_text(json.dumps({"versions": [
+        {"version": 1, "status": "production", "trained_at": "2026-12-23T00:00:00Z",
+         "sample_counts": {"real": 240}, "metrics": {"separation_gap": 0.25},
+         "drift": {"overall_level": "baseline", "max_psi": 0.0}, "data_fingerprint": "abc123",
+         "promoted_at": "2026-12-23T01:00:00Z"},
+        {"version": 2, "status": "candidate", "trained_at": "2026-12-23T02:00:00Z",
+         "sample_counts": {"real": 240}, "metrics": {"separation_gap": 0.26},
+         "drift": {"overall_level": "moderate", "max_psi": 0.18}, "data_fingerprint": "def456"},
+    ]}), encoding="utf-8")
+    res = server.list_model_versions(registry_file=str(reg), auth_token=OP)
+    assert res["total_versions"] == 2
+    assert res["production_version"] == 1
+    assert res["candidates_awaiting_approval"] == [2]
+    assert res["versions"][1]["drift_level"] == "moderate"
+    assert "não muda sozinha" in res["honest_note"]
+
+
+def test_model_versions_tool_requires_read_scope(tmp_path):
+    _use(McpAuthenticator(operator_token=OP))
+    assert server.list_model_versions(registry_file=str(tmp_path / "x.json"), auth_token="nope")["status"] == "unauthorized"
