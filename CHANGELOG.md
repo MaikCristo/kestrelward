@@ -3,6 +3,40 @@
 Todas as mudanças notáveis do KestrelWard são documentadas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.11.0] — 2026-12-22
+
+Etapa 10 (ticket **KestrelWard-123315**): **abuso de autenticação e de API na borda**. Força bruta, credential
+stuffing, JWT forjado, token roubado e enumeração de objetos (IDOR/BOLA) passam a alimentar a pontuação por ator do
+motor de resposta. Continua **Monitor por padrão**.
+**`KestrelWard.Core` 0.10.0 → 0.11.0.** `Deception.Sql` 0.2.0 e `Detection.Onnx` 0.6.0 inalterados.
+
+### Adicionado
+- **`IAuthAbuseDetector` / `AuthAbuseDetector`** (Core, `KestrelWard.Core.Abuse`): força bruta e stuffing por ator,
+  sucesso após rajada de falhas, conta atacada por muitos IPs e onda global (só alerta), forja e replay de JWT inferidos
+  pelo 401 do backend, token aceito de muitas origens (só alerta), enumeração de IDs com maioria negada e varredura em volume.
+- **`JwtEdgeInspector`:** inspeção estrutural do JWT sem chave (`alg=none`/assinatura removida, `jwk`/`jku`/`x5u`
+  injetados, `kid` com injeção, confusão de algoritmo com `ExpectedJwtAlgorithms`, datas forjadas, token antigo, malformado).
+- **`AbuseSignal` / `AuthAbuseSignals`:** catálogo de 17 sinais com severidade, CWE e MITRE.
+- **Motor de resposta:** `ActiveResponseInput.Behavior` e `AfterResponse` (evidência pós-backend nunca decide "bloquear
+  esta requisição"); `IActiveResponseEngine.RaiseStandaloneAlert` para alertas sem ator, sob o teto global.
+- **OCSF:** bloco `auth_abuse` (`signals`, `cwes`, `login_outcome`, `account_ref` pseudônimo, `jwt_alg`); o
+  `finding_info` usa o sinal mais severo quando não há assinatura; alertas `KW-RESPONSE-AUTH-*`.
+- **Opções** `KestrelWard:AuthAbuse:*` (ver `docs/AUTH-ABUSE.md`).
+- **Adversary:** técnicas `auth_bruteforce`, `jwt_forgery` e `api_enumeration` (contas, senhas e tokens sintéticos);
+  `--login-path`, `--auth-api-path`, `--objects-path`; corpo de requisição no cliente; `lab_backend.py` (só 127.0.0.1)
+  e `auth_proof.py` (detecção, primeiro bloqueio, vazamento após o bloqueio, higiene da telemetria).
+- **MCP:** ferramenta `list_auth_abuse_events`; `summarize_attack_telemetry` ganhou `auth_abuse_signals`;
+  `recommend_defensive_rule` cobre T1110.*, T1550.001 e T1606.
+- **Docs:** `docs/AUTH-ABUSE.md`, ADR 012 e a prova local em `docs/provas/etapa10-abuso-auth-e2e-local.md`.
+
+### Alterado
+- `HighFidelityAlertPublisher.Publish` aceita título e técnica MITRE opcionais.
+- `CanaryTrapMiddleware` recebe `IAuthAbuseDetector` (registrado por `AddKestrelWard`).
+
+### Segurança
+- A conta (e-mail/CPF/usuário) nunca é registrada: vira HMAC-SHA256 com chave aleatória por processo. A senha nunca é
+  lida. O token vira SHA-256 truncado, só em memória.
+
 ## [0.10.0] — 2026-12-22
 
 Etapa 9 (ticket **KestrelWard-123314**): **motor de resposta graduada**. O KestrelWard passa a **detectar e agir** na

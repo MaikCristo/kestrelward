@@ -14,8 +14,10 @@ Graças ao **KestrelWard.Gateway** (baseado em Microsoft YARP), ele protege apli
 Ele também traz um **catálogo de 3.196 assinaturas de ataque** (OWASP Top 10, CWE, MITRE ATT&CK) com motor anti-ReDoS e
 zero falso-positivo medido no nível padrão. Desde a 0.10.0, um **motor de resposta graduada** converte esses sinais em
 ação proporcional à certeza: alerta silencioso, bloqueio da requisição ou contenção do atacante. Ele vem em modo Monitor
-por padrão, com freios contra o próprio abuso. Detalhes em [`docs/SIGNATURE-CATALOG.md`](docs/SIGNATURE-CATALOG.md)
-e [`docs/ACTIVE-RESPONSE.md`](docs/ACTIVE-RESPONSE.md).
+por padrão, com freios contra o próprio abuso. Desde a 0.11.0, ele também enxerga **abuso de autenticação e de API**:
+força bruta, credential stuffing, JWT forjado, token roubado e enumeração de objetos (BOLA), sem registrar conta, senha
+ou token. Detalhes em [`docs/SIGNATURE-CATALOG.md`](docs/SIGNATURE-CATALOG.md), [`docs/ACTIVE-RESPONSE.md`](docs/ACTIVE-RESPONSE.md)
+e [`docs/AUTH-ABUSE.md`](docs/AUTH-ABUSE.md).
 
 ## Origem
 

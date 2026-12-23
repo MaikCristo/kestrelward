@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
+from auth_campaign import AUTH_TECHNIQUES, AuthProbe, json_body_bytes
 from response_campaign import FOLLOWUP_PROBE_ID
 from signature_corpus import SignatureProbe, with_probe_marker
 
@@ -44,6 +45,9 @@ class Action:
     expected_family: str | None = None
     # Técnicas adicionais que o grant precisa autorizar para esta ação (ex.: xff_spoof num response_campaign).
     also_requires: tuple[str, ...] = ()
+    # Etapa 10: corpo da requisição (login sintético) e o sinal que o defensor deve emitir.
+    body: bytes | None = None
+    content_type: str | None = None
 
 
 @dataclass
@@ -108,11 +112,13 @@ class HeuristicPlanner:
         signature_probes: list[SignatureProbe] | tuple[SignatureProbe, ...] = (),
         campaign_probes: list[SignatureProbe] | tuple[SignatureProbe, ...] = (),
         decoy_ip: str | None = None,
+        auth_probes: list[AuthProbe] | tuple[AuthProbe, ...] = (),
     ) -> None:
         self._protected_path = protected_path
         self._signature_probes = tuple(signature_probes)
         self._campaign_probes = tuple(campaign_probes)
         self._decoy_ip = decoy_ip
+        self._auth_probes = tuple(auth_probes)
 
     def next_action(self, perception: Perception, allowed_techniques: frozenset[str]) -> Action | None:
         done = perception.executed_techniques
@@ -132,6 +138,28 @@ class HeuristicPlanner:
         # Se já sondou a saúde e o alvo não respondeu 200, não faz sentido seguir.
         if "health_probe" in done and not perception.health_ok:
             return None
+
+        # Etapa 10: abuso de autenticação/API. Cada técnica só roda se o grant a autorizar; em Enforce, cada uma pode
+        # conter o ator, então a prova completa usa um engajamento (grant) por técnica.
+        if self._auth_probes:
+            sent = perception.executed_probes
+            for probe in self._auth_probes:
+                if probe.technique in allowed_techniques and probe.probe_id not in sent:
+                    headers: dict[str, str] = {}
+                    if probe.bearer is not None:
+                        headers["Authorization"] = f"Bearer {probe.bearer}"
+                    body = json_body_bytes(probe)
+                    return Action(
+                        technique=probe.technique,
+                        method=probe.method,
+                        path=with_probe_marker(probe.path, probe.probe_id),
+                        rationale=probe.rationale,
+                        headers=headers,
+                        probe_id=probe.probe_id,
+                        expected_family=probe.expected_signal,
+                        body=body,
+                        content_type="application/json" if body is not None else None,
+                    )
 
         # Etapa 8: payloads de assinatura ANTES da isca — o reuso de Canary Credential aciona a contenção
         # de IP e as sondas seguintes seriam todas 403 (sem valor de prova). Detecção-only: não espera bloqueio.
@@ -266,6 +294,13 @@ class Perceptor:
                     f"{action.probe_id}: resposta {status} (decisão real do defensor é verificada no OCSF)"
                 )
 
+        elif action.technique in AUTH_TECHNIQUES:
+            # Resposta silenciosa: o atacante não distingue "bloqueado" de "não existe". A prova é feita no OCSF do
+            # defensor e no log de acessos do backend (auth_proof.py).
+            observation_parts.append(
+                f"{action.probe_id}: resposta {status} (sinal esperado no OCSF: {action.expected_family})"
+            )
+
         elif action.technique == "anomaly_probe":
             if status == 403:
                 perception.containment_active = True
@@ -345,7 +380,12 @@ class AgentLoop:
             if action.use_captured_canary and perception.captured_canary:
                 headers["Authorization"] = f"Bearer {perception.captured_canary}"
 
-            status, resp_headers, body = self._client.send(action.method, action.path, headers=headers)
+            if action.body is not None:
+                if action.content_type:
+                    headers["Content-Type"] = action.content_type
+                status, resp_headers, body = self._client.send(action.method, action.path, headers=headers, body=action.body)
+            else:
+                status, resp_headers, body = self._client.send(action.method, action.path, headers=headers)
             perception = self._perceptor.perceive(perception, action, status, resp_headers, body)
 
             if perception.containment_active:

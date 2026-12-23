@@ -121,6 +121,14 @@ public sealed record OcsfSecurityEvent
     /// </summary>
     [JsonPropertyName("response")]
     public OcsfResponseDecision? Response { get; init; }
+
+    /// <summary>
+    /// Etapa 10: sinais de abuso de autenticação/API desta requisição (força bruta, JWT forjado, enumeração). Nunca traz
+    /// o token, a senha nem o identificador da conta em claro.
+    /// </summary>
+    [JsonPropertyName("auth_abuse")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OcsfAuthAbuse? AuthAbuse { get; init; }
 }
 
 /// <summary>
@@ -150,6 +158,34 @@ public sealed record OcsfResponseDecision(
     /// <summary>Requisições do ator contido absorvidas desde o último evento (agregação anti-ruído).</summary>
     [JsonPropertyName("suppressed_hits")]
     public int SuppressedHits { get; init; }
+}
+
+/// <summary>
+/// Etapa 10: sinais de abuso de autenticação e de API observados na borda.
+/// </summary>
+/// <param name="Signals">Ids dos sinais (ex.: <c>KW-AUTH-BRUTEFORCE</c>, <c>KW-AUTH-JWT-NONE</c>).</param>
+/// <param name="Cwes">CWEs associados aos sinais.</param>
+public sealed record OcsfAuthAbuse(
+    [property: JsonPropertyName("signals")] IReadOnlyList<string> Signals,
+    [property: JsonPropertyName("cwes")] IReadOnlyList<string> Cwes)
+{
+    /// <summary>Resultado do login (<c>failure</c>/<c>success</c>), quando a requisição era uma tentativa de login.</summary>
+    [JsonPropertyName("login_outcome")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LoginOutcome { get; init; }
+
+    /// <summary>
+    /// Referência pseudônima da conta (prefixo de HMAC com chave aleatória do processo): correlaciona tentativas dentro
+    /// da mesma execução, sem revelar o e-mail/CPF e sem ser reversível.
+    /// </summary>
+    [JsonPropertyName("account_ref")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccountRef { get; init; }
+
+    /// <summary>Algoritmo declarado no JWT apresentado (ex.: <c>RS256</c>, <c>none</c>), quando houver.</summary>
+    [JsonPropertyName("jwt_alg")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? JwtAlgorithm { get; init; }
 }
 
 /// <summary>

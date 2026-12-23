@@ -3,6 +3,7 @@ namespace KestrelWard.Core.Response;
 using System.Collections.Concurrent;
 using System.Net;
 using Microsoft.Extensions.Options;
+using KestrelWard.Core.Abuse;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Detection;
 
@@ -31,12 +32,26 @@ public enum ActiveResponseAction
 /// <param name="CanaryTrap">A requisição tocou uma rota isca (Canary Trap).</param>
 /// <param name="ModelAnomaly">O modelo de ML (ONNX) marcou anomalia.</param>
 /// <param name="HeuristicAnomaly">A heurística de URL (entropia/caracteres de injeção) marcou anomalia.</param>
+/// <param name="Behavior">
+/// Etapa 10: sinais comportamentais de abuso de autenticação/API (força bruta, JWT forjado, enumeração). Sinais só de
+/// alerta são ignorados aqui; use <see cref="IActiveResponseEngine.RaiseStandaloneAlert"/>.
+/// </param>
+/// <param name="AfterResponse">
+/// Etapa 10: a evidência chegou depois da resposta do backend (ex.: login que falhou). A requisição já passou, então o
+/// motor só acumula pontos, alerta e pode conter o ator; nunca decide <see cref="ActiveResponseAction.BlockRequest"/>.
+/// </param>
 public sealed record ActiveResponseInput(
     string Actor,
     IReadOnlyList<RequestSignatureMatch> Signatures,
     bool CanaryTrap = false,
     bool ModelAnomaly = false,
-    bool HeuristicAnomaly = false);
+    bool HeuristicAnomaly = false,
+    IReadOnlyList<AbuseSignal>? Behavior = null,
+    bool AfterResponse = false)
+{
+    /// <summary>Sinais comportamentais (nunca nulo).</summary>
+    public IReadOnlyList<AbuseSignal> BehaviorSignals => Behavior ?? Array.Empty<AbuseSignal>();
+}
 
 /// <summary>Decisão do motor de resposta para uma requisição.</summary>
 public sealed record ActiveResponseDecision
@@ -98,6 +113,15 @@ public interface IActiveResponseEngine
 
     /// <summary>Encerra a contenção de um ator manualmente (ex.: falso-positivo confirmado pelo SOC).</summary>
     bool Release(string actor);
+
+    /// <summary>
+    /// Etapa 10: alerta de alta fidelidade sem ator pontuável (ex.: sessão usada de várias origens, ataque distribuído a
+    /// uma conta). Não bloqueia nem contém ninguém; respeita o teto global de alertas.
+    /// </summary>
+    /// <param name="actor">Ator observado na requisição que disparou o alerta (contexto, não culpa).</param>
+    /// <param name="alertReason">Motivo do alerta (ex.: <c>token_multi_origin</c>).</param>
+    /// <param name="reasons">Motivos detalhados.</param>
+    ActiveResponseDecision RaiseStandaloneAlert(string actor, string alertReason, IReadOnlyList<string> reasons);
 }
 
 /// <summary>
@@ -190,7 +214,8 @@ public sealed class ActiveResponseEngine : IActiveResponseEngine
 
         // Caminho rápido (a imensa maioria do tráfego): sem nenhum sinal e ator não contido, não há o que decidir nem
         // estado a criar. Evita alocar estado para cada IP benigno.
-        if (input.Signatures.Count == 0 && !input.CanaryTrap && !_contained.ContainsKey(input.Actor))
+        if (input.Signatures.Count == 0 && input.BehaviorSignals.Count == 0 && !input.CanaryTrap &&
+            !_contained.ContainsKey(input.Actor))
         {
             return ActiveResponseDecision.NoneDecision;
         }
@@ -272,7 +297,7 @@ public sealed class ActiveResponseEngine : IActiveResponseEngine
                 decisionReasons.Add($"actor_score>={cfg.AlertActorScore}");
             }
 
-            if (!input.CanaryTrap && blockScore >= cfg.BlockRequestScore)
+            if (!input.CanaryTrap && !input.AfterResponse && blockScore >= cfg.BlockRequestScore)
             {
                 // Na isca, a deception vence o bloqueio: o atacante recebe a resposta falsa e a credencial rastreável.
                 action = ActiveResponseAction.BlockRequest;
@@ -340,6 +365,38 @@ public sealed class ActiveResponseEngine : IActiveResponseEngine
         }
     }
 
+    /// <inheritdoc />
+    public ActiveResponseDecision RaiseStandaloneAlert(string actor, string alertReason, IReadOnlyList<string> reasons)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(alertReason);
+        var cfg = _options.Value.Response;
+        if (!cfg.Enabled)
+        {
+            return ActiveResponseDecision.NoneDecision;
+        }
+
+        var actorScore = 0;
+        if (!string.IsNullOrWhiteSpace(actor) && _actors.TryGetValue(actor, out var state))
+        {
+            lock (state)
+            {
+                actorScore = state.Sum;
+            }
+        }
+
+        var raise = TryReserveAlert(_time.GetUtcNow(), cfg);
+        return new ActiveResponseDecision
+        {
+            Action = ActiveResponseAction.Alert,
+            Enforced = false,
+            ActorScore = actorScore,
+            Reasons = reasons ?? Array.Empty<string>(),
+            RaiseAlert = raise,
+            AlertReason = raise ? alertReason : null,
+            Allowlisted = !string.IsNullOrWhiteSpace(actor) && IsAllowlisted(actor),
+        };
+    }
+
     /// <summary>Retorna e zera o número de alertas suprimidos pelo teto global desde a última consulta.</summary>
     public int TakeSuppressedAlertCount() => Interlocked.Exchange(ref _suppressedAlerts, 0);
 
@@ -373,6 +430,37 @@ public sealed class ActiveResponseEngine : IActiveResponseEngine
             reasons.Add($"{match.SignatureId}:sev{match.SeverityId}");
 
             if (!_monitorOnlyFamilies.Contains(match.SignatureId))
+            {
+                blockScore += points;
+                blockFamilies++;
+            }
+        }
+
+        // Etapa 10: sinais comportamentais contam como famílias, na mesma escala de severidade das assinaturas.
+        HashSet<string>? seen = null;
+        foreach (var signal in input.BehaviorSignals)
+        {
+            if (signal.AlertOnly)
+            {
+                continue;
+            }
+
+            seen ??= new HashSet<string>(StringComparer.Ordinal);
+            if (!seen.Add(signal.Id))
+            {
+                continue;
+            }
+
+            var points = SeverityPoints(signal.SeverityId);
+            if (points <= 0)
+            {
+                continue;
+            }
+
+            score += points;
+            families++;
+            reasons.Add($"{signal.Id}:sev{signal.SeverityId}");
+            if (signal.MayBlock)
             {
                 blockScore += points;
                 blockFamilies++;
