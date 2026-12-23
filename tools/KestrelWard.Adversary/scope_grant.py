@@ -62,6 +62,7 @@ KNOWN_TECHNIQUES: frozenset[str] = frozenset(
         "api_enumeration",       # Etapa 10: leitura sequencial de IDs (IDOR/BOLA)
         "workload_postexploit",  # Etapa 11: pós-exploração simulada (web shell inerte no laboratório)
         "responder_abuse",       # Etapa 11: tentar forçar um isolamento indevido no Responder (forja, replay, aprovação)
+        "l7_flood",              # Etapa 12: flood L7 LIMITADO contra laboratório (rajada/sustentado/rota cara), com tetos rígidos
     }
 )
 

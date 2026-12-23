@@ -61,7 +61,8 @@ pontuação recebe os sinais de **abuso de autenticação e de API** (força bru
 roubado, enumeração/BOLA). Ver `docs/AUTH-ABUSE.md`. Desde a 0.12.0 (Etapa 11), evidência de que o atacante já está
 **dentro** (web shell, isca reusada de IP interno, egress para metadados ou com isca) vira um pedido assinado de
 **contenção de workload** ao `KestrelWard.Responder`, um serviço separado que isola com aprovação humana por padrão. Ver
-`docs/WORKLOAD-CONTAINMENT.md`.
+`docs/WORKLOAD-CONTAINMENT.md`. Desde a 0.13.0 (Etapa 12), ele detecta **abuso/flood na camada 7** e recomenda a regra de
+rate limit da borda de rede (multi-nuvem); não é anti-DDoS. Ver `docs/L7-FLOOD.md`.
 
 ---
 
@@ -217,6 +218,9 @@ Seção `KestrelWard` do `appsettings.json` (ligada a `KestrelWardOptions`). Pri
 | `Workload:SigningKeyPem` | — | Chave privada P-256 do emissor. **Nunca no appsettings**: Secret Manager ou variável de ambiente. |
 | `Workload:UploadPaths` / `ScriptExtensions` | pastas e extensões comuns | O que conta como web shell. |
 | `Workload:EgressGuardMode` | `Monitor` | Guarda de egress (`AddKestrelWardEgressGuard()`): `Monitor` ou `Enforce`. |
+| `Flood:Enabled` | `true` | Detecção de flood L7 (Etapa 12). Não é anti-DDoS; ver `docs/L7-FLOOD.md`. |
+| `Flood:BurstRequestsPerWindow` / `WindowSeconds` | `120` / `10` | Rajada por ator na janela curta. |
+| `Flood:ExpensiveRoutePrefixes` | relatório/exportação/busca/GraphQL | Rotas caras (limiar menor por ator). |
 
 Subseções: `KestrelWard:Postgres` (Deception.Sql) e `KestrelWard:Onnx` (`ModelFilePath`, `Enabled`).
 

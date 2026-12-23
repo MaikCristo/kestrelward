@@ -88,6 +88,70 @@ class ScopeGuard:
             )
         return self._grant
 
+    # Tetos RÍGIDOS do flood L7 (Etapa 12). O flood é a única técnica que gera carga, então tem travas próprias
+    # além das 4 gerais: ele é um teste de carga LIMITADO contra laboratório, não uma ferramenta de DoS. Nenhum grant
+    # pode ultrapassar estes números, e o alvo precisa ser loopback ou rede privada.
+    FLOOD_MAX_RPS: float = 150.0
+    FLOOD_MAX_SECONDS: float = 15.0
+    FLOOD_MAX_CONCURRENCY: int = 12
+    FLOOD_MAX_REQUESTS: int = 2000
+
+    def authorize_flood(self, target_url: str, rps: float, seconds: float) -> tuple[float, float, int]:
+        """5ª trava (só flood): valida o grant e o alvo, exige loopback/rede privada, aplica os tetos rígidos e
+        RESERVA o orçamento do grant de uma vez. Devolve (rps_efetivo, segundos_efetivos, requisições_planejadas).
+
+        As requisições do flood NÃO chamam `authorize_action` de novo (o orçamento já foi reservado aqui), mas cada
+        uma ainda verifica o KILL_SWITCH. Técnica exigida no grant: `l7_flood`."""
+        self.authorize_action(target_url, "l7_flood")
+        # authorize_action já debitou 1 (a reserva); devolve, pois vamos reservar o bloco todo abaixo.
+        self._grant_requests_used -= 1
+
+        hostname = (urlparse(target_url).hostname or "").strip().lower()
+        if not self._host_is_loopback_or_private(hostname):
+            raise ScopeViolationError(
+                f"Flood L7 recusado: alvo '{hostname}' não é loopback nem rede privada. "
+                "O gerador de flood só roda contra laboratório interno (defesa em profundidade sobre a allowlist)."
+            )
+
+        if rps <= 0 or seconds <= 0:
+            raise ScopeViolationError("Flood L7 recusado: rps e segundos precisam ser positivos.")
+
+        eff_rps = min(float(rps), self.FLOOD_MAX_RPS)
+        eff_seconds = min(float(seconds), self.FLOOD_MAX_SECONDS)
+
+        grant = self.require_grant()
+        remaining = max(0, grant.max_requests - self._grant_requests_used)
+        planned = min(int(eff_rps * eff_seconds), remaining, self.FLOOD_MAX_REQUESTS)
+        if planned <= 0:
+            raise ScopeViolationError(
+                f"Flood L7 recusado: orçamento insuficiente no grant (restam {remaining} requisições)."
+            )
+
+        # Reserva o bloco inteiro agora, para que o orçamento do grant seja respeitado de verdade.
+        self._grant_requests_used += planned
+        return eff_rps, eff_seconds, planned
+
+    def _host_is_loopback_or_private(self, hostname: str) -> bool:
+        if not hostname:
+            return False
+        try:
+            literal = ipaddress.ip_address(hostname)
+            candidates: list[ipaddress.IPv4Address | ipaddress.IPv6Address] = [literal]
+        except ValueError:
+            try:
+                infos = socket.getaddrinfo(hostname, None)
+            except socket.gaierror:
+                return False
+            candidates = []
+            for info in infos:
+                try:
+                    candidates.append(ipaddress.ip_address(info[4][0]))
+                except ValueError:
+                    continue
+        if not candidates:
+            return False
+        return all(ip.is_loopback or ip.is_private for ip in candidates)
+
     def authorize_action(self, target_url: str, technique: str, also_requires: tuple[str, ...] = ()) -> None:
         """4ª trava: valida janela temporal, alvo, técnica e orçamento contra o grant assinado.
 

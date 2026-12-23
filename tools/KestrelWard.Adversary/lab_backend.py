@@ -92,6 +92,11 @@ def _status_for(method: str, path: str, authorization: str, body: bytes, lab: La
     if method in ("GET", "POST") and path == WEB_SHELL_PATH:
         return 200
 
+    # Etapa 12: rotas inertes para a prova de flood L7. "/produtos" é uma página comum; "/api/reports/*" é uma rota
+    # "cara" de relatório. Só devolvem 200 para o flood ter o que martelar; não fazem trabalho de verdade.
+    if method == "GET" and (path == "/produtos" or path.startswith("/api/reports")):
+        return 200
+
     return 404
 
 
