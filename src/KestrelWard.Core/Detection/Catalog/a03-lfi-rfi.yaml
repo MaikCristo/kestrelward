@@ -53,7 +53,7 @@ rules:
   - { id: KW-SIG-LFI-0042, phrase: 'php://filter/read=', pl: 1 }
   - { id: KW-SIG-LFI-0043, phrase: 'php://filter/convert', pl: 1 }
   - { id: KW-SIG-LFI-0044, phrase: 'php://filter/resource', pl: 1 }
-  - { id: KW-SIG-LFI-0045, name: 'RFI: URL remota com truncamento por ?', regex: '(?:=|%3d)\s*(?:https?|ftps?|smb)://[^&\s]{1,200}\?\s*(?:$|&)', prefilter: '://', sample: '/index.php?page=http://evil.example/shell.txt?', pl: 1 }
+  - { id: KW-SIG-LFI-0045, name: 'RFI: URL remota com truncamento por ?', regex: '(?:=|%3d)\s*(?:https?|ftps?|smb)://[^&\s]+\?\s*(?:$|&)', prefilter: '://', sample: '/index.php?page=http://evil.example/shell.txt?', pl: 1 }
   - { id: KW-SIG-LFI-0046, name: 'RFI: URL remota com IP literal', regex: '(?:=|%3d)\s*(?:https?|ftp)://\d{1,3}(?:\.\d{1,3}){3}[:/][^&]{0,100}\.(?:txt|php|jpg|gif|png)', prefilter: '://', sample: '/index.php?page=http://10.1.2.3/x.txt', pl: 2 }
   - { id: KW-SIG-LFI-0047, name: 'RFI: parâmetro de include com URL', regex: '[?&](?:page|file|include|inc|template|tpl|path|doc|document|folder|root|pg|style|pdf|lang|module|view|layout|conf|load|read|show|site)=\s*(?:https?|ftp|smb)://', prefilter: '://', sample: '/index.php?page=https://evil.example/s.txt', pl: 2 }
   - { id: KW-SIG-LFI-0048, name: 'LFI: null byte para truncar extensão', regex: '(?:%00|\x00)\.(?:php|html?|txt|jpg|png|gif|inc|jsp|asp)', prefilter: '%00', sample: '/index.php?page=../../etc/passwd%00.php', pl: 1 }
