@@ -18,6 +18,7 @@ Autenticação (Etapa 6): cada ferramenta recebe `auth_token` e exige o escopo c
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import sys
@@ -266,6 +267,108 @@ def list_auth_abuse_events(log_file: str = "", signal: str = "", limit: int = 50
     }
 
 
+def list_workload_evidence(log_file: str = "", limit: int = 50, auth_token: str = "") -> dict[str, Any]:
+    """Etapa 11: lista os alertas de workload comprometido (OCSF 2004 com regra KW-WORKLOAD-*): web shell, credencial
+    isca reusada de dentro da rede, isca plantada saindo pelo egress e chamada ao serviço de metadados. Mostra se o app
+    pediu contenção ao Responder (`containment_requested`, `request_id`). Quem decide e isola é o Responder; veja
+    `summarize_containment_audit`. Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "list_workload_evidence")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
+    path = Path(log_file) if log_file else DEFAULT_OCSF_LOG
+    events = [
+        e
+        for e in _load_ocsf_events(path)
+        if _is_alert(e) and str((e.get("finding_info") or {}).get("rule_id", "")).startswith("KW-WORKLOAD-")
+    ]
+    by_signal: Counter[str] = Counter(str(e["finding_info"]["rule_id"]) for e in events)
+    clamped_limit = max(1, min(limit, 200))
+    return {
+        "total_alerts": len(events),
+        "by_signal": dict(by_signal),
+        "containment_requested": sum(1 for e in events if (e.get("workload") or {}).get("containment_requested")),
+        "alerts": [
+            {
+                "event_id": evt.get("event_id"),
+                "time_iso": evt.get("time_iso"),
+                "rule_id": evt["finding_info"].get("rule_id"),
+                "title": evt["finding_info"].get("title"),
+                "mitre_attack_id": evt["finding_info"].get("mitre_attack_id"),
+                "source_ip": (evt.get("src_endpoint") or {}).get("ip"),
+                "path": (evt.get("http_request") or {}).get("url_path"),
+                "workload": evt.get("workload"),
+            }
+            for evt in events[-clamped_limit:]
+        ],
+    }
+
+
+def _audit_chain(lines: list[str]) -> tuple[bool, int]:
+    """Mesma regra do KestrelWard.Responder: cada linha carrega o SHA-256 dos bytes exatos da anterior."""
+    prev, broken = "0" * 64, 0
+    for n, raw in enumerate(lines, start=1):
+        try:
+            linked = json.loads(raw).get("prev_hash")
+        except json.JSONDecodeError:
+            linked = None
+        if broken == 0 and linked != prev:
+            broken = n
+        prev = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    return broken == 0, broken
+
+
+def summarize_containment_audit(audit_file: str, auth_token: str = "") -> dict[str, Any]:
+    """Etapa 11: resume a trilha de auditoria do KestrelWard.Responder (JSONL encadeado por hash): integridade da
+    cadeia, contagem por evento, motivos de recusa (pedidos forjados, replay, fora da política) e o estado final de cada
+    caso (isolado, desfeito, recusado, expirado). Requer escopo `read`."""
+    guard = enforce(auth_token, READ, "summarize_containment_audit")
+    if not guard.granted:
+        return {"status": "unauthorized", "reason": guard.reason}
+
+    path = Path(audit_file)
+    if not audit_file or not path.is_file():
+        return {"status": "not_found", "message": "Informe o caminho do arquivo de auditoria do Responder."}
+
+    lines = [l for l in path.read_text(encoding="utf-8").split("\n") if l]
+    valid, broken = _audit_chain(lines)
+    entries = []
+    for raw in lines:
+        try:
+            entries.append(json.loads(raw))
+        except json.JSONDecodeError:
+            continue
+
+    by_event: Counter[str] = Counter(str(e.get("event")) for e in entries)
+    rejections: Counter[str] = Counter(str(e.get("reason")) for e in entries if e.get("event") == "request_rejected")
+    final_state = {
+        "case_opened": "pending", "dry_run_planned": "dry_run_planned", "isolated": "isolated", "released": "released",
+        "release_skipped_drift": "release_skipped_drift", "case_rejected": "rejected", "case_expired": "expired",
+        "execution_refused": "refused", "isolation_failed": "failed", "plan_failed": "failed",
+    }
+    cases: dict[str, dict[str, Any]] = {}
+    for e in entries:
+        case_id, event = e.get("case_id"), e.get("event")
+        if not case_id or event not in final_state:
+            continue
+        case = cases.setdefault(case_id, {"case_id": case_id, "opened_at": e.get("ts")})
+        case["state"] = final_state[event]
+        case["last_actor"] = e.get("actor")
+        if e.get("reason"):
+            case["reason"] = e.get("reason")
+        if event == "isolated":
+            case["target"] = (e.get("details") or {}).get("target")
+    return {
+        "chain_valid": valid,
+        "first_broken_line": broken or None,
+        "lines": len(lines),
+        "by_event": dict(by_event),
+        "rejection_reasons": dict(rejections),
+        "approver_denied": by_event.get("approver_denied", 0),
+        "cases": list(cases.values()),
+    }
+
+
 def create_jira_security_ticket(
     summary: str,
     description: str,
@@ -347,7 +450,19 @@ def recommend_defensive_rule(mitre_attack_id: str, auth_token: str = "") -> dict
     catalog = {
         "T1552.001": {
             "technique": "Unsecured Credentials: Credentials In Files",
-            "action": "Manter rotas isca /.env e /api/v1/admin/debug-tokens ativas, bloquear dotfiles no proxy reverso e auditar segredos com Gitleaks no CI/CD.",
+            "action": "Manter rotas isca /.env e /api/v1/admin/debug-tokens ativas, bloquear dotfiles no proxy reverso e auditar segredos com Gitleaks no CI/CD. Se KW-WORKLOAD-EGRESS-CANARY disparar (isca plantada no workload saiu pelo egress), tratar o workload como comprometido: isolar pelo Responder e rotacionar TODOS os segredos reais montados nele.",
+        },
+        "T1552": {
+            "technique": "Unsecured Credentials (isca reusada de dentro da rede)",
+            "action": "KW-WORKLOAD-CANARY-INTERNAL indica um workload interno comprometido (movimento lateral): identificar o dono do IP, isolá-lo pelo Responder (Kubernetes/Docker resolvem o IP) e revisar a segmentação de rede.",
+        },
+        "T1552.005": {
+            "technique": "Unsecured Credentials: Cloud Instance Metadata API",
+            "action": "Ligar o guarda de egress (AddKestrelWardEgressGuard) em Enforce no cliente HTTP que busca URLs de usuários, exigir cabeçalho de metadados (IMDSv2/Metadata-Flavor), revogar o token da conta de serviço e reduzir as permissões IAM dela.",
+        },
+        "T1505.003": {
+            "technique": "Server Software Component: Web Shell",
+            "action": "Isolar a revisão/pod/contêiner pelo Responder, preservar a imagem e os logs para perícia, bloquear execução de scripts na pasta de uploads (servir uploads de um bucket, sem interpretador) e validar tipo de arquivo no upload.",
         },
         "T1078": {
             "technique": "Valid Accounts / Canary Credential Reuse",
@@ -415,6 +530,8 @@ def build_mcp_server() -> Any:
     server.tool()(list_canary_breaches)
     server.tool()(list_high_fidelity_alerts)
     server.tool()(list_auth_abuse_events)
+    server.tool()(list_workload_evidence)
+    server.tool()(summarize_containment_audit)
     server.tool()(create_jira_security_ticket)
     server.tool()(recommend_defensive_rule)
     return server

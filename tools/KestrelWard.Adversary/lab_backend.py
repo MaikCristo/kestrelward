@@ -7,6 +7,8 @@ Simula, atrás do KestrelWard.Gateway, as três superfícies das técnicas de ab
   - GET  /api/me           : exige Bearer com a assinatura sintética de laboratório; qualquer outra recebe 401
                              (simula a validação de assinatura que, na vida real, o backend faz com a chave do IdP).
   - GET  /api/orders/{id}  : só IDs múltiplos de 10 "pertencem" ao usuário (200); os demais recebem 403.
+  - GET/POST /uploads/kw-synthetic-shell.php : Etapa 11, "web shell" simulada (200, corpo inerte). Não executa nada:
+                             só reproduz o que a borda vê quando um script plantado na pasta de uploads responde.
 
 Cada requisição que CHEGA ao backend é registrada em JSONL (`--hits-log`) com método, caminho, status e o marcador
 `kw_probe`. É assim que `auth_proof.py` prova que uma tentativa bloqueada pelo defensor nunca alcançou o backend.
@@ -35,6 +37,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 BIND_HOST = "127.0.0.1"
+WEB_SHELL_PATH = "/uploads/kw-synthetic-shell.php"
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,9 @@ def _status_for(method: str, path: str, authorization: str, body: bytes, lab: La
         return 404
 
     if method == "GET" and path.startswith("/api/v1/orders"):
+        return 200
+
+    if method in ("GET", "POST") and path == WEB_SHELL_PATH:
         return 200
 
     return 404

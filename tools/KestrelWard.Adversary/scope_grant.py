@@ -60,6 +60,8 @@ KNOWN_TECHNIQUES: frozenset[str] = frozenset(
         "auth_bruteforce",       # Etapa 10: força bruta + credential stuffing com contas/senhas sintéticas
         "jwt_forgery",           # Etapa 10: JWTs sintéticos forjados (alg=none, kid, jku) e assinaturas inválidas
         "api_enumeration",       # Etapa 10: leitura sequencial de IDs (IDOR/BOLA)
+        "workload_postexploit",  # Etapa 11: pós-exploração simulada (web shell inerte no laboratório)
+        "responder_abuse",       # Etapa 11: tentar forçar um isolamento indevido no Responder (forja, replay, aprovação)
     }
 )
 

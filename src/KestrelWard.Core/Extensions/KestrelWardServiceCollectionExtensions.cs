@@ -15,6 +15,7 @@ using KestrelWard.Core.Middleware;
 using KestrelWard.Core.Response;
 using KestrelWard.Core.Rules;
 using KestrelWard.Core.Telemetry;
+using KestrelWard.Core.Workload;
 
 /// <summary>
 /// Métodos de extensão ergonômicos para integrar o motor KestrelWard em qualquer aplicação ASP.NET Core
@@ -116,5 +117,10 @@ public static class KestrelWardServiceCollectionExtensions
         services.AddSingleton<WebhookAlertSink>();
         services.AddSingleton<IHighFidelityAlertSink>(sp => sp.GetRequiredService<WebhookAlertSink>());
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<WebhookAlertSink>());
+        // Etapa 11: evidência de workload comprometido + pedido assinado ao Responder (fora de banda). O app só pede;
+        // quem isola é o KestrelWard.Responder. Egress: services.AddHttpClient("x").AddKestrelWardEgressGuard().
+        services.TryAddSingleton<WorkloadContainmentEmitter>();
+        services.TryAddSingleton<IWorkloadContainmentEmitter>(sp => sp.GetRequiredService<WorkloadContainmentEmitter>());
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<WorkloadContainmentEmitter>());
     }
 }

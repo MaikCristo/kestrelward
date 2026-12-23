@@ -58,7 +58,10 @@ O KestrelWard não é um WAF tradicional de assinatura: é um motor de **engano 
 de confiança (assinaturas + iscas + anomalia corroborada). Ele vem em **Monitor** por padrão (só registra `WouldBlock`)
 e precisa de `Response:Mode = Enforce` para agir. Ver `docs/ACTIVE-RESPONSE.md`. Desde a 0.11.0 (Etapa 10), a mesma
 pontuação recebe os sinais de **abuso de autenticação e de API** (força bruta, credential stuffing, JWT forjado, token
-roubado, enumeração/BOLA). Ver `docs/AUTH-ABUSE.md`.
+roubado, enumeração/BOLA). Ver `docs/AUTH-ABUSE.md`. Desde a 0.12.0 (Etapa 11), evidência de que o atacante já está
+**dentro** (web shell, isca reusada de IP interno, egress para metadados ou com isca) vira um pedido assinado de
+**contenção de workload** ao `KestrelWard.Responder`, um serviço separado que isola com aprovação humana por padrão. Ver
+`docs/WORKLOAD-CONTAINMENT.md`.
 
 ---
 
@@ -210,6 +213,10 @@ Seção `KestrelWard` do `appsettings.json` (ligada a `KestrelWardOptions`). Pri
 | `AuthAbuse:BruteForceFailuresPerActor` | `10` | Falhas de login por ator em 5 min antes de barrar as próximas tentativas. |
 | `AuthAbuse:ExpectedJwtAlgorithms` | `[]` | Algoritmos de JWT aceitos (ex.: `["HS256"]`); outro algoritmo vira confusão de algoritmo. |
 | `AuthAbuse:EnumerationDistinctIds` / `EnumerationDeniedRatio` | `25` / `0.6` | Enumeração/BOLA: IDs distintos na mesma rota com maioria negada. |
+| `Workload:ResponderUrl` / `EmitterId` | — | Para onde mandar o pedido de contenção e com que identidade (Etapa 11). Sem URL, a evidência vira só alerta. |
+| `Workload:SigningKeyPem` | — | Chave privada P-256 do emissor. **Nunca no appsettings**: Secret Manager ou variável de ambiente. |
+| `Workload:UploadPaths` / `ScriptExtensions` | pastas e extensões comuns | O que conta como web shell. |
+| `Workload:EgressGuardMode` | `Monitor` | Guarda de egress (`AddKestrelWardEgressGuard()`): `Monitor` ou `Enforce`. |
 
 Subseções: `KestrelWard:Postgres` (Deception.Sql) e `KestrelWard:Onnx` (`ModelFilePath`, `Enabled`).
 

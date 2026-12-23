@@ -12,6 +12,7 @@ using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Response;
 using KestrelWard.Core.Rules;
 using KestrelWard.Core.Telemetry;
+using KestrelWard.Core.Workload;
 
 /// <summary>
 /// Middleware principal do KestrelWard que orquestra defesa ativa contra reuso de credenciais isca
@@ -41,6 +42,7 @@ public sealed class CanaryTrapMiddleware
     private readonly IActiveResponseEngine _responseEngine;
     private readonly HighFidelityAlertPublisher _alertPublisher;
     private readonly IAuthAbuseDetector _authAbuse;
+    private readonly IWorkloadContainmentEmitter _workload;
     private readonly IOptions<KestrelWardOptions> _options;
     private readonly ILogger<CanaryTrapMiddleware> _logger;
 
@@ -60,6 +62,7 @@ public sealed class CanaryTrapMiddleware
         IActiveResponseEngine responseEngine,
         HighFidelityAlertPublisher alertPublisher,
         IAuthAbuseDetector authAbuseDetector,
+        IWorkloadContainmentEmitter workloadEmitter,
         IOptions<KestrelWardOptions> options,
         ILogger<CanaryTrapMiddleware> logger)
     {
@@ -75,6 +78,7 @@ public sealed class CanaryTrapMiddleware
         _responseEngine = responseEngine ?? throw new ArgumentNullException(nameof(responseEngine));
         _alertPublisher = alertPublisher ?? throw new ArgumentNullException(nameof(alertPublisher));
         _authAbuse = authAbuseDetector ?? throw new ArgumentNullException(nameof(authAbuseDetector));
+        _workload = workloadEmitter ?? throw new ArgumentNullException(nameof(workloadEmitter));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -168,6 +172,16 @@ public sealed class CanaryTrapMiddleware
 
         var authAbuse = ToOcsf(auth, authResult);
 
+        // 8. Etapa 11: script executado na pasta de uploads com sucesso = web shell provável. Soma ao ator (contém as
+        // próximas requisições) e pede ao Responder a contenção do próprio workload.
+        var webShell = opts.Workload.Enabled &&
+            WorkloadEvidenceRules.IsWebShellHit(requestPath, context.Response.StatusCode, opts.Workload);
+        if (webShell)
+        {
+            decision = Merge(decision, _responseEngine.Evaluate(new ActiveResponseInput(
+                sourceIp, Array.Empty<RequestSignatureMatch>(), Behavior: new[] { WorkloadSignals.WebShell }, AfterResponse: true)));
+        }
+
         var isNoisyInfraOrStaticPath =
             requestPath.StartsWith("/health", StringComparison.OrdinalIgnoreCase) ||
             requestPath.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase) ||
@@ -184,12 +198,31 @@ public sealed class CanaryTrapMiddleware
         }
 
         var hasAuthSignals = authAbuse is { Signals.Count: > 0 };
-        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals;
+        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals || webShell;
 
         if (opts.LogAllRequests || isSuspicious || authResult.AlertSignals.Count > 0)
         {
             var evt = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
                 decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse);
+            if (webShell)
+            {
+                var outcome = _workload.Report(
+                    new WorkloadEvidence(WorkloadSignals.WebShell, ContainmentTargetKinds.Self, sourceIp, new ContainmentEvidence
+                    {
+                        Path = evt.HttpRequest.UrlPath,
+                        HttpStatus = context.Response.StatusCode,
+                    }),
+                    evt);
+                evt = evt with
+                {
+                    SeverityId = 5,
+                    FindingInfo = evt.FindingInfo ?? new OcsfFindingInfo(WorkloadSignals.WebShell.Id, WorkloadSignals.WebShell.Title,
+                        WorkloadSignals.WebShell.MitreAttackId, null, null, null),
+                    Workload = new OcsfWorkload(new[] { WorkloadSignals.WebShell.Id }, ContainmentTargetKinds.Self,
+                        outcome == WorkloadReportOutcome.Requested),
+                };
+            }
+
             _ocsfLogger.Enqueue(evt);
             PublishAlertIfNeeded(evt, decision);
             PublishStandaloneAlerts(evt, sourceIp, authResult.AlertSignals);

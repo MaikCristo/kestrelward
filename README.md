@@ -16,8 +16,12 @@ zero falso-positivo medido no nível padrão. Desde a 0.10.0, um **motor de resp
 ação proporcional à certeza: alerta silencioso, bloqueio da requisição ou contenção do atacante. Ele vem em modo Monitor
 por padrão, com freios contra o próprio abuso. Desde a 0.11.0, ele também enxerga **abuso de autenticação e de API**:
 força bruta, credential stuffing, JWT forjado, token roubado e enumeração de objetos (BOLA), sem registrar conta, senha
-ou token. Detalhes em [`docs/SIGNATURE-CATALOG.md`](docs/SIGNATURE-CATALOG.md), [`docs/ACTIVE-RESPONSE.md`](docs/ACTIVE-RESPONSE.md)
-e [`docs/AUTH-ABUSE.md`](docs/AUTH-ABUSE.md).
+ou token. Desde a 0.12.0, quando a evidência diz que o atacante **já passou da borda** (web shell respondendo, isca
+reusada de dentro da rede, o app chamando metadados de nuvem), o app pede a **contenção do workload** a um serviço
+separado, o `KestrelWard.Responder`, que valida a assinatura e a política e, com aprovação humana por padrão, tira a
+revisão do tráfego (Cloud Run), coloca o pod em quarentena (Kubernetes) ou pausa o contêiner (Docker). Não é um EDR.
+Detalhes em [`docs/SIGNATURE-CATALOG.md`](docs/SIGNATURE-CATALOG.md), [`docs/ACTIVE-RESPONSE.md`](docs/ACTIVE-RESPONSE.md),
+[`docs/AUTH-ABUSE.md`](docs/AUTH-ABUSE.md) e [`docs/WORKLOAD-CONTAINMENT.md`](docs/WORKLOAD-CONTAINMENT.md).
 
 ## Origem
 

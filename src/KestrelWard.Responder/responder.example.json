@@ -1,0 +1,29 @@
+{
+  "//": "Exemplo de configuração do KestrelWard.Responder. Não é carregado automaticamente: copie para appsettings.json no deploy ou, melhor, use variáveis de ambiente (Responder__ExecutionMode=Enforce). Chaves privadas, tokens de aprovador e segredos de webhook NUNCA entram neste arquivo.",
+  "Responder": {
+    "ExecutionMode": "DryRun",
+    "Approval": "Required",
+    "MaxContainmentsPerHour": 1,
+    "ContainmentTtlMinutes": 60,
+    "PendingApprovalMinutes": 30,
+    "MinSeverity": 5,
+    "AuditLogPath": "/var/lib/kestrelward-responder/audit.jsonl",
+    "StatePath": "/var/lib/kestrelward-responder/state.json",
+    "PublicBaseUrl": "https://kw-responder.example.com",
+    "Emitters": [
+      {
+        "Id": "verb-sec",
+        "Platform": "cloudrun",
+        "Service": "projects/SEU-PROJETO/locations/southamerica-east1/services/verb-sec",
+        "FallbackRevision": "",
+        "PublicKeyPem": "-----BEGIN PUBLIC KEY-----\n(saída de: KestrelWard.Responder keygen --emitter-id verb-sec)\n-----END PUBLIC KEY-----",
+        "AllowSourceIpTargets": false,
+        "AllowAutomatic": false,
+        "MinHealthyRemaining": 1
+      }
+    ],
+    "Approvers": [
+      { "Name": "soc-oncall", "TokenSha256": "(saída de: KestrelWard.Responder approver-token --name soc-oncall)" }
+    ]
+  }
+}

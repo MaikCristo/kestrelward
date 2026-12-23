@@ -131,7 +131,13 @@ Vendida como **camada forte dentro de defesa-em-profundidade**, complementando (
 - **Ataque (prova):** cenários de força-bruta, replay de token e enumeração no SEC.
 - **Honestidade:** cobrimos **sinais na borda da aplicação**, não o interior de um IdP/servidor OAuth.
 
-### Etapa 11 — Contenção de workload (isolar contêiner/revisão)
+### Etapa 11 — Contenção de workload (isolar contêiner/revisão) — ✅ FEITA
+> **Resultado (dez/2026):** Core 0.12.0 + novo serviço `KestrelWard.Responder`. 4 evidências (`KW-WORKLOAD-*`: isca
+> reusada de dentro, web shell, isca e metadados no egress) viram um pedido assinado em **ECDSA P-256** (o .NET 8 não
+> tem Ed25519 nativo; ver ADR 013). O Responder tira o alvo da política, exige aprovação humana por padrão, tem teto,
+> TTL que não sobrescreve humano e auditoria encadeada por hash. Adaptadores Cloud Run, Kubernetes e Docker. Prova local
+> com Cloud Run simulado: isolamento ~90 ms após a aprovação, 21/21 tentativas de abuso recusadas, rollback por TTL. Ver
+> `docs/WORKLOAD-CONTAINMENT.md`. Pendente: prova na API real do Cloud Run (SEC).
 - **Por quê:** quando há evidência forte de que o atacante passou da borda (reuso de credencial isca de dentro da
   rede, chamada a metadados de nuvem vinda do próprio app, web shell acessada com sucesso), bloquear o IP não basta: o
   **workload** pode estar comprometido.
@@ -264,5 +270,6 @@ Narrativa **ataque → detecção → contenção → IA explica**:
 ---
 
 ## 5. Próximo passo
-Etapas 8 (`123313`), 9 (`123314`) e 10 (`123315`) concluídas. Próxima: **Etapa 11** (`123316`, contenção de workload).
-Pendências: provas das Etapas 8, 9 e 10 no SEC/GCP e merge das branches do verb (123314 → 123315) e do hotfix de XFF.
+Etapas 8 (`123313`), 9 (`123314`), 10 (`123315`) e 11 (`123316`) concluídas. Próxima: **Etapa 12** (`123317`, abuso/flood
+L7 + hooks de mitigação). Pendências: provas das Etapas 8 a 11 no SEC/GCP (na 11, o Responder contra a API real do Cloud
+Run, com conta de serviço própria) e merge das branches do verb.
