@@ -25,7 +25,7 @@ from scope_grant import KNOWN_TECHNIQUES
 from scope_guard import ScopeViolationError
 from test_agent_core import _grant, _guard
 
-LAB = LabSecrets(password="kw-synthetic-pw", signature="kw-synthetic-sig")
+LAB = LabSecrets(password="kw-synthetic-pw", signature="kw-synthetic-sig")  # kestrelward:ignore — valores sintéticos de laboratório
 
 
 class BodyFakeClient:
