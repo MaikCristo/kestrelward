@@ -5,6 +5,14 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+### Adicionado
+- **Importador SecLang do OWASP CRS** (Etapa 19, incremento 1 — `CrsSecLangImporter`, opt-in, não altera o pipeline):
+  traduz o subconjunto traduzível das regras `SecRule` do CRS para o catálogo do KestrelWard. Cada `@rx` é compilado
+  contra o motor real `NonBacktracking` (o que não compila — lookaround, backreference — é pulado e **contado**);
+  `@detectSQLi`/`@detectXSS` (libinjection), `@pmFromFile`, operador negado e regras `chain` também são pulados com
+  motivo. A saída traz `CrsCoverage` com a **fração traduzida** — a métrica honesta de paridade. ADR 028,
+  `docs/CRS-PARITY.md`. Próximos incrementos: scoring compatível com o CRS e a suíte go-ftw.
+
 ## [0.16.1] — 2026-12-24 — Etapa 18: correções do cluster real
 
 Primeira validação contra um cluster de verdade (k3s, Falco 0.45, Tetragon 1.8). Substitui a 0.16.0, que não deve ser
