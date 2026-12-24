@@ -31,6 +31,8 @@ mesmos da [resposta graduada](ACTIVE-RESPONSE.md).
 | `KW-AUTH-TOKEN-MULTI-ORIGIN` | 4 | **só alerta** | o mesmo token aceito a partir de ≥ 4 IPs em 5 min | T1550.001 | CWE-384 |
 | `KW-API-ENUM` | 4 | sim, na rota enumerada | ≥ 25 IDs distintos na mesma rota com ≥ 60% negados (401/403/404) | T1190 | CWE-639 |
 | `KW-API-SCRAPE` | 3 | não | ≥ 100 IDs distintos na mesma rota, mesmo com sucesso | T1119 | CWE-639 |
+| `KW-API-BOLA` | 4 | não (pontua o ator) | corrida de ≥ 6 IDs **consecutivos** negados na mesma rota/ator | T1190 | CWE-639 |
+| `KW-AUTH-CSRF` | 3 | **só alerta** | mutação cross-origin com cookie de sessão e `Origin`/`Referer` fora da aplicação | T1189 | CWE-352 |
 
 A severidade vale os mesmos pontos das assinaturas (5 = 10, 4 = 6, 3 = 3, 2 = 1). Com os limiares padrão do motor
 (bloqueio 6, contenção 30), isso significa:
@@ -96,6 +98,10 @@ O detector olha a requisição em dois momentos.
 | `EnumerationDistinctIds` | `25` | IDs distintos na mesma rota. |
 | `EnumerationDeniedRatio` | `0.6` | Fração de negados para caracterizar BOLA. |
 | `EnumerationScrapeIds` | `100` | IDs distintos para caracterizar varredura em volume. |
+| `BolaSequentialRun` | `6` | Comprimento da corrida de IDs **consecutivos** negados que caracteriza sondagem de BOLA (`KW-API-BOLA`). |
+| `CsrfDetectionEnabled` | `true` | Liga a heurística de CSRF (`KW-AUTH-CSRF`, só alerta). |
+| `CsrfTrustedOrigins` | `[]` | Origens legítimas, além da própria, aceitas em mutações cross-origin (host; ex.: um SPA em outro domínio). |
+| `CsrfFlagMissingOriginReferer` | `false` | Também marca mutação com cookie quando **nem** `Origin` **nem** `Referer` vêm (ruidoso). |
 | `MaxTrackedKeys` | `50000` | Teto de memória por tabela; sob inundação, o detector para de rastrear chaves novas (falha aberto). |
 
 Exemplo (o verb: login por CPF, JWT HS256):

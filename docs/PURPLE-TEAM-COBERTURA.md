@@ -24,7 +24,7 @@ Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fo
 | Vetor | Red testa? | Blue detecta/bloqueia? | Veredito |
 |-------|-----------|------------------------|----------|
 | Enumeração de `/admin`, rotas de recon | ✅ `signature`/recon | ✅ `a05-recon-paths`, `a05-scanner-ua` | ✅ |
-| IDOR/BOLA (IDs sequenciais na URL/JSON) | ✅ `auth_campaign.api_enumeration` | 🟡 velocidade/força-bruta pega o *padrão*; não há sinal dedicado de BOLA (sequência + taxa de 403) | ❌ **sinal BOLA** |
+| IDOR/BOLA (IDs sequenciais na URL/JSON) | ✅ `auth_campaign.api_enumeration` | ✅ **sinal BOLA dedicado** (`KW-API-BOLA`): corrida de IDs *consecutivos* com resposta negada, mais específico que a enumeração por volume; pontua o ator sem bloquear sozinho | ✅ Etapa 17 |
 | Injeção de campo privilegiado (`admin`/`premium`) no cadastro | 🟡 forja JWT `role:admin`; não testa mass-assignment no corpo | ✅ `a04-mass-assignment` | ❌ **cenário Red** de mass-assignment |
 | Valores negativos (`-1` item), preço adulterado | ❌ | ⚪ é lógica de negócio (a borda não sabe o preço certo) | ⚪ **sinal de anomalia** (qtd negativa/absurda) + gancho |
 | Bypass de pagamento (webhook/Pix falso) | ❌ | ⚪ exige validar assinatura do PSP (lógica do app) | ⚪ **cenário Red** + guia de verificação de webhook |
@@ -43,7 +43,7 @@ Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fo
 | Permissões abertas em bucket/DB | ❌ | ⚪ é postura de nuvem (IaC/CSPM), não borda | ⚪ **checagem de postura** (script multi-nuvem, opt-in) |
 | Headers de segurança / CORS mal configurado | ❌ | ✅ **inspeção de resposta** (`ResponseInspectionEnabled`): CORS curinga+credenciais e divulgação de versão viram `response_findings` (alerta) | ✅ Etapa 17 (monitor/alerta) |
 | Upload malicioso | 🟡 `workload` web shell (hit pós-upload) | ✅ `a05-webshell`; 🟡 não inspeciona conteúdo do upload | 🟡 **regras de upload** (extensão/magic bytes/tamanho) |
-| CSRF | ❌ | 🟡 pode checar Origin/Referer/SameSite, não faz | ❌ **sinal CSRF** (Origin/Referer em mutações) |
+| CSRF | ❌ | ✅ **sinal CSRF** (`KW-AUTH-CSRF`): mutação cross-origin com cookie de sessão e `Origin`/`Referer` não confiável vira alerta (só visibilidade; nunca pontua/bloqueia a vítima) | ✅ Etapa 17 (alerta) |
 | SCA (dependências desatualizadas) | n/a | 🟡 `dotnet list --vulnerable` manual | ❌ **job SCA** no CI (.NET + pip) |
 | Vazamento de stack trace / segredo em erros | ❌ | ✅ **inspeção de resposta** (`ResponseInspectionEnabled`): stack-trace e formatos de segredo nos 1ºs bytes da resposta viram `response_findings` (alerta, sem logar o valor) | ✅ Etapa 17 (monitor/alerta) |
 
@@ -79,9 +79,12 @@ Ordem proposta (do maior valor/menor risco ao mais integrado):
 2. **Inspeção de resposta** (opt-in, fora do hot-path crítico): detectar **stack trace** e **segredos** vazando no
    corpo/headers de erro, e **CORS**/headers de segurança ausentes/perigosos. Emite alerta (não reescreve a resposta
    por padrão — honestidade sobre latência).
-3. **Sinal BOLA/IDOR** — detector comportamental: acesso sequencial a IDs + taxa de 403/404 por ator → alerta
-   `KW-AUTH-BOLA` + gancho de confirmação para o app.
-4. **Sinal CSRF** — em mutações (POST/PUT/DELETE) sem `Origin`/`Referer` de mesma origem → alerta `KW-AUTH-CSRF`.
+3. **Sinal BOLA/IDOR** ✅ *(feito, Etapa 17)* — refinamento comportamental: corrida de IDs **consecutivos** com
+   resposta negada por ator/rota → sinal `KW-API-BOLA` (família `KW-API-*`, mais específico que a enumeração por
+   volume). Pontua o ator, mas **não bloqueia sozinho** (a enumeração por volume continua sendo o gatilho de bloqueio).
+4. **Sinal CSRF** ✅ *(feito, Etapa 17)* — mutação (POST/PUT/PATCH/DELETE) com **cookie de sessão** e `Origin`/`Referer`
+   fora da origem da aplicação → `KW-AUTH-CSRF`. **Só alerta**: a requisição parte do navegador da vítima, então a
+   borda nunca pontua nem bloqueia (seria punir a vítima); a defesa real é o `SameSite` e o antiforgery do app.
 5. **Regras de upload** — extensão/magic-bytes/tamanho em rotas de upload.
 6. **Cenários Red** que faltam (mass-assignment no corpo, bypass de pagamento/webhook, race de cupom, valor negativo):
    provam **as travas do app**, com o lab exercendo a lógica — honestidade: a borda dá o sinal, o app decide.

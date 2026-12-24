@@ -173,6 +173,7 @@ public sealed class CanaryTrapMiddleware
                     authAbuse: ToOcsf(auth, AuthResponseObservation.None), l7Flood: l7Flood, bodySignatures: bodySignatures);
                 _ocsfLogger.Enqueue(blockedEvent);
                 PublishAlertIfNeeded(blockedEvent, decision);
+                PublishStandaloneAlerts(blockedEvent, sourceIp, auth.PreAlertSignals);
                 PublishFloodAlerts(blockedEvent, sourceIp, flood.AlertSignals);
             }
 
@@ -249,6 +250,7 @@ public sealed class CanaryTrapMiddleware
             _ocsfLogger.Enqueue(evt);
             PublishAlertIfNeeded(evt, decision);
             PublishStandaloneAlerts(evt, sourceIp, authResult.AlertSignals);
+            PublishStandaloneAlerts(evt, sourceIp, auth.PreAlertSignals);
             PublishFloodAlerts(evt, sourceIp, flood.AlertSignals);
         }
     }
@@ -328,7 +330,7 @@ public sealed class CanaryTrapMiddleware
             return null;
         }
 
-        var all = request.PreSignals.Concat(response.Signals).Concat(response.AlertSignals)
+        var all = request.PreSignals.Concat(request.PreAlertSignals).Concat(response.Signals).Concat(response.AlertSignals)
             .DistinctBy(s => s.Id).ToArray();
         if (all.Length == 0 && response.LoginOutcome is null)
         {

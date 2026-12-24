@@ -33,6 +33,18 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   direto, sem bufferizar a resposta inteira) e os achados vão para o campo OCSF `response_findings` — a resposta
   **nunca** é alterada nem bloqueada e o valor casado **nunca** é logado. API aditiva (verb inalterado). +11 testes
   (327 no total), validados sob o runtime .NET 8 real. ADR 020.
+- **Sinal BOLA/IDOR dedicado** (`KW-API-BOLA`, Core): refina a detecção de enumeração — uma corrida de IDs
+  **consecutivos** (ex.: `1001,1002,1003…`) com resposta negada, no mesmo ator/rota, caracteriza sondagem deliberada
+  de IDOR/BOLA, mais específica que a enumeração por volume (`KW-API-ENUM`). Pontua o ator, mas **não bloqueia a
+  requisição sozinho** (`MayBlock=false`): a enumeração por volume segue sendo o gatilho de bloqueio. Limiar
+  `AuthAbuse:BolaSequentialRun` (padrão 6).
+- **Sinal CSRF na borda** (`KW-AUTH-CSRF`, Core): uma mutação (`POST`/`PUT`/`PATCH`/`DELETE`) que carrega **cookie de
+  sessão** e cuja origem declarada (`Origin`, ou `Referer` na falta dele) está **fora da origem da aplicação** vira
+  alerta. **Só alerta** (`AlertOnly`): a requisição parte do navegador da vítima, então a borda nunca pontua nem
+  bloqueia esse ator — seria punir a vítima; a defesa real continua sendo o cookie `SameSite` e o antiforgery do app.
+  Requisições sem cookie (APIs `Bearer`) são ignoradas, o que evita ruído. Opções `AuthAbuse:CsrfDetectionEnabled`
+  (padrão `true`), `CsrfTrustedOrigins`, `CsrfFlagMissingOriginReferer`. API puramente aditiva (verb inalterado).
+  +16 testes (343 no total), validados sob o runtime .NET 8 real. ADR 021.
 
 ## [Etapa 16] — 2026-12-23 (SOC: correlação, dashboard e SIEM; sem mudança no pacote Core)
 

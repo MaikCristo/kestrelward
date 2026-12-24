@@ -127,4 +127,22 @@ public static class AuthAbuseSignals
     public static readonly AbuseSignal ApiScrape = new(
         "KW-API-SCRAPE", 3, MayBlock: false, AlertOnly: false, "CWE-639", "T1119",
         "Varredura de objetos em volume na mesma rota (possível BOLA explorado ou scraping)");
+
+    /// <summary>
+    /// Corrida de IDs <b>consecutivos</b> na mesma rota com respostas negadas: sondagem deliberada de IDOR/BOLA, mais
+    /// específica que a enumeração por volume (<see cref="ApiEnumeration"/>). Pontua o ator, mas não bloqueia sozinho.
+    /// </summary>
+    public static readonly AbuseSignal ApiBola = new(
+        "KW-API-BOLA", 4, MayBlock: false, AlertOnly: false, "CWE-639", "T1190",
+        "Varredura de IDs sequenciais com respostas negadas: sondagem de IDOR/BOLA");
+
+    /// <summary>
+    /// Mutação <c>cross-origin</c> portando cookie de sessão, com <c>Origin</c>/<c>Referer</c> fora da origem da
+    /// aplicação: forma clássica de CSRF. <b>Só alerta</b>: a requisição parte do navegador da vítima, então a borda
+    /// nunca pontua nem bloqueia esse ator (seria punir a vítima). O SameSite do cookie e o antiforgery do app
+    /// continuam sendo a defesa real; este sinal só dá visibilidade.
+    /// </summary>
+    public static readonly AbuseSignal Csrf = new(
+        "KW-AUTH-CSRF", 3, MayBlock: false, AlertOnly: true, "CWE-352", "T1189",
+        "Mutação cross-origin com cookie de sessão e Origin/Referer não confiável: possível CSRF");
 }

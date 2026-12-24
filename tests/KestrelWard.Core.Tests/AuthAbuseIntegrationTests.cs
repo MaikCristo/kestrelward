@@ -35,6 +35,7 @@ public sealed class AuthAbuseIntegrationTests : IAsyncLifetime
     private int _loginHits;
     private int _orderHits;
     private int _meHits;
+    private int _transferHits;
     private string? _lastLoginBody;
 
     public Task InitializeAsync() => StartAsync(_ => { });
@@ -153,6 +154,44 @@ public sealed class AuthAbuseIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Bola_SequentialDeniedIds_AreFlagged_WithoutBlockingTheProbe()
+    {
+        for (var id = 101; id <= 106; id++) // consecutivos, nenhum múltiplo de 10: todos 403
+        {
+            (await GetAsync($"/api/orders/{id}", Attacker)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+
+        _orderHits.Should().Be(6, "o BOLA pontua o ator, mas não bloqueia a própria sondagem (MayBlock=false)");
+
+        var traffic = (await ReadEventsAsync()).Where(e => e.GetProperty("class_uid").GetInt32() == 4002).ToList();
+        traffic.Should().Contain(e => Signals(e).Contains("KW-API-BOLA"));
+        traffic.Should().NotContain(e => e.GetProperty("action").GetString() == "Blocked", "uma corrida curta não contém o ator");
+    }
+
+    [Fact]
+    public async Task Csrf_CrossOriginMutationWithCookie_Alerts_ButBlocksNobody()
+    {
+        // Em Enforce: a requisição parte do navegador da vítima; a borda jamais a bloqueia, só dá visibilidade.
+        for (var i = 0; i < 6; i++)
+        {
+            (await PostAsync("/api/transfer", Victim, cookie: "session=synthetic", origin: "https://evil.example.test"))
+                .StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        _transferHits.Should().Be(6, "nenhuma mutação cross-origin foi bloqueada: CSRF é só alerta");
+
+        var events = await ReadEventsAsync();
+        events.Where(e => e.GetProperty("class_uid").GetInt32() == 4002)
+            .Should().Contain(e => Signals(e).Contains("KW-AUTH-CSRF"));
+        events.Where(e => e.GetProperty("class_uid").GetInt32() == 2004)
+            .Should().Contain(a =>
+                a.GetProperty("finding_info").GetProperty("rule_id").GetString() == "KW-RESPONSE-AUTH-CSRF" &&
+                a.GetProperty("finding_info").GetProperty("mitre_attack_id").GetString() == "T1189");
+        events.Where(e => e.GetProperty("src_endpoint").GetProperty("ip").GetString() == Victim)
+            .Should().NotContain(e => e.GetProperty("action").GetString() == "Blocked", "a vítima do CSRF nunca é bloqueada");
+    }
+
+    [Fact]
     public async Task SharedToken_FromManyOrigins_RaisesAlert_ButBlocksNobody()
     {
         var token = AuthAbuseDetectorTests.ValidToken("shared-session");
@@ -227,6 +266,26 @@ public sealed class AuthAbuseIntegrationTests : IAsyncLifetime
         return await _client.SendAsync(request);
     }
 
+    private async Task<HttpResponseMessage> PostAsync(string url, string ip, string? cookie = null, string? origin = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add(TestRemoteIpHeader, ip);
+        if (cookie is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        }
+
+        if (origin is not null)
+        {
+            request.Headers.TryAddWithoutValidation("Origin", origin);
+        }
+
+        return await _client.SendAsync(request);
+    }
+
     private async Task<List<JsonElement>> ReadEventsAsync()
     {
         await _host.Services.GetRequiredService<IOcsfSecurityLogger>().FlushAsync();
@@ -239,7 +298,7 @@ public sealed class AuthAbuseIntegrationTests : IAsyncLifetime
     private async Task RestartAsync(Action<KestrelWardOptions> configure)
     {
         await DisposeAsync();
-        _loginHits = _orderHits = _meHits = 0;
+        _loginHits = _orderHits = _meHits = _transferHits = 0;
         await StartAsync(configure);
     }
 
@@ -294,6 +353,12 @@ public sealed class AuthAbuseIntegrationTests : IAsyncLifetime
                         e.MapGet("/api/me", ctx =>
                         {
                             Interlocked.Increment(ref _meHits);
+                            ctx.Response.StatusCode = 200;
+                            return Task.CompletedTask;
+                        });
+                        e.MapPost("/api/transfer", ctx =>
+                        {
+                            Interlocked.Increment(ref _transferHits);
                             ctx.Response.StatusCode = 200;
                             return Task.CompletedTask;
                         });
