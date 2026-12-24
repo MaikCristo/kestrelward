@@ -5,9 +5,21 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
-## [Etapa 17 — em andamento] — pente-fino Purple Team
+## [0.15.0] — 2026-12-24 — Etapa 17: pente-fino Purple Team
+
+Fechamento da Etapa 17. **Core 0.14.0 → 0.15.0** (primeiro bump desde a Etapa 13): os incrementos de inspeção de corpo,
+inspeção de resposta e sinais BOLA/CSRF/upload são **API puramente aditiva** (tudo opt-in e monitor/alerta) — o
+consumidor `verb` sobe a versão sem nenhuma outra mudança (build 0/0, 216/216 unitários). Os incrementos de cenários
+Red de lógica de negócio e checagem de postura são só ferramental (não tocam o Core). Validação final sob o runtime
+**.NET 8 real**: build 0/0, 359/359, 0 pacotes vulneráveis.
 
 ### Corrigido
+- **3 avisos `CS1998` em código de teste** (métodos `async` sem `await`): dois `DisposeAsync` de testes de integração
+  desta etapa e um `[Fact]` do Responder (da Etapa 11, que usa tempo virtual e não precisava ser assíncrono) —
+  normalizados para um gate de build genuinamente **0 avisos** sob o SDK .NET 8.
+- **CI (gate .NET) vermelha desde a Etapa 14**: 3 regex do catálogo embutido estouravam o limite de autômato do
+  `RegexOptions.NonBacktracking` no runtime .NET 8 (quantificador limitado grande sobre classe ampla). Trocadas por
+  `+`/`*` (laço único, tempo linear, sem ReDoS). 308/308 sob .NET 8 e .NET 10. (PR #20)
 - **CI (gate .NET) vermelha desde a Etapa 14**: 3 regex do catálogo embutido estouravam o limite de autômato do
   `RegexOptions.NonBacktracking` no runtime .NET 8 (quantificador limitado grande sobre classe ampla). Trocadas por
   `+`/`*` (laço único, tempo linear, sem ReDoS). 308/308 sob .NET 8 e .NET 10. (PR #20)

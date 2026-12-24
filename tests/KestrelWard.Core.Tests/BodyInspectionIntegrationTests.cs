@@ -36,11 +36,12 @@ public sealed class BodyInspectionIntegrationTests : IAsyncLifetime
         o.UploadInspectionEnabled = true;
     });
 
-    public async Task DisposeAsync()
+    public Task DisposeAsync()
     {
         _client.Dispose();
         _host.Dispose();
         try { Directory.Delete(_tempDir, recursive: true); } catch { /* best-effort */ }
+        return Task.CompletedTask;
     }
 
     [Fact]
