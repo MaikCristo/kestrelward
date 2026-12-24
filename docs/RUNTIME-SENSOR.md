@@ -92,8 +92,10 @@ A contenção efetiva depende do adaptador de plataforma do `KestrelWard.Respond
 
 - **18a (feita)**: contrato `IRuntimeSignalSource` + adaptadores Falco/Tetragon + encaminhamento à contenção da Etapa 11.
 - **Cenário Red (feito)**: `runtime_corpus.json` + `runtime_proof.py`, ver `docs/provas/etapa18-runtime-local.md`.
-- **18b**: sensor próprio opcional `KestrelWard.Sensor` em espaço de usuário (`/proc`) e, onde houver kernel, eBPF CO-RE.
-- **18c**: resposta no kernel (bloqueio in-workload) — sempre atrás da mesma assinatura e aprovação.
+- **Etapa fechada no Core 0.16.0.** As fases abaixo foram adiadas até haver um cluster Linux de laboratório, onde também
+  falta validar com Falco/Tetragon reais.
+- **18b (adiada)**: sensor próprio opcional `KestrelWard.Sensor` em espaço de usuário (`/proc`) e, onde houver kernel, eBPF CO-RE.
+- **18c (adiada)**: resposta no kernel (bloqueio in-workload) — sempre atrás da mesma assinatura e aprovação.
 
 O cliente escolhe a fonte via `IRuntimeSignalSource`; trocar Falco por Tetragon ou pelo sensor próprio não muda o
 resto do sistema.

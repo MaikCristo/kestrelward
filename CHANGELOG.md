@@ -5,6 +5,13 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [0.16.0] — 2026-12-24 — Etapa 18: sensor de runtime plugável
+
+Fechamento da Etapa 18. **Core 0.15.0 → 0.16.0**: API aditiva e opt-in (`RuntimeSensor:Enabled` é `false` por padrão).
+O `KestrelWard.Responder` precisa ser atualizado junto: a versão anterior recusa os sinais `KW-RUNTIME-*`.
+**Fora desta versão:** as fases 18b (sensor próprio, `/proc` e eBPF) e 18c (resposta no kernel) foram adiadas até haver
+um cluster Linux de laboratório. A prova desta etapa usa eventos sintéticos, não um Falco/Tetragon real.
+
 ### Corrigido
 Defeitos da fase 18a, encontrados pelo cenário Red de runtime (nenhum chegou a um pacote lançado):
 - **O Responder recusava todo sinal `KW-RUNTIME-*`** com `403 signal_not_allowed`: ele só consultava o catálogo

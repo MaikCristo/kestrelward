@@ -61,3 +61,9 @@ a deduplicação com a porta efêmera e podia levar argumentos de comando na evi
   porque SDKs de nuvem fazem as duas coisas legitimamente.
 - **Lição:** um teste com emissor falso prova o monitor, não o caminho. Integração entre serviços precisa de um teste que
   use os dois lados reais.
+
+## Adendo — fechamento da etapa (2026-12-24)
+
+A Etapa 18 fecha no Core 0.16.0 com a 18a e o cenário Red. As fases **18b e 18c ficam adiadas** até haver um cluster Linux
+de laboratório: sensor `/proc`, eBPF e resposta no kernel não podem ser provados na máquina de desenvolvimento Windows, e
+código de kernel sem prova não entra. O mesmo cluster deve validar a 18a com Falco/Tetragon reais.
