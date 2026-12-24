@@ -32,25 +32,30 @@ public static class FalcoEventParser
             var rule = GetString(root, "rule") ?? "";
             var severity = RuntimeHeuristics.NormalizePriority(GetString(root, "priority"));
 
-            string? cmdline = null, exepath = null, fileName = null, container = null, host = null;
+            string? cmdline = null, exepath = null, fileName = null, container = null, host = null, pod = null, ns = null, eventType = null;
             if (root.TryGetProperty("output_fields", out var fields) && fields.ValueKind == JsonValueKind.Object)
             {
                 cmdline = GetString(fields, "proc.cmdline");
                 exepath = GetString(fields, "proc.exepath");
                 fileName = GetString(fields, "fd.name");
                 container = GetString(fields, "container.name") ?? GetString(fields, "container.id");
+                pod = GetString(fields, "k8s.pod.name");
+                ns = GetString(fields, "k8s.ns.name");
+                eventType = GetString(fields, "evt.type");
                 host = GetString(fields, "fd.sip") ?? GetString(fields, "fd.rip")
                     ?? RuntimeHeuristics.RemoteHost(GetString(fields, "fd.name"));
             }
 
-            var (kind, path, egress) = Classify(rule, cmdline, exepath, fileName, host);
+            var (kind, path, egress) = Classify(rule, cmdline, exepath, fileName, host, eventType);
 
             return new RuntimeSignal
             {
                 Kind = kind,
                 Source = "falco",
                 RuleName = rule.Length > 0 ? rule : "(sem regra)",
-                Workload = container,
+                Workload = pod ?? container,
+                PodName = pod,
+                PodNamespace = ns,
                 Path = path,
                 EgressHost = egress,
                 SeverityHint = severity,
@@ -63,7 +68,7 @@ public static class FalcoEventParser
     }
 
     private static (RuntimeSignalKind, string? path, string? egress) Classify(
-        string rule, string? cmdline, string? exepath, string? fileName, string? host)
+        string rule, string? cmdline, string? exepath, string? fileName, string? host, string? eventType)
     {
         if (RuntimeHeuristics.LooksLikePrivilegeEscalation(rule))
         {
@@ -75,9 +80,13 @@ public static class FalcoEventParser
         }
         if (RuntimeHeuristics.IsSensitivePath(fileName))
         {
-            return (RuntimeSignalKind.SensitiveFileAccess, fileName, null);
+            return (RuntimeSignalKind.SensitiveFileAccess, RuntimeHeuristics.StablePath(fileName), null);
         }
-        if (RuntimeHeuristics.IsShellOrInterpreter(cmdline) || RuntimeHeuristics.IsShellOrInterpreter(exepath)
+
+        // O binário só caracteriza um spawn se o evento É uma execução: um app Python que faz um connect também tem um
+        // interpretador como processo, e não pode virar "shell no contêiner".
+        var isExec = eventType is null || eventType.StartsWith("exec", StringComparison.OrdinalIgnoreCase);
+        if ((isExec && (RuntimeHeuristics.IsShellOrInterpreter(cmdline) || RuntimeHeuristics.IsShellOrInterpreter(exepath)))
             || rule.ToLowerInvariant().Contains("shell") || rule.ToLowerInvariant().Contains("terminal"))
         {
             return (RuntimeSignalKind.ProcessSpawn, exepath ?? RuntimeHeuristics.BinaryOf(cmdline), null);

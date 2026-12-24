@@ -55,6 +55,21 @@ propõem contenção.
 **Sempre com humano.** Um caso só com sinais `KW-RUNTIME-*` nunca é executado automaticamente, mesmo com
 `Approval=Automatic` e `AllowAutomatic`: um `kubectl exec` legítimo também dispara "Terminal shell in container".
 
+**Só o próprio pod.** O sensor é um por nó e vê todos os pods, mas o pedido de contenção mira sempre o app que o emite.
+Por isso eventos de outro pod são descartados (contador `Foreign` e um aviso no log). O pod do app vem de
+`KestrelWard:Workload:InstanceId` ou `HOSTNAME`. Defina o `InstanceId` pela Downward API (`metadata.name`) se o pod usa
+`hostNetwork` ou tem nome com mais de 63 caracteres, casos em que `HOSTNAME` não é o nome do pod. Preencha também
+`RuntimeSensor:PodNamespace` se houver pods de mesmo nome em outros namespaces.
+
+**Sondas com shell.** Um `livenessProbe` do tipo `exec: sh -c …` é um shell real no contêiner. Com o Tetragon ele gera
+`PROCESS-SPAWN`: prefira sondas HTTP ou filtre na política do sensor.
+
+**Eventos não reconhecidos do Tetragon** ficam abaixo do `MinSeverity` padrão: o Tetragon emite todo `exec` e toda chamada
+que casa com uma política, não só o que é suspeito.
+
+**Regra de metadados do Falco.** As regras de acesso ao serviço de metadados são *incubating* e não vêm ligadas na
+instalação padrão. Carregue `falco-incubating_rules.yaml` para ter o sinal `KW-RUNTIME-EGRESS`.
+
 Se o emissor tem `AllowedSignals` preenchido, inclua nele os `KW-RUNTIME-*` desejados. Vazio aceita todos.
 
 ## Ativação
@@ -92,10 +107,9 @@ A contenção efetiva depende do adaptador de plataforma do `KestrelWard.Respond
 
 - **18a (feita)**: contrato `IRuntimeSignalSource` + adaptadores Falco/Tetragon + encaminhamento à contenção da Etapa 11.
 - **Cenário Red (feito)**: `runtime_corpus.json` + `runtime_proof.py`, ver `docs/provas/etapa18-runtime-local.md`.
-- **Etapa fechada no Core 0.16.0.** As fases abaixo foram adiadas até haver um cluster Linux de laboratório, onde também
-  falta validar com Falco/Tetragon reais.
-- **18b (adiada)**: sensor próprio opcional `KestrelWard.Sensor` em espaço de usuário (`/proc`) e, onde houver kernel, eBPF CO-RE.
-- **18c (adiada)**: resposta no kernel (bloqueio in-workload) — sempre atrás da mesma assinatura e aprovação.
+- **Cluster real (feito, 0.16.1)**: k3s + Falco + Tetragon, ver `docs/provas/etapa18-runtime-k3s.md`.
+- **18b (a fazer)**: sensor próprio opcional `KestrelWard.Sensor` em espaço de usuário (`/proc`) e, onde houver kernel, eBPF CO-RE.
+- **18c (a fazer)**: resposta no kernel (bloqueio in-workload) — sempre atrás da mesma assinatura e aprovação.
 
 O cliente escolhe a fonte via `IRuntimeSignalSource`; trocar Falco por Tetragon ou pelo sensor próprio não muda o
 resto do sistema.

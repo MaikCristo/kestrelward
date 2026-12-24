@@ -132,6 +132,7 @@ ignorado em silêncio**, e o pod "em quarentena" continua falando com a rede.
 | **Calico** | Sim |
 | **Antrea**, **kube-router** | Sim |
 | **Canal** (Flannel + Calico) | Sim (a política vem do Calico) |
+| **k3s** padrão | Sim (controlador embutido do kube-router; testado) |
 | **Flannel** sozinho, **kubenet** | **Não** |
 | **GKE** | Sim com **Dataplane V2** (Cilium; padrão no Autopilot) ou com `--enable-network-policy` (Calico) |
 | **EKS** | Sim com o **VPC CNI** ≥ 1.14 e a política de rede habilitada no add-on, ou com Calico/Cilium |
@@ -163,7 +164,8 @@ tenta forçar um isolamento indevido; `workload_proof.py` mede e confere. Execu�
 - **Uma instância do Responder.** O estado (casos, nonces, tetos) é de um processo, persistido em arquivo. Duas
   réplicas teriam tetos independentes. Rode com `max-instances=1`.
 - **Cloud Run validado só contra uma API simulada** (mesmo formato v2, `etag` conferido). A validação na API real é no SEC.
-- **Kubernetes e Docker** estão cobertos por testes contra APIs simuladas, não por um cluster real.
+- **Kubernetes** foi validado num k3s de laboratório de um nó ([prova](provas/etapa18-runtime-k3s.md)), não em GKE, EKS ou AKS.
+- **Docker** está coberto por testes contra uma API simulada.
 - **Web shell depende do caminho.** Um web shell fora das `UploadPaths`, ou com extensão fora da lista, não é visto.
 - **O prefixo `kw_canary_` pode ser reconhecido** por um atacante que conheça o KestrelWard. Prefira iscas plantadas
   com hash (`PlantedDecoySha256`), que não têm marca.

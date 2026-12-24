@@ -23,6 +23,12 @@ public sealed class RuntimeSensorOptions
     /// </summary>
     public int MinSeverity { get; set; } = 3;
 
+    /// <summary>
+    /// Namespace do pod do app. Só eventos do próprio pod (<c>KestrelWard:Workload:InstanceId</c> ou <c>HOSTNAME</c>) viram
+    /// sinal; preencha para distinguir também pods de mesmo nome em namespaces diferentes (StatefulSet). Padrão vazio.
+    /// </summary>
+    public string? PodNamespace { get; set; }
+
     /// <summary>Nomes de regra do sensor de origem a ignorar (ruído conhecido/benigno). Padrão vazio.</summary>
     public List<string> IgnoredRuleNames { get; set; } = new();
 }

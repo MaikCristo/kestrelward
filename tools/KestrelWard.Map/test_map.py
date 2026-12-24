@@ -57,7 +57,7 @@ def test_catalog_families_parsed():
 def test_components_graph_has_core_and_references():
     comps = {c["project"]: c for c in ex.components(ROOT)}
     assert "KestrelWard.Core" in comps
-    assert comps["KestrelWard.Core"]["version"] == "0.16.0"
+    assert comps["KestrelWard.Core"]["version"] == "0.16.1"
     assert "KestrelWard.Core" in comps["KestrelWard.Deception.Sql"]["project_references"]
 
 

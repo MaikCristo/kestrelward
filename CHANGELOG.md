@@ -5,6 +5,26 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+## [0.16.1] — 2026-12-24 — Etapa 18: correções do cluster real
+
+Primeira validação contra um cluster de verdade (k3s, Falco 0.45, Tetragon 1.8). Substitui a 0.16.0, que não deve ser
+usada com o sensor de runtime ligado. Prova: `docs/provas/etapa18-runtime-k3s.md`.
+
+### Corrigido
+- **Pod errado proposto para contenção.** Falco e Tetragon rodam um por nó e entregam eventos de todos os pods, mas todo
+  sinal virava um pedido contra o próprio app. Agora só valem eventos do pod do app (`Workload:InstanceId` ou `HOSTNAME`,
+  e `RuntimeSensor:PodNamespace` opcional); os demais são contados e descartados, com um aviso no log.
+- **O Responder não iniciava em Kubernetes** (desde a Etapa 11): exigia uma chave privada dentro do `ca.crt` do cluster.
+- **Leitura do token da conta de serviço não era reconhecida**: o sensor vê o caminho real (`/run/secrets/…/..<data>/token`),
+  não o link. Incluídos os tokens de identidade de workload do EKS e do Azure.
+- **Todo processo comum virava anomalia** com o Tetragon, que emite cada `exec` e não só os suspeitos.
+- **App em Python, Perl etc. virava "shell no contêiner"** por qualquer regra do Falco. Agora só se o evento for um `exec`.
+- O workload de um evento do Falco é o nome do pod, não o do contêiner.
+
+### Adicionado
+- Laboratório reproduzível (`tools/KestrelWard.Adversary/k8s-lab`), prova ponta a ponta `RuntimeK8sLabTests` (ignorada fora
+  do laboratório) e eventos reais gravados para regressão (`RuntimeLabRecordingTests`).
+
 ## [0.16.0] — 2026-12-24 — Etapa 18: sensor de runtime plugável
 
 Fechamento da Etapa 18. **Core 0.15.0 → 0.16.0**: API aditiva e opt-in (`RuntimeSensor:Enabled` é `false` por padrão).

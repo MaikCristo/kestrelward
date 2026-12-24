@@ -131,7 +131,8 @@ public sealed class RuntimePurpleTeamTests : IDisposable
     private async Task<Decision> RunAsync(ContainmentService service, JsonElement item, List<string> ocsfLines, List<string> bodies)
     {
         var id = item.GetProperty("id").GetString()!;
-        var raw = item.GetProperty("event").GetRawText();
+        // O pod do evento é o do próprio emissor (InstanceId = id); eventos de outros pods são descartados.
+        var raw = item.GetProperty("event").GetRawText().Replace("kw-lab-app", id);
         var signal = item.GetProperty("sensor").GetString() == "falco" ? FalcoEventParser.ParseLine(raw) : TetragonEventParser.ParseLine(raw);
         if (signal is null)
         {

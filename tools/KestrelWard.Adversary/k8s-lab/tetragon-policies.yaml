@@ -1,0 +1,33 @@
+# Políticas do Tetragon para o laboratório: arquivo sensível, conexão de saída e setuid(0).
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata: {name: kw-file-monitoring, namespace: kw-lab}
+spec:
+  kprobes:
+  - call: security_file_permission
+    syscall: false
+    args: [{index: 0, type: file}, {index: 1, type: int}]
+    selectors:
+    - matchArgs:
+      - {index: 0, operator: Postfix, values: ["/etc/shadow", "/token"]}
+---
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata: {name: kw-connect, namespace: kw-lab}
+spec:
+  kprobes:
+  - call: tcp_connect
+    syscall: false
+    args: [{index: 0, type: sock}]
+---
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata: {name: kw-privilege-setuid-root, namespace: kw-lab}
+spec:
+  kprobes:
+  - call: sys_setuid
+    syscall: true
+    args: [{index: 0, type: int}]
+    selectors:
+    - matchArgs:
+      - {index: 0, operator: Equal, values: ["0"]}

@@ -67,3 +67,14 @@ a deduplicação com a porta efêmera e podia levar argumentos de comando na evi
 A Etapa 18 fecha no Core 0.16.0 com a 18a e o cenário Red. As fases **18b e 18c ficam adiadas** até haver um cluster Linux
 de laboratório: sensor `/proc`, eBPF e resposta no kernel não podem ser provados na máquina de desenvolvimento Windows, e
 código de kernel sem prova não entra. O mesmo cluster deve validar a 18a com Falco/Tetragon reais.
+
+## Adendo — cluster real (2026-12-24, 0.16.1)
+
+A premissa "o sensor observa o próprio workload" estava errada: Falco e Tetragon são DaemonSets e veem o nó inteiro. Decisões:
+
+- **O monitor descarta eventos de outros pods** em vez de o pedido passar a nomear o pod. Deixar o emissor escolher o alvo
+  daria a um app comprometido o poder de isolar vizinhos, o que a Etapa 11 proíbe de propósito.
+- **Consequência:** um coletor central que recebe eventos de vários apps não funciona com um só emissor. Cada app recebe os
+  seus. Um emissor de confiança por nó fica para a 18b, com política própria no Responder.
+- **Eventos não reconhecidos do Tetragon não alertam** por padrão, pois são telemetria e não detecção.
+- **Lição:** o corpus sintético repetia as suposições do código. Só a gravação de eventos reais as derrubou.

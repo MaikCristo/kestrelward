@@ -18,7 +18,8 @@ public static class RuntimeHeuristics
     private static readonly string[] SensitivePathMarkers =
     {
         "/etc/shadow", "/etc/passwd", "/root/.ssh", "/.ssh/id_", "id_rsa", ".aws/credentials",
-        ".config/gcloud", "/var/run/secrets/kubernetes.io", "serviceaccount/token", ".kube/config", ".docker/config.json",
+        ".config/gcloud", "/run/secrets/kubernetes.io", "/run/secrets/eks.amazonaws.com", "/run/secrets/azure/tokens",
+        "serviceaccount/token", ".kube/config", ".docker/config.json",
     };
 
     private static readonly string[] SuspiciousHostMarkers =
@@ -71,6 +72,16 @@ public static class RuntimeHeuristics
         string.IsNullOrWhiteSpace(commandLine)
             ? null
             : commandLine.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries)[0];
+
+    /// <summary>
+    /// Caminho estável de um segredo montado: o kubelet guarda o conteúdo num diretório com data (<c>..2026_12_24_…</c>)
+    /// que muda a cada rotação e é o que o sensor vê, já que <c>/var/run</c> e <c>..data</c> são links.
+    /// </summary>
+    /// <param name="path">O caminho observado pelo sensor.</param>
+    public static string? StablePath(string? path) =>
+        path is null || !path.Contains("/..", StringComparison.Ordinal)
+            ? path
+            : string.Join('/', path.Split('/').Where(s => s.Length <= 2 || !s.StartsWith("..", StringComparison.Ordinal)));
 
     private static string LastSegmentName(string value)
     {

@@ -46,6 +46,15 @@ public sealed record RuntimeSignal
     /// <summary>Workload observado (nome do pod/contêiner), quando disponível.</summary>
     public string? Workload { get; init; }
 
+    /// <summary>
+    /// Pod Kubernetes onde o evento ocorreu, quando o sensor informa. Falco e Tetragon rodam um por nó e veem todos os
+    /// pods: o <see cref="RuntimeSignalMonitor"/> usa este campo para só propor contenção do próprio pod.
+    /// </summary>
+    public string? PodName { get; init; }
+
+    /// <summary>Namespace do pod, quando o sensor informa.</summary>
+    public string? PodNamespace { get; init; }
+
     /// <summary>Caminho do binário/arquivo envolvido, já sem valor de segredo.</summary>
     public string? Path { get; init; }
 

@@ -47,6 +47,12 @@ public sealed class RuntimeSignalMonitor : BackgroundService
     public long Filtered { get; private set; }
 
     /// <summary>
+    /// Contagem de sinais de outros pods, descartados: o pedido de contenção sempre mira o próprio workload, então
+    /// encaminhá-los isolaria o pod errado.
+    /// </summary>
+    public long Foreign { get; private set; }
+
+    /// <summary>
     /// Avalia um único sinal (gating por severidade e allowlist) e, se aprovado, encaminha ao emissor. Exposto para
     /// teste determinístico sem precisar subir o laço de fundo.
     /// </summary>
@@ -56,6 +62,18 @@ public sealed class RuntimeSignalMonitor : BackgroundService
     {
         ArgumentNullException.ThrowIfNull(signal);
         var cfg = _options.Value.RuntimeSensor;
+
+        if (IsForeign(signal))
+        {
+            if (Foreign++ == 0)
+            {
+                _logger.LogWarning(
+                    "[KestrelWard][RUNTIME] o sensor entrega eventos de outros pods (ex.: '{Pod}'); eles são descartados aqui. Cada app deve receber os seus. Se este É o pod do app, defina KestrelWard:Workload:InstanceId com o nome do pod.",
+                    signal.PodName);
+            }
+
+            return false;
+        }
 
         // Natureza reconhecida: vale também a severidade do catálogo. O Falco marca "Terminal shell in container" como
         // NOTICE (2); filtrar só pela dica do sensor descartaria em silêncio o sinal mais importante.
@@ -77,6 +95,21 @@ public sealed class RuntimeSignalMonitor : BackgroundService
             "[KestrelWard][RUNTIME] sinal {Signal} de {Source} (regra '{Rule}', workload '{Workload}') encaminhado à contenção (aprovação humana por padrão).",
             evidence.Signal.Id, signal.Source, signal.RuleName, signal.Workload ?? "?");
         return true;
+    }
+
+    /// <summary>
+    /// Se o evento é de outro pod. Sensor sem dado de pod (contêiner fora do Kubernetes) não é filtrado aqui.
+    /// </summary>
+    private bool IsForeign(RuntimeSignal signal)
+    {
+        if (string.IsNullOrEmpty(signal.PodName))
+        {
+            return false;
+        }
+
+        var ownNamespace = _options.Value.RuntimeSensor.PodNamespace;
+        return !string.Equals(signal.PodName, WorkloadContainmentEmitter.ResolveInstanceHint(_options.Value.Workload), StringComparison.Ordinal)
+            || (!string.IsNullOrWhiteSpace(ownNamespace) && !string.Equals(signal.PodNamespace, ownNamespace, StringComparison.Ordinal));
     }
 
     /// <inheritdoc />
