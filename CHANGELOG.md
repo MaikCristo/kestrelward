@@ -6,6 +6,12 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ## [Não lançado]
 
 ### Adicionado
+- **Scoring de anomalia compatível com o OWASP CRS** (Etapa 19, incremento 2 — `CrsAnomalyScorer`, opt-in via
+  `CrsAnomalyScoringEnabled`, padrão desligado): soma por severidade das famílias detectadas e compara a um limiar de
+  entrada (`CrsInboundAnomalyThreshold`, padrão 5, como o CRS). **Somente telemetria**: enriquece o evento OCSF
+  (`crs_anomaly_score`, `crs_would_block`) e **nunca** altera a decisão de bloqueio, que segue sendo da pontuação por
+  ator (Etapa 9). Provado ponta a ponta: em `Enforce` com limiar 1, uma requisição XSS (sev 3) marca
+  `crs_would_block=true` mas **não é bloqueada**. ADR 028.
 - **Importador SecLang do OWASP CRS** (Etapa 19, incremento 1 — `CrsSecLangImporter`, opt-in, não altera o pipeline):
   traduz o subconjunto traduzível das regras `SecRule` do CRS para o catálogo do KestrelWard. Cada `@rx` é compilado
   contra o motor real `NonBacktracking` (o que não compila — lookaround, backreference — é pulado e **contado**);

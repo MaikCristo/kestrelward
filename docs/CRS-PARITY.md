@@ -51,11 +51,29 @@ foreach (var (reason, n) in result.Coverage.SkippedByReason) Console.WriteLine($
 
 Aponte-o para um checkout do CRS (`coreruleset/rules/*.conf`). O CRS **não** é versionado neste repositório.
 
-## Próximos incrementos
+## Incremento 2 — scoring compatível com o CRS (feito)
 
-- **2 — scoring compatível com o CRS**: soma por severidade + limiar por requisição, ao lado do score por ator (Etapa 9).
-  Exige relaxar o auto-teste (`Sample`) para as regras importadas — elas não trazem exemplo.
-- **3 — go-ftw**: rodar a suíte de regressão oficial do CRS e publicar a taxa de acerto.
+`CrsAnomalyScorer` soma, por requisição, o peso de severidade de cada família detectada (CRITICAL=5…NOTICE=2) e compara a
+um limiar de entrada (`CrsInboundAnomalyThreshold`, padrão 5 — o mesmo do CRS). Liga-se com `CrsAnomalyScoringEnabled`
+(padrão desligado).
+
+É **somente telemetria**: o evento OCSF ganha `crs_anomaly_score` e `crs_would_block` (o que um WAF CRS faria), e isso
+**nunca** entra na decisão de bloqueio — que continua sendo da pontuação por ator da Etapa 9. Provado ponta a ponta: em
+`Enforce`, com o limiar em 1, uma requisição XSS marca `crs_would_block=true` e mesmo assim passa (HTTP 200).
+
+```jsonc
+// appsettings — seção KestrelWard
+"CrsAnomalyScoringEnabled": true,
+"CrsInboundAnomalyThreshold": 5
+```
+
+> Diferença honesta para o CRS: o peso é a severidade OCSF da nossa família, e a contagem por família aproxima a soma por
+> regra do CRS. A paridade de verdade será medida pelo go-ftw (incremento 3).
+
+## Próximo incremento
+
+- **3 — go-ftw**: rodar a suíte de regressão oficial do CRS e publicar a taxa de acerto. Exige também relaxar o
+  auto-teste (`Sample`) para ativar as regras importadas (incremento 1) no catálogo vivo — elas não trazem exemplo.
 
 ## Limites
 

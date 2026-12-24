@@ -7,6 +7,7 @@ using KestrelWard.Core.Abuse;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
 using KestrelWard.Core.Detection;
+using KestrelWard.Core.Detection.Crs;
 using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Response;
@@ -480,7 +481,12 @@ public sealed class CanaryTrapMiddleware
             FindingInfo = findingInfo,
             MlFeatures = features,
             Engagement = engagement.ToOcsf(),
-            Detection = BuildDetection(anomaly, signatures, bodySignatures, responseFindings, uploadFindings),
+            Detection = BuildDetection(anomaly, signatures, bodySignatures, responseFindings, uploadFindings,
+                opts.CrsAnomalyScoringEnabled
+                    ? CrsAnomalyScorer.Score(
+                        bodySignatures is { Count: > 0 } ? signatures.Concat(bodySignatures) : signatures,
+                        opts.CrsInboundAnomalyThreshold)
+                    : null),
             Response = ToOcsf(decision, opts),
             AuthAbuse = authAbuse,
             L7Flood = l7Flood,
@@ -868,7 +874,8 @@ public sealed class CanaryTrapMiddleware
         IReadOnlyList<RequestSignatureMatch> signatures,
         IReadOnlyList<RequestSignatureMatch>? bodySignatures = null,
         IReadOnlyList<string>? responseFindings = null,
-        IReadOnlyList<string>? uploadFindings = null) =>
+        IReadOnlyList<string>? uploadFindings = null,
+        CrsAnomalyScore? crs = null) =>
         new(
             ModelLoaded: anomaly.ModelLoaded,
             ModelFlaggedAnomaly: anomaly.ModelLoaded && anomaly.IsAnomaly,
@@ -877,6 +884,8 @@ public sealed class CanaryTrapMiddleware
         {
             Rules = signatures.SelectMany(s => s.RuleIds).ToArray(),
             Cwes = signatures.Select(s => s.Cwe).OfType<string>().Distinct(StringComparer.Ordinal).ToArray(),
+            CrsAnomalyScore = crs?.InboundScore,
+            CrsWouldBlock = crs is null ? null : crs.WouldBlock,
             BodySignatures = bodySignatures is { Count: > 0 }
                 ? bodySignatures.Select(s => s.SignatureId).ToArray()
                 : Array.Empty<string>(),
