@@ -67,6 +67,7 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 | `KW-API-*` | 3 | `src/KestrelWard.Core/Abuse/AbuseSignal.cs` |
 | `KW-AUTH-*` | 17 | `src/KestrelWard.Core/Abuse/AbuseSignal.cs`, `src/KestrelWard.Core/Middleware/CanaryTrapMiddleware.cs` |
 | `KW-CANARY-*` | 3 | `src/KestrelWard.Core/Middleware/CanaryAuthHandler.cs`, `src/KestrelWard.Core/Rules/YamlCanaryRuleProvider.cs` |
+| `KW-CRS-*` | 1 | `src/KestrelWard.Core/Detection/Crs/CrsSecLangImporter.cs` |
 | `KW-HEURISTIC-*` | 1 | `src/KestrelWard.Core/Middleware/CanaryTrapMiddleware.cs` |
 | `KW-IP-*` | 1 | `src/KestrelWard.Core/Middleware/CanaryAuthHandler.cs` |
 | `KW-KEY-*` | 2 | `src/KestrelWard.Core/Deception/CanaryCredentialStore.cs`, `src/KestrelWard.Core/Middleware/CanaryAuthHandler.cs` |
