@@ -68,12 +68,51 @@ um limiar de entrada (`CrsInboundAnomalyThreshold`, padrão 5 — o mesmo do CRS
 ```
 
 > Diferença honesta para o CRS: o peso é a severidade OCSF da nossa família, e a contagem por família aproxima a soma por
-> regra do CRS. A paridade de verdade será medida pelo go-ftw (incremento 3).
+> regra do CRS. A paridade de verdade é medida pela suíte FTW no incremento 3 (abaixo).
 
-## Próximo incremento
+## Incremento 3 — paridade medida contra a suíte FTW (feito)
 
-- **3 — go-ftw**: rodar a suíte de regressão oficial do CRS e publicar a taxa de acerto. Exige também relaxar o
-  auto-teste (`Sample`) para ativar as regras importadas (incremento 1) no catálogo vivo — elas não trazem exemplo.
+A ferramenta oficial `go-ftw` roda os testes de regressão do CRS contra um WAF servindo HTTP. Como o ambiente não tem
+Go nem servidor, reimplementamos o *runner* em C# (`FtwTestRunner`, no projeto de testes): ele lê o **mesmo formato YAML
+FTW** e passa cada requisição direto pelo nosso inspetor — determinístico, offline, sem rede. As regras do CRS entram no
+motor traduzidas pelo importador (incremento 1) e carregadas por `SignatureCatalog.FromRules` (que não exige `sample`; o
+`SelfTest` pula regra regex sem exemplo).
+
+Como os nossos ids de regra não são os do CRS, medimos **concordância de detecção**: dos testes que o CRS espera que
+disparem, quantos sinalizamos; dos que espera que passem, quantos deixamos quietos.
+
+### Número medido (OWASP CRS v4.9.0, commit `c53838d`, paranoia 4)
+
+| Métrica | Resultado |
+|---|---|
+| Regras CRS traduzidas | 152 de ~750 (**20,2%** — ver incremento 1) |
+| Estágios FTW avaliados | 3 883 |
+| **Positivos detectados** | **2 462 / 3 255 = 75,6%** |
+| **Negativos limpos (sem falso-positivo)** | **217 / 604 = 35,9%** |
+| Indeterminados (sem expectativa clara) | 24 |
+
+Interpretação honesta — são **dois gaps distintos**, não um "bug":
+
+- **Detecção parcial (perde 24%)**: só traduzimos 20% das regras. O que falta são sobretudo `@detectSQLi`/`@detectXSS`
+  (libinjection — o maior buraco), regras encadeadas (`chain`), `@pmFromFile` e regex com lookaround.
+- **Falsos-positivos altos (64% dos negativos)**: uma regra `@rx` do CRS, no ModSecurity, roda sobre o **valor** de uma
+  variável específica (ex.: cada `ARGS`) já **transformado** (`t:normalizePath`, `t:cmdLine`…) e muitas vezes dentro de
+  uma cadeia de condições. Nós aplicamos a regex à path+query inteira, em paranoia 4, sem esse contexto — então regras
+  legítimas superdisparam (ex.: a 932190, de *wildcard bypass*, casa com o `?` que separa a query). Fechar esse gap exige
+  casar por valor de argumento e aplicar as transformações — trabalho de uma etapa futura, não deste incremento.
+
+Durante a medição o harness já pagou por si: expôs uma regra traduzida para a regex `.` (casa com tudo), agora recusada
+pelo importador com o motivo `regex_ampla_demais`.
+
+### Como reproduzir
+
+```bash
+git clone --depth 1 --branch v4.9.0 https://github.com/coreruleset/coreruleset.git /tmp/crs
+KW_CRS_DIR=/tmp/crs dotnet test --filter FullyQualifiedName~RealCrsSuite   # imprime o relatório
+```
+
+Sem `KW_CRS_DIR` o teste é pulado (não vendorizamos o CRS no repo). O teste sintético `SyntheticSuite_...` prova o runner
+offline em CI. Arquivos que o antivírus bloqueia (payloads reais de web-shell) são pulados na leitura.
 
 ## Limites
 

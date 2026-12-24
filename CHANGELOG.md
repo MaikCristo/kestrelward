@@ -6,6 +6,12 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ## [Não lançado]
 
 ### Adicionado
+- **Paridade medida contra a suíte FTW do OWASP CRS** (Etapa 19, incremento 3): como o ambiente não tem Go, um *runner*
+  FTW em C# (`FtwTestRunner`) lê o mesmo formato YAML da `go-ftw` e roda os testes de regressão in-process contra o nosso
+  motor alimentado com as regras do CRS traduzidas (incremento 1), carregadas via novo `SignatureCatalog.FromRules`
+  (sem exigir `sample`; o `SelfTest` pula regra regex sem exemplo). Número medido no CRS v4.9.0: **75,6% de detecção nos
+  positivos** (2462/3255) e **35,9% dos negativos sem falso-positivo** (217/604), com análise honesta dos gaps em
+  `docs/CRS-PARITY.md`. Reproduzível com `KW_CRS_DIR` apontando para um checkout do CRS; não vendorizamos o CRS.
 - **Scoring de anomalia compatível com o OWASP CRS** (Etapa 19, incremento 2 — `CrsAnomalyScorer`, opt-in via
   `CrsAnomalyScoringEnabled`, padrão desligado): soma por severidade das famílias detectadas e compara a um limiar de
   entrada (`CrsInboundAnomalyThreshold`, padrão 5, como o CRS). **Somente telemetria**: enriquece o evento OCSF
@@ -17,7 +23,11 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   contra o motor real `NonBacktracking` (o que não compila — lookaround, backreference — é pulado e **contado**);
   `@detectSQLi`/`@detectXSS` (libinjection), `@pmFromFile`, operador negado e regras `chain` também são pulados com
   motivo. A saída traz `CrsCoverage` com a **fração traduzida** — a métrica honesta de paridade. ADR 028,
-  `docs/CRS-PARITY.md`. Próximos incrementos: scoring compatível com o CRS e a suíte go-ftw.
+  `docs/CRS-PARITY.md`.
+
+### Corrigido
+- **Importador CRS: recusa regex ampla demais** (`regex_ampla_demais`) — padrões como `.` ou `\w+`, que casam com
+  entrada benigna, não viram assinatura (dispariam em qualquer requisição). Gap exposto pela própria suíte FTW.
 
 ## [0.16.1] — 2026-12-24 — Etapa 18: correções do cluster real
 

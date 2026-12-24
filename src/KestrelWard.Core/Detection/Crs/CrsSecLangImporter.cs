@@ -34,6 +34,13 @@ public static class CrsSkipReason
     /// <summary>A regex usa construção não suportada pelo motor <c>NonBacktracking</c> (lookaround, backreference…).</summary>
     public const string RegexIncompatible = "regex_incompativel_nonbacktracking";
 
+    /// <summary>
+    /// A regex casa com entrada obviamente benigna (ex.: <c>.</c>, <c>\w</c>, <c>.*</c>): ampla demais para virar
+    /// assinatura fora do contexto do ModSecurity (onde ela se apoiava em transformações, variável específica e regras
+    /// encadeadas). Importada como está, dispararia em qualquer requisição.
+    /// </summary>
+    public const string OverBroad = "regex_ampla_demais";
+
     /// <summary>Nenhuma das variáveis-alvo mapeia para uma parte da requisição que o KestrelWard inspeciona.</summary>
     public const string UnmappedVariable = "variavel_nao_mapeada";
 
@@ -245,6 +252,12 @@ public static class CrsSecLangImporter
                     return crsId;
                 }
 
+                if (IsOverBroadRegex(opArg))
+                {
+                    skipped.Add(new CrsSkippedRule(crsId, CrsSkipReason.OverBroad));
+                    return crsId;
+                }
+
                 EmitPerTarget(targets, meta, crsId, severity, paranoia, references, phrase: null, regex: opArg, rules);
                 return crsId;
 
@@ -343,6 +356,26 @@ public static class CrsSecLangImporter
         catch (Exception ex) when (ex is RegexParseException or ArgumentException or NotSupportedException)
         {
             why = ex.GetType().Name;
+            return false;
+        }
+    }
+
+    // Tokens claramente benignos: letras, dígitos e palavras comuns, sem nenhum caractere de ataque.
+    private static readonly string[] BenignProbes = { "a", "1", "0", "abc123", "hello", "test", "user", "name" };
+
+    /// <summary>
+    /// Verdadeiro se a regex casa com algum <see cref="BenignProbes">token benigno</see> — sinal de que ela é ampla
+    /// demais (ex.: <c>.</c>, <c>\w</c>, <c>.*</c>) para virar assinatura sem o contexto do ModSecurity.
+    /// </summary>
+    private static bool IsOverBroadRegex(string pattern)
+    {
+        try
+        {
+            var rx = new Regex(pattern, NonBacktrackingProbe, TimeSpan.FromMilliseconds(100));
+            return BenignProbes.Any(rx.IsMatch);
+        }
+        catch (Exception ex) when (ex is RegexParseException or ArgumentException or NotSupportedException or RegexMatchTimeoutException)
+        {
             return false;
         }
     }

@@ -95,6 +95,8 @@ public class CrsSecLangImporterTests
     [InlineData("SecRule ARGS \"!@rx safe\" \"id:1,tag:'attack-sqli'\"", CrsSkipReason.NegatedOperator)]
     [InlineData("SecRule REQUEST_COOKIES \"@rx evil\" \"id:1,tag:'attack-sqli'\"", CrsSkipReason.UnmappedVariable)]
     [InlineData("SecRule ARGS \"@rx evil\" \"id:1,chain,tag:'attack-sqli'\"", CrsSkipReason.Chained)]
+    [InlineData("SecRule ARGS \"@rx .\" \"id:1,tag:'attack-rce'\"", CrsSkipReason.OverBroad)]            // casa qualquer caractere
+    [InlineData("SecRule ARGS \"@rx \\w+\" \"id:1,tag:'attack-rce'\"", CrsSkipReason.OverBroad)]          // casa texto benigno
     public void UntranslatableRule_IsSkipped_WithTheRightReason(string seclang, string expectedReasonBase)
     {
         var result = CrsSecLangImporter.Import(seclang);
@@ -131,9 +133,9 @@ public class CrsSecLangImporterTests
     public void NumericCrsSeverity_MapsLowerIsMoreSevere()
     {
         // CRS: 2 = CRITICAL → 5; 4 = WARNING → 3.
-        CrsSecLangImporter.Import("SecRule ARGS \"@rx a\" \"id:1,severity:2,tag:'attack-sqli'\"")
+        CrsSecLangImporter.Import("SecRule ARGS \"@rx evilpayload\" \"id:1,severity:2,tag:'attack-sqli'\"")
             .Rules[0].SeverityId.Should().Be(5);
-        CrsSecLangImporter.Import("SecRule ARGS \"@rx a\" \"id:2,severity:4,tag:'attack-sqli'\"")
+        CrsSecLangImporter.Import("SecRule ARGS \"@rx evilpayload\" \"id:2,severity:4,tag:'attack-sqli'\"")
             .Rules[0].SeverityId.Should().Be(3);
     }
 

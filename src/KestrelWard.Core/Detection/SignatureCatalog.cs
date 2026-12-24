@@ -186,6 +186,22 @@ public sealed class SignatureCatalog
     }
 
     /// <summary>
+    /// Compõe um catálogo a partir de regras já construídas em código — tipicamente regras importadas de outra fonte
+    /// (ex.: <see cref="Crs.CrsSecLangImporter"/> traduzindo o OWASP CRS). Diferente do caminho YAML, <b>não</b> exige
+    /// <c>sample</c> por regra: a fonte já validou as regex (o importador recusa o que não compila em NonBacktracking),
+    /// e regras sem exemplo são apenas puladas pelo <see cref="SelfTest"/>. Ids repetidos continuam sendo erro.
+    /// </summary>
+    /// <param name="rules">Regras a carregar.</param>
+    /// <exception cref="SignatureCatalogException">Ids repetidos.</exception>
+    public static SignatureCatalog FromRules(IEnumerable<SignatureRule> rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        var list = rules.ToList();
+        EnsureUniqueIds(list, "regras");
+        return new SignatureCatalog(list);
+    }
+
+    /// <summary>
     /// Auto-teste do catálogo: verifica que o <c>sample</c> de cada regra (ou a própria frase) dispara exatamente
     /// essa regra no inspetor com paranoia máxima. Retorna os ids que falharam (vazio = catálogo provado).
     /// </summary>
@@ -195,6 +211,13 @@ public sealed class SignatureCatalog
         var failures = new List<string>();
         foreach (var rule in Rules)
         {
+            // Regra regex sem 'sample' (ex.: importada do CRS) não tem oráculo próprio — não dá para auto-testar.
+            // É carregável (FromRules), mas a sua fidelidade é medida por fora (suíte FTW), não aqui.
+            if (rule.Regex is not null && string.IsNullOrEmpty(rule.Sample))
+            {
+                continue;
+            }
+
             IReadOnlyList<RequestSignatureMatch> matches;
             if (rule.Target == SignatureTarget.Body)
             {
