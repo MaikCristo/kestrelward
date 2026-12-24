@@ -308,6 +308,63 @@ public sealed class AuthAbuseDetectorTests
     }
 
     [Fact]
+    public async Task Bola_SequentialDeniedIds_AreFlaggedOnceWithoutBlocking()
+    {
+        var signals = new List<AbuseSignal>();
+        for (var id = 1000; id <= 1010; id++)
+        {
+            var obs = await _detector.ObserveRequestAsync(Context("GET", $"/api/orders/{id}", Attacker), Attacker, default);
+            signals.AddRange(_detector.ObserveResponse(obs, Attacker, 403).Signals);
+        }
+
+        // 11 IDs consecutivos negados estão muito abaixo do limiar de enumeração (25), mas são corrida sequencial.
+        signals.Where(s => s.Id == "KW-API-BOLA").Should().ContainSingle("emite uma vez por janela")
+            .Which.MayBlock.Should().BeFalse("o BOLA pontua o ator, mas não bloqueia a requisição sozinho");
+        signals.Should().NotContain(s => s.Id == "KW-API-ENUM", "poucos IDs distintos para enumeração por volume");
+    }
+
+    [Fact]
+    public async Task Bola_ScatteredDeniedIds_AreNotASequentialRun()
+    {
+        var signals = new List<AbuseSignal>();
+        for (var id = 1000; id <= 1100; id += 20) // 1000,1020,...,1100: negados, mas nunca consecutivos
+        {
+            var obs = await _detector.ObserveRequestAsync(Context("GET", $"/api/orders/{id}", Attacker), Attacker, default);
+            signals.AddRange(_detector.ObserveResponse(obs, Attacker, 403).Signals);
+        }
+
+        signals.Should().NotContain(s => s.Id == "KW-API-BOLA", "IDs espaçados não formam corrida sequencial");
+    }
+
+    [Fact]
+    public async Task Bola_SequentialButAllowed_IsNotProbing()
+    {
+        var signals = new List<AbuseSignal>();
+        for (var id = 1; id <= 10; id++) // consecutivos, mas 200: paginar os próprios recursos não é BOLA
+        {
+            var obs = await _detector.ObserveRequestAsync(Context("GET", $"/api/orders/{id}", Attacker), Attacker, default);
+            signals.AddRange(_detector.ObserveResponse(obs, Attacker, 200).Signals);
+        }
+
+        signals.Should().NotContain(s => s.Id == "KW-API-BOLA");
+    }
+
+    [Fact]
+    public async Task Csrf_CrossOriginMutationWithCookie_IsAnAlertOnlyPreSignal()
+    {
+        var context = Context("POST", "/api/transfer", Attacker);
+        context.Request.Host = new HostString("app.example.test");
+        context.Request.Headers.Cookie = "session=synthetic";
+        context.Request.Headers["Origin"] = "https://evil.example.test";
+
+        var obs = await _detector.ObserveRequestAsync(context, Attacker, default);
+
+        obs.PreAlertSignals.Should().ContainSingle(s => s.Id == "KW-AUTH-CSRF");
+        obs.PreSignals.Should().BeEmpty("CSRF nunca entra na pontuação: a vítima não pode ser penalizada");
+        obs.NeedsResponse.Should().BeFalse("CSRF é só da requisição; não precisa correlacionar com a resposta");
+    }
+
+    [Fact]
     public void RouteShape_ReplacesOnlyNumericSegments()
     {
         AuthAbuseDetector.ShapeOf("/api/Orders/42/items/7").Should().Be(("/api/orders/{n}/items/{n}", 7L));

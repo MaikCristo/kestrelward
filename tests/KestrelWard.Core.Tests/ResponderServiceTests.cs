@@ -330,7 +330,7 @@ public sealed class ResponderServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ApproverAuth_ConstantTimeHash_AndBruteForceIsThrottled()
+    public void ApproverAuth_ConstantTimeHash_AndBruteForceIsThrottled()
     {
         var token = "approver-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         using var service = CreateService(o =>

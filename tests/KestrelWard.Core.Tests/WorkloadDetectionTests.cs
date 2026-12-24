@@ -184,7 +184,7 @@ public sealed class WorkloadDetectionTests
         {
             o.Workload.ResponderUrl = "https://responder.example.com";
             o.Workload.EmitterId = "app-a";
-            o.Workload.SigningKeyPem = "-----BEGIN PRIVATE KEY-----\nnão é chave\n-----END PRIVATE KEY-----";
+            o.Workload.SigningKeyPem = "-----BEGIN PRIVATE KEY-----\nnão é chave\n-----END PRIVATE KEY-----"; // gitleaks:allow — placeholder sintético
         });
 
         emitter.ContainmentConfigured.Should().BeFalse();

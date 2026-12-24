@@ -5,9 +5,21 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
-## [Etapa 17 — em andamento] — pente-fino Purple Team
+## [0.15.0] — 2026-12-24 — Etapa 17: pente-fino Purple Team
+
+Fechamento da Etapa 17. **Core 0.14.0 → 0.15.0** (primeiro bump desde a Etapa 13): os incrementos de inspeção de corpo,
+inspeção de resposta e sinais BOLA/CSRF/upload são **API puramente aditiva** (tudo opt-in e monitor/alerta) — o
+consumidor `verb` sobe a versão sem nenhuma outra mudança (build 0/0, 216/216 unitários). Os incrementos de cenários
+Red de lógica de negócio e checagem de postura são só ferramental (não tocam o Core). Validação final sob o runtime
+**.NET 8 real**: build 0/0, 359/359, 0 pacotes vulneráveis.
 
 ### Corrigido
+- **3 avisos `CS1998` em código de teste** (métodos `async` sem `await`): dois `DisposeAsync` de testes de integração
+  desta etapa e um `[Fact]` do Responder (da Etapa 11, que usa tempo virtual e não precisava ser assíncrono) —
+  normalizados para um gate de build genuinamente **0 avisos** sob o SDK .NET 8.
+- **CI (gate .NET) vermelha desde a Etapa 14**: 3 regex do catálogo embutido estouravam o limite de autômato do
+  `RegexOptions.NonBacktracking` no runtime .NET 8 (quantificador limitado grande sobre classe ampla). Trocadas por
+  `+`/`*` (laço único, tempo linear, sem ReDoS). 308/308 sob .NET 8 e .NET 10. (PR #20)
 - **CI (gate .NET) vermelha desde a Etapa 14**: 3 regex do catálogo embutido estouravam o limite de autômato do
   `RegexOptions.NonBacktracking` no runtime .NET 8 (quantificador limitado grande sobre classe ampla). Trocadas por
   `+`/`*` (laço único, tempo linear, sem ReDoS). 308/308 sob .NET 8 e .NET 10. (PR #20)
@@ -33,6 +45,52 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   direto, sem bufferizar a resposta inteira) e os achados vão para o campo OCSF `response_findings` — a resposta
   **nunca** é alterada nem bloqueada e o valor casado **nunca** é logado. API aditiva (verb inalterado). +11 testes
   (327 no total), validados sob o runtime .NET 8 real. ADR 020.
+- **Sinal BOLA/IDOR dedicado** (`KW-API-BOLA`, Core): refina a detecção de enumeração — uma corrida de IDs
+  **consecutivos** (ex.: `1001,1002,1003…`) com resposta negada, no mesmo ator/rota, caracteriza sondagem deliberada
+  de IDOR/BOLA, mais específica que a enumeração por volume (`KW-API-ENUM`). Pontua o ator, mas **não bloqueia a
+  requisição sozinho** (`MayBlock=false`): a enumeração por volume segue sendo o gatilho de bloqueio. Limiar
+  `AuthAbuse:BolaSequentialRun` (padrão 6).
+- **Sinal CSRF na borda** (`KW-AUTH-CSRF`, Core): uma mutação (`POST`/`PUT`/`PATCH`/`DELETE`) que carrega **cookie de
+  sessão** e cuja origem declarada (`Origin`, ou `Referer` na falta dele) está **fora da origem da aplicação** vira
+  alerta. **Só alerta** (`AlertOnly`): a requisição parte do navegador da vítima, então a borda nunca pontua nem
+  bloqueia esse ator — seria punir a vítima; a defesa real continua sendo o cookie `SameSite` e o antiforgery do app.
+  Requisições sem cookie (APIs `Bearer`) são ignoradas, o que evita ruído. Opções `AuthAbuse:CsrfDetectionEnabled`
+  (padrão `true`), `CsrfTrustedOrigins`, `CsrfFlagMissingOriginReferer`. API puramente aditiva (verb inalterado).
+  +16 testes (343 no total), validados sob o runtime .NET 8 real. ADR 021.
+- **Inspeção de upload na borda** (`UploadInspectionEnabled`, Core): em corpos `multipart/form-data`, o `UploadInspector`
+  examina cada parte de arquivo por **extensão perigosa** (script/executável/conteúdo ativo), **dupla extensão**
+  (`nota.php.jpg`), **conteúdo executável/ativo** pelos primeiros bytes (magic bytes: PE/ELF/Mach-O/classe Java/shebang/
+  PHP e HTML/SVG com script) e **tamanho**. **Opt-in e monitor-only**: só lê os primeiros bytes de cada parte, limita o
+  número de partes e não parseia corpos acima de `MaxUploadBytes` (emite `KW-UPLOAD-OVERSIZE`); os achados vão para o
+  campo OCSF `upload_findings` — **só códigos**, nunca o nome do arquivo ou o conteúdo — e **nunca** entram na decisão
+  de bloqueio (a borda não conhece a política de upload do app). Não é antivírus; é visibilidade. Opções
+  `MaxUploadBytes`, `MaxUploadPartsInspected`, `DangerousUploadExtensions`. API puramente aditiva (verb inalterado).
+  +16 testes (359 no total), validados sob o runtime .NET 8 real. ADR 022.
+- **CI endurecida — SCA + segredos (gate de merge)**: o workflow ganhou três jobs novos — **SCA .NET**
+  (`dotnet list package --vulnerable --include-transitive`, falha se houver advisory), **SCA pip** (`pip-audit` nos
+  três `requirements.txt`) e **gitleaks** (varredura de segredos com allowlist estreita só para tokens sintéticos do
+  projeto; marcadores PEM em testes/detector usam `gitleaks:allow` inline). Novo `.gitleaks.toml`. ADR 023.
+- **Cenários Red de lógica de negócio** (`tools/KestrelWard.Adversary`, sem mudança no Core): quatro ataques que a
+  borda **não decide sozinha** — mass-assignment no corpo, valor/quantidade negativos, race de cupom e bypass de
+  webhook de pagamento. `applogic_campaign.py` monta as sondas (só marcadores `kw-synthetic-*`); `lab_backend.py`
+  ganha os endpoints com **as travas do app** (força `role=user`, rejeita valor negativo, uso único de cupom, verifica
+  HMAC do PSP) e registra um marcador `applock` no hits-log; `applogic_proof.py` cruza offline os registros + hits-log
+  + OCSF e afirma, por cenário, que **a trava do app segurou** e, onde cabe, que **o sinal da borda disparou**
+  (mass-assignment → `KW-SIG-MASSASSIGN`). Modo CLI `adversary.py --mode applogic` (exige grant assinado com as quatro
+  técnicas novas, registradas em `scope_grant`). Honestidade: verde ≠ "a borda bloqueou lógica de negócio" — a borda
+  dá visibilidade, o app decide. +24 testes (119 na suíte do Adversary). ADR 024.
+- **Checagens de postura multi-nuvem** (`tools/KestrelWard.Posture`, stdlib-only, sem mudança no Core): analisador
+  **offline, read-only e opt-in** que roda sobre um snapshot de configuração exportado pelo operador da SUA infra
+  autorizada — não toca a rede nem credenciais. Regras: **TLS** (HTTPS forçado, versão mínima >= 1.2, HSTS),
+  **buckets** (leitura/escrita pública, bloqueio de acesso público) e **banco de dados** (ingresso `0.0.0.0/0`, TLS
+  obrigatório), mais o **opt-in da própria borda KestrelWard**. Adaptadores para **AWS, GCP, Azure, Cloudflare e
+  nginx** e `load_many` para avaliar várias nuvens de uma vez (regra multi-nuvem). CLI `posture_scan.py` emite relatório
+  Markdown + JSON e sai != 0 a partir de uma severidade (`--fail-on`, padrão `high`). É script de conformidade — aponta
+  e recomenda, **não** corrige postura nem bloqueia na borda; não substitui um CSPM completo. +24 testes. ADR 025.
+
+### Corrigido (CI)
+- **Job `python-syntax` defasado**: usava lista fixa de pastas e não validava `Analyst`, `Soc` nem `ThreatIntel`.
+  Passou a varrer `tools` + `ml-pipeline` por `find` (62 arquivos), à prova de novas pastas.
 
 ## [Etapa 16] — 2026-12-23 (SOC: correlação, dashboard e SIEM; sem mudança no pacote Core)
 

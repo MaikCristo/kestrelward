@@ -137,6 +137,34 @@ public sealed class AuthAbuseOptions
     /// </summary>
     public int EnumerationScrapeIds { get; set; } = 100;
 
+    /// <summary>
+    /// Comprimento mínimo de uma corrida de IDs <b>consecutivos</b> com resposta negada, na mesma rota e ator, que
+    /// caracteriza sondagem de IDOR/BOLA (<c>KW-API-BOLA</c>, padrão 6). É um sinal mais específico que a enumeração por
+    /// volume: paginar recursos que existem devolve <c>200</c>, não entra na corrida. Pontua o ator, mas não bloqueia a
+    /// requisição sozinho (a enumeração por volume continua sendo o gatilho de bloqueio).
+    /// </summary>
+    public int BolaSequentialRun { get; set; } = 6;
+
+    /// <summary>
+    /// Liga a heurística de CSRF na borda (padrão <c>true</c>). O sinal <c>KW-AUTH-CSRF</c> é <b>só de alerta</b>: nunca
+    /// pontua nem bloqueia (a requisição parte do navegador da vítima). Só dá visibilidade; a defesa real é o cookie
+    /// <c>SameSite</c> e o antiforgery do app.
+    /// </summary>
+    public bool CsrfDetectionEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Origens legítimas, além da própria aplicação, aceitas em mutações cross-origin (ex.: um SPA em outro domínio).
+    /// Aceita a forma completa (<c>https://app.exemplo.com</c>) ou o host nu (<c>app.exemplo.com</c>); só o host é
+    /// comparado. Vazio (padrão): apenas a própria origem é confiável.
+    /// </summary>
+    public List<string> CsrfTrustedOrigins { get; set; } = new();
+
+    /// <summary>
+    /// Também marca como possível CSRF uma mutação com cookie quando <b>nem</b> <c>Origin</c> <b>nem</b> <c>Referer</c>
+    /// vêm na requisição (padrão <c>false</c>, por ser ruidoso: muitos clientes legítimos omitem os dois).
+    /// </summary>
+    public bool CsrfFlagMissingOriginReferer { get; set; }
+
     /// <summary>Teto de chaves rastreadas por tabela (atores, contas, tokens, rotas). Padrão 50.000.</summary>
     public int MaxTrackedKeys { get; set; } = 50_000;
 }

@@ -40,6 +40,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from agent_core import AgentLoop, HeuristicPlanner
+from applogic_campaign import build_applogic_campaign, run_applogic_campaign
 from auth_campaign import build_bruteforce, build_enumeration, build_jwt_forgery
 from response_campaign import DEFAULT_DECOY_IP, build_campaign, validate_decoy_ip
 from signature_corpus import DEFAULT_CORPUS_PATH, load_corpus
@@ -274,7 +275,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--mode",
-        choices=("scenarios", "agent"),
+        choices=("scenarios", "agent", "applogic"),
         default="scenarios",
         help=(
             "scenarios (padrão): executa os 4 cenários Purple Team fixos (3 travas). "
@@ -350,9 +351,9 @@ def main(argv: list[str] | None = None) -> int:
         # amarra o engagement_id (Etapa 2) ao do grant para que o ground-truth do dataset
         # corresponda exatamente à autorização assinada.
         grant = None
-        if args.mode == "agent":
+        if args.mode in ("agent", "applogic"):
             if args.grant is None:
-                print("[BLOQUEADO - ESCOPO] modo agent exige --grant <arquivo assinado>.", file=sys.stderr)
+                print(f"[BLOQUEADO - ESCOPO] modo {args.mode} exige --grant <arquivo assinado>.", file=sys.stderr)
                 return 3
             trusted_key = load_public_key(args.issuer_pubkey)
             grant = load_and_verify_file(args.grant, trusted_key)
@@ -390,6 +391,9 @@ def main(argv: list[str] | None = None) -> int:
                 "(sem ground-truth verificável). Defina a chave HMAC compartilhada para rotular o dataset."
             )
 
+        if args.mode == "applogic":
+            return _run_applogic_mode(client, guard, args)
+
         if args.mode == "agent":
             return _run_agent_mode(client, guard, args)
 
@@ -424,6 +428,27 @@ def main(argv: list[str] | None = None) -> int:
         args.json_out.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
     return 0 if all_passed else 1
+
+
+def _run_applogic_mode(client: EthicalAdversaryClient, guard: ScopeGuard, args: argparse.Namespace) -> int:
+    """
+    Executa os cenários Red de LÓGICA DE NEGÓCIO (Etapa 17) contra o laboratório/SEC. A prova de que a trava do APP
+    segurou é feita OFFLINE por `applogic_proof.py`, cruzando os registros aqui gerados com o hits-log e o OCSF.
+    """
+    probes = build_applogic_campaign()
+    records = run_applogic_campaign(client, guard, args.target, probes)
+    print(f"[KestrelWard.Adversary] Cenários Red de lógica de negócio — {len(records)} sondas enviadas.")
+    for rec in records:
+        print(
+            f"  [{rec['probe_id']}] {rec['technique']} {rec['method']} {rec['path']} -> HTTP {rec['status']} "
+            f"(trava esperada do app: {rec['expected_app_lock']})"
+        )
+    if args.json_out:
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        args.json_out.write_text(
+            json.dumps({"target": args.target, "records": records}, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+    return 0
 
 
 def _run_agent_mode(client: EthicalAdversaryClient, guard: ScopeGuard, args: argparse.Namespace) -> int:

@@ -132,6 +132,11 @@ public sealed class CanaryTrapMiddleware
         // nunca entra na decisão de bloqueio (a borda não conhece a lógica de negócio do endpoint).
         var bodySignatures = await InspectRequestBodyAsync(context, opts, context.RequestAborted);
 
+        // 3c. Etapa 17: inspeção de upload (monitor-only). Em multipart/form-data, examina extensão/dupla extensão/magic
+        // bytes/tamanho de cada parte de arquivo. SÓ enriquece a telemetria — nunca bloqueia (a borda não conhece a
+        // política de upload do app).
+        var uploadFindings = await InspectUploadAsync(context, opts, context.RequestAborted);
+
         // 4. Fluxo normal + telemetria ML/OCSF
         var features = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: false);
         var anomaly = opts.AnomalyDetectionEnabled ? _anomalyEngine.Score(features) : AnomalyScore.Inert;
@@ -170,9 +175,11 @@ public sealed class CanaryTrapMiddleware
             {
                 var blockedEvent = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
                     decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious: true,
-                    authAbuse: ToOcsf(auth, AuthResponseObservation.None), l7Flood: l7Flood, bodySignatures: bodySignatures);
+                    authAbuse: ToOcsf(auth, AuthResponseObservation.None), l7Flood: l7Flood, bodySignatures: bodySignatures,
+                    uploadFindings: uploadFindings);
                 _ocsfLogger.Enqueue(blockedEvent);
                 PublishAlertIfNeeded(blockedEvent, decision);
+                PublishStandaloneAlerts(blockedEvent, sourceIp, auth.PreAlertSignals);
                 PublishFloodAlerts(blockedEvent, sourceIp, flood.AlertSignals);
             }
 
@@ -221,12 +228,12 @@ public sealed class CanaryTrapMiddleware
         }
 
         var hasAuthSignals = authAbuse is { Signals.Count: > 0 };
-        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals || webShell || flood.HasSignals || bodySignatures.Count > 0 || responseFindings.Count > 0;
+        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals || webShell || flood.HasSignals || bodySignatures.Count > 0 || responseFindings.Count > 0 || uploadFindings.Count > 0;
 
         if (opts.LogAllRequests || isSuspicious || authResult.AlertSignals.Count > 0 || flood.AlertSignals.Count > 0)
         {
             var evt = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
-                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse, l7Flood, bodySignatures, responseFindings);
+                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse, l7Flood, bodySignatures, responseFindings, uploadFindings);
             if (webShell)
             {
                 var outcome = _workload.Report(
@@ -249,6 +256,7 @@ public sealed class CanaryTrapMiddleware
             _ocsfLogger.Enqueue(evt);
             PublishAlertIfNeeded(evt, decision);
             PublishStandaloneAlerts(evt, sourceIp, authResult.AlertSignals);
+            PublishStandaloneAlerts(evt, sourceIp, auth.PreAlertSignals);
             PublishFloodAlerts(evt, sourceIp, flood.AlertSignals);
         }
     }
@@ -328,7 +336,7 @@ public sealed class CanaryTrapMiddleware
             return null;
         }
 
-        var all = request.PreSignals.Concat(response.Signals).Concat(response.AlertSignals)
+        var all = request.PreSignals.Concat(request.PreAlertSignals).Concat(response.Signals).Concat(response.AlertSignals)
             .DistinctBy(s => s.Id).ToArray();
         if (all.Length == 0 && response.LoginOutcome is null)
         {
@@ -361,7 +369,8 @@ public sealed class CanaryTrapMiddleware
         OcsfAuthAbuse? authAbuse = null,
         OcsfL7Flood? l7Flood = null,
         IReadOnlyList<RequestSignatureMatch>? bodySignatures = null,
-        IReadOnlyList<string>? responseFindings = null)
+        IReadOnlyList<string>? responseFindings = null,
+        IReadOnlyList<string>? uploadFindings = null)
     {
         var topSignature = signatures.Count > 0
             ? signatures.OrderByDescending(s => s.SeverityId).First()
@@ -471,7 +480,7 @@ public sealed class CanaryTrapMiddleware
             FindingInfo = findingInfo,
             MlFeatures = features,
             Engagement = engagement.ToOcsf(),
-            Detection = BuildDetection(anomaly, signatures, bodySignatures, responseFindings),
+            Detection = BuildDetection(anomaly, signatures, bodySignatures, responseFindings, uploadFindings),
             Response = ToOcsf(decision, opts),
             AuthAbuse = authAbuse,
             L7Flood = l7Flood,
@@ -764,6 +773,28 @@ public sealed class CanaryTrapMiddleware
     }
 
     /// <summary>
+    /// Etapa 17: inspeciona o upload (<c>multipart/form-data</c>) por extensão/dupla extensão/conteúdo/tamanho.
+    /// <b>Somente monitoramento</b> — enriquece a telemetria, nunca a decisão de bloqueio. Vazio quando desligado.
+    /// </summary>
+    private async ValueTask<IReadOnlyList<string>> InspectUploadAsync(HttpContext context, KestrelWardOptions opts, CancellationToken ct)
+    {
+        if (!opts.UploadInspectionEnabled)
+        {
+            return Array.Empty<string>();
+        }
+
+        var settings = new UploadInspectionSettings(
+            MaxUploadBytes: Math.Clamp(opts.MaxUploadBytes, 64 * 1024, 256L * 1024 * 1024),
+            DangerousExtensions: opts.DangerousUploadExtensions
+                .Select(e => e.Trim().ToLowerInvariant())
+                .Where(e => e.Length > 0)
+                .ToHashSet(StringComparer.Ordinal),
+            MaxPartsInspected: Math.Clamp(opts.MaxUploadPartsInspected, 1, 1024));
+
+        return await UploadInspector.InspectAsync(context.Request, settings, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Etapa 17: chama o backend; se a inspeção de resposta estiver ligada, captura os primeiros bytes (sem bufferizar
     /// a resposta inteira) e inspeciona cabeçalhos + corpo por vazamentos. <b>Alerta-apenas</b>: a resposta nunca é
     /// alterada nem bloqueada. Retorna os códigos de achado (vazio quando desligado ou nada encontrado).
@@ -836,7 +867,8 @@ public sealed class CanaryTrapMiddleware
         AnomalyScore anomaly,
         IReadOnlyList<RequestSignatureMatch> signatures,
         IReadOnlyList<RequestSignatureMatch>? bodySignatures = null,
-        IReadOnlyList<string>? responseFindings = null) =>
+        IReadOnlyList<string>? responseFindings = null,
+        IReadOnlyList<string>? uploadFindings = null) =>
         new(
             ModelLoaded: anomaly.ModelLoaded,
             ModelFlaggedAnomaly: anomaly.ModelLoaded && anomaly.IsAnomaly,
@@ -850,6 +882,9 @@ public sealed class CanaryTrapMiddleware
                 : Array.Empty<string>(),
             ResponseFindings = responseFindings is { Count: > 0 }
                 ? responseFindings.ToArray()
+                : Array.Empty<string>(),
+            UploadFindings = uploadFindings is { Count: > 0 }
+                ? uploadFindings.ToArray()
                 : Array.Empty<string>(),
         };
 

@@ -32,7 +32,7 @@ public sealed class WorkloadOptions
     public string? EmitterId { get; set; }
 
     /// <summary>
-    /// Chave privada ECDSA P-256 em PEM (<c>-----BEGIN PRIVATE KEY-----</c>) que assina os pedidos. Defina por
+    /// Chave privada ECDSA P-256 em PEM (começa com <c>BEGIN PRIVATE KEY</c>) que assina os pedidos. Defina por
     /// <c>KestrelWard__Workload__SigningKeyPem</c> (env/Secret Manager). Gere com <c>KestrelWard.Responder keygen</c>.
     /// </summary>
     public string? SigningKeyPem { get; set; }

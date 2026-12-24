@@ -33,6 +33,12 @@ public sealed record AuthRequestObservation
     /// <summary>Sinais conhecidos antes do backend (JWT estrutural, ator já marcado por força bruta/stuffing/enumeração).</summary>
     public IReadOnlyList<AbuseSignal> PreSignals { get; init; } = Array.Empty<AbuseSignal>();
 
+    /// <summary>
+    /// Sinais de alerta conhecidos antes do backend, <b>sem ator atribuível</b> (ex.: CSRF, cuja requisição parte do
+    /// navegador da vítima). Nunca entram na pontuação nem no bloqueio: só viram alerta e telemetria.
+    /// </summary>
+    public IReadOnlyList<AbuseSignal> PreAlertSignals { get; init; } = Array.Empty<AbuseSignal>();
+
     /// <summary>A requisição tem algo que o detector precisa acompanhar na resposta.</summary>
     public bool NeedsResponse => IsLoginAttempt || Jwt.IsJwt || RouteShape is not null;
 }
@@ -138,7 +144,11 @@ public sealed class AuthAbuseDetector : IAuthAbuseDetector
             (shape, resourceId) = ShapeOf(path);
         }
 
-        if (!isLogin && !jwt.IsJwt && shape is null)
+        // CSRF é independente de login/JWT/rota: basta uma mutação cross-origin com cookie. Avaliado aqui para que uma
+        // requisição que só tenha esse sinal ainda gere observação (e não seja descartada pelo retorno antecipado).
+        var csrf = CsrfEdgeInspector.Inspect(request, cfg);
+
+        if (!isLogin && !jwt.IsJwt && shape is null && csrf is null)
         {
             return AuthRequestObservation.None;
         }
@@ -197,6 +207,7 @@ public sealed class AuthAbuseDetector : IAuthAbuseDetector
             RouteShape = shape,
             ResourceId = resourceId,
             PreSignals = pre,
+            PreAlertSignals = csrf is null ? Array.Empty<AbuseSignal>() : new[] { csrf },
         };
     }
 
@@ -410,6 +421,15 @@ public sealed class AuthAbuseDetector : IAuthAbuseDetector
             if (state.Flagged && denied && !request.PreSignals.Contains(AuthAbuseSignals.ApiEnumeration))
             {
                 signals.Add(AuthAbuseSignals.ApiEnumeration);
+            }
+
+            // BOLA dedicado: uma corrida de IDs consecutivos com resposta negada é sondagem deliberada, mais específica
+            // que a enumeração por volume. Emite uma vez por janela, enquanto a corrida se mantém.
+            if (denied && !state.BolaFlagged &&
+                state.DeniedRunAround(id, now, window) >= Math.Max(3, cfg.BolaSequentialRun))
+            {
+                state.BolaFlagged = true;
+                signals.Add(AuthAbuseSignals.ApiBola);
             }
 
             var scrape = Math.Max(2, cfg.EnumerationScrapeIds);
@@ -810,6 +830,8 @@ public sealed class AuthAbuseDetector : IAuthAbuseDetector
 
         public int NextScrapeAlert { get; set; }
 
+        public bool BolaFlagged { get; set; }
+
         private DateTimeOffset _lastPruned;
 
         public bool Add(DateTimeOffset now, long id, bool denied, TimeSpan window)
@@ -829,6 +851,12 @@ public sealed class AuthAbuseDetector : IAuthAbuseDetector
                 if (Ids.Count < NextScrapeAlert - 1)
                 {
                     NextScrapeAlert = 0;
+                }
+
+                // Sem nenhum ID negado restante na janela, rearma o alerta de BOLA para uma corrida futura.
+                if (BolaFlagged && DeniedCount() == 0)
+                {
+                    BolaFlagged = false;
                 }
             }
 
@@ -854,6 +882,38 @@ public sealed class AuthAbuseDetector : IAuthAbuseDetector
             }
 
             return denied;
+        }
+
+        /// <summary>
+        /// Comprimento da corrida de IDs consecutivos <b>negados</b> e dentro da janela que passa por <paramref name="id"/>
+        /// (ex.: 1001,1002,1003 → 3). Zero se o próprio ID não estiver negado ou fora da janela. Limitado pela contagem de
+        /// IDs distintos (com teto rígido), então o custo é proporcional ao tamanho da corrida.
+        /// </summary>
+        public int DeniedRunAround(long id, DateTimeOffset now, TimeSpan window)
+        {
+            if (!Ids.TryGetValue(id, out var self) || !self.Denied || now - self.At > window)
+            {
+                return 0;
+            }
+
+            var run = 1;
+            for (var v = id - 1; Ids.TryGetValue(v, out var e) && e.Denied && now - e.At <= window; v--)
+            {
+                if (++run >= 100_000)
+                {
+                    break;
+                }
+            }
+
+            for (var v = id + 1; Ids.TryGetValue(v, out var e) && e.Denied && now - e.At <= window; v++)
+            {
+                if (++run >= 100_000)
+                {
+                    break;
+                }
+            }
+
+            return run;
         }
     }
 }

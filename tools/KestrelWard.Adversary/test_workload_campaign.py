@@ -185,7 +185,7 @@ def _scenario(tmp_path, *, patch_before_approval=False, abuse_passed=True, leak=
         entries.append({"seq": 4, "ts": ts(50), "event": "released", "actor": "system", "reason": "ttl"})
     text = _chain(entries)
     if leak:
-        text = text.replace('"actor":"system"', '"actor":"-----BEGIN PRIVATE KEY-----"')
+        text = text.replace('"actor":"system"', '"actor":"-----BEGIN PRIVATE KEY-----"')  # gitleaks:allow — marcador sintético
     audit.write_text(text, encoding="utf-8")
 
     base = 1_797_940_800_000  # 2026-12-22T12:00:00Z em ms (mesmo instante dos ts da auditoria)
