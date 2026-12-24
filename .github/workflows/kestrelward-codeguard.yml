@@ -52,6 +52,23 @@ jobs:
             | xargs -0 -r python -m py_compile
           echo "Sintaxe Python validada em todos os arquivos."
 
+  system-map:
+    name: Mapa do sistema (anti-drift)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verificar que docs/SYSTEM-MAP.md está em dia com o código
+        # O mapa é GERADO do código. Se alguém mudar sinais/opções/OCSF/catálogo/projetos sem regenerar,
+        # este gate falha. Para corrigir: python tools/KestrelWard.Map/mapgen.py && git add docs/SYSTEM-MAP.md
+        run: python tools/KestrelWard.Map/mapgen.py --check
+
   codeguard-sast:
     name: KestrelWard.CodeGuard (OWASP/CWE Static Scan)
     runs-on: ubuntu-latest
