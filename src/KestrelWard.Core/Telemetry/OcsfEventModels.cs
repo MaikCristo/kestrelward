@@ -271,6 +271,23 @@ public sealed record OcsfDetection(
     /// <summary>Etapa 8: CWEs associados às famílias detectadas (ex.: <c>CWE-89</c>).</summary>
     [JsonPropertyName("cwes")]
     public IReadOnlyList<string> Cwes { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Etapa 17: famílias de assinatura encontradas no <b>corpo</b> da requisição (ex.: injeção de prompt, SQLi/XSS
+    /// enviados no body). <b>Somente monitoramento</b>: enriquece a telemetria e NÃO entra na decisão de bloqueio
+    /// (a borda não interpreta a lógica de negócio do endpoint). Vazio quando a inspeção de corpo está desligada.
+    /// </summary>
+    [JsonPropertyName("body_signatures")]
+    public IReadOnlyList<string> BodySignatures { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Etapa 17: vazamentos detectados na <b>resposta</b> que saiu para o cliente (stack-trace, formato de segredo,
+    /// CORS curinga com credenciais, divulgação de versão). <b>Somente alerta</b>: a resposta não é alterada nem
+    /// bloqueada; serve para o operador corrigir a origem. Carrega só o código do achado (nunca o valor). Vazio
+    /// quando a inspeção de resposta está desligada.
+    /// </summary>
+    [JsonPropertyName("response_findings")]
+    public IReadOnlyList<string> ResponseFindings { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>

@@ -180,6 +180,43 @@ public sealed class KestrelWardOptions
     public List<string> DisabledSignatureRules { get; set; } = new();
 
     /// <summary>
+    /// Etapa 17: habilita a inspeção do <b>corpo</b> da requisição pelas assinaturas de conteúdo (injeção de prompt
+    /// em endpoints de IA, SQLi/XSS enviados no body). Padrão: <c>false</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Monitorar por padrão:</b> ao ligar, as detecções de corpo apenas <b>enriquecem a telemetria OCSF</b>
+    /// (campo <c>body_signatures</c>) — <b>não</b> entram na decisão de bloqueio. A borda vê o HTTP, não a lógica de
+    /// negócio do endpoint; cabe ao operador validar com tráfego real antes de qualquer reforço.</para>
+    /// <para><b>Custo:</b> lê o corpo (uma vez, com teto e <c>EnableBuffering</c>) e roda as assinaturas de conteúdo
+    /// também sobre ele — por isso é opt-in e limitado a tipos de conteúdo textuais e a <see cref="MaxBodyInspectionBytes"/>.</para>
+    /// </remarks>
+    public bool BodyInspectionEnabled { get; set; }
+
+    /// <summary>
+    /// Etapa 17: teto de bytes do corpo lidos para inspeção (acima disso o corpo é ignorado, sem erro). Padrão:
+    /// 64&#160;KiB. Limitado a [1&#160;KiB, 1&#160;MiB].
+    /// </summary>
+    public int MaxBodyInspectionBytes { get; set; } = 64 * 1024;
+
+    /// <summary>
+    /// Etapa 17: habilita a inspeção da <b>resposta</b> (stack-trace, formato de segredo, CORS curinga com
+    /// credenciais, divulgação de versão) que sai para o cliente. Padrão: <c>false</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Somente alerta:</b> a resposta <b>nunca</b> é alterada nem bloqueada — já foi gerada pelo backend.
+    /// Os achados vão para o campo OCSF <c>response_findings</c> para o operador corrigir a origem.</para>
+    /// <para><b>Custo:</b> captura apenas os primeiros <see cref="MaxResponseInspectionBytes"/> bytes de respostas
+    /// textuais (o resto passa direto, sem buffering) e inspeciona os cabeçalhos. Por isso é opt-in.</para>
+    /// </remarks>
+    public bool ResponseInspectionEnabled { get; set; }
+
+    /// <summary>
+    /// Etapa 17: bytes iniciais da resposta capturados para inspeção (o restante passa direto, sem buffer). Padrão:
+    /// 32&#160;KiB. Limitado a [1&#160;KiB, 512&#160;KiB].
+    /// </summary>
+    public int MaxResponseInspectionBytes { get; set; } = 32 * 1024;
+
+    /// <summary>
     /// Etapa 5: habilita a pontuação pelo motor de detecção de anomalias (ex.: modelo ONNX via
     /// <c>KestrelWard.Detection.Onnx</c>). Padrão: <c>true</c>. Sem um backend concreto registrado, o motor fica
     /// inerte. É somente detecção/telemetria — não altera decisões de bloqueio.

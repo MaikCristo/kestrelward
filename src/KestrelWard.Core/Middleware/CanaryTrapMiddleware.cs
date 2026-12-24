@@ -127,6 +127,11 @@ public sealed class CanaryTrapMiddleware
             return;
         }
 
+        // 3b. Etapa 17: inspeção de corpo (monitor-only). Lê o corpo uma vez, com teto e EnableBuffering (o backend
+        // ainda o relê), e roda as assinaturas de conteúdo sobre ele. O resultado SÓ enriquece a telemetria OCSF —
+        // nunca entra na decisão de bloqueio (a borda não conhece a lógica de negócio do endpoint).
+        var bodySignatures = await InspectRequestBodyAsync(context, opts, context.RequestAborted);
+
         // 4. Fluxo normal + telemetria ML/OCSF
         var features = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: false);
         var anomaly = opts.AnomalyDetectionEnabled ? _anomalyEngine.Score(features) : AnomalyScore.Inert;
@@ -165,7 +170,7 @@ public sealed class CanaryTrapMiddleware
             {
                 var blockedEvent = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
                     decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious: true,
-                    authAbuse: ToOcsf(auth, AuthResponseObservation.None), l7Flood: l7Flood);
+                    authAbuse: ToOcsf(auth, AuthResponseObservation.None), l7Flood: l7Flood, bodySignatures: bodySignatures);
                 _ocsfLogger.Enqueue(blockedEvent);
                 PublishAlertIfNeeded(blockedEvent, decision);
                 PublishFloodAlerts(blockedEvent, sourceIp, flood.AlertSignals);
@@ -174,7 +179,8 @@ public sealed class CanaryTrapMiddleware
             return;
         }
 
-        await _next(context);
+        // Etapa 17: envolve o backend para inspecionar a RESPOSTA (alerta-apenas). Sem a flag, chama o next direto.
+        var responseFindings = await InvokeNextWithResponseInspectionAsync(context, opts);
 
         // 7. Etapa 10: o status do backend revela a falha de login, o token rejeitado e o recurso negado. A requisição
         // já passou; a evidência soma ao ator (pode contê-lo para as próximas) e os sinais sem ator viram só alerta.
@@ -215,12 +221,12 @@ public sealed class CanaryTrapMiddleware
         }
 
         var hasAuthSignals = authAbuse is { Signals.Count: > 0 };
-        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals || webShell || flood.HasSignals;
+        var isSuspicious = isHeuristicAnomaly || signatures.Count > 0 || modelFlaggedAnomaly || hasDecision || hasAuthSignals || webShell || flood.HasSignals || bodySignatures.Count > 0 || responseFindings.Count > 0;
 
         if (opts.LogAllRequests || isSuspicious || authResult.AlertSignals.Count > 0 || flood.AlertSignals.Count > 0)
         {
             var evt = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
-                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse, l7Flood);
+                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse, l7Flood, bodySignatures, responseFindings);
             if (webShell)
             {
                 var outcome = _workload.Report(
@@ -353,7 +359,9 @@ public sealed class CanaryTrapMiddleware
         bool modelFlaggedAnomaly,
         bool isSuspicious,
         OcsfAuthAbuse? authAbuse = null,
-        OcsfL7Flood? l7Flood = null)
+        OcsfL7Flood? l7Flood = null,
+        IReadOnlyList<RequestSignatureMatch>? bodySignatures = null,
+        IReadOnlyList<string>? responseFindings = null)
     {
         var topSignature = signatures.Count > 0
             ? signatures.OrderByDescending(s => s.SeverityId).First()
@@ -463,7 +471,7 @@ public sealed class CanaryTrapMiddleware
             FindingInfo = findingInfo,
             MlFeatures = features,
             Engagement = engagement.ToOcsf(),
-            Detection = BuildDetection(anomaly, signatures),
+            Detection = BuildDetection(anomaly, signatures, bodySignatures, responseFindings),
             Response = ToOcsf(decision, opts),
             AuthAbuse = authAbuse,
             L7Flood = l7Flood,
@@ -703,7 +711,132 @@ public sealed class CanaryTrapMiddleware
             ? _signatureInspector.InspectRequest(pathAndQuery, context.Request.Headers.UserAgent.ToString())
             : Array.Empty<RequestSignatureMatch>();
 
-    private static OcsfDetection BuildDetection(AnomalyScore anomaly, IReadOnlyList<RequestSignatureMatch> signatures) =>
+    /// <summary>
+    /// Etapa 17: lê o corpo da requisição (uma vez, com teto e <c>EnableBuffering</c> para o backend poder relê-lo) e
+    /// roda as assinaturas de conteúdo sobre ele. <b>Somente monitoramento</b> — o resultado enriquece a telemetria,
+    /// nunca a decisão de bloqueio. Ignora silenciosamente corpos ausentes, grandes demais, binários ou truncados.
+    /// </summary>
+    private async ValueTask<IReadOnlyList<RequestSignatureMatch>> InspectRequestBodyAsync(
+        HttpContext context, KestrelWardOptions opts, CancellationToken ct)
+    {
+        if (!opts.BodyInspectionEnabled || !opts.SignatureInspectionEnabled)
+        {
+            return Array.Empty<RequestSignatureMatch>();
+        }
+
+        var request = context.Request;
+        var length = request.ContentLength;
+        var max = Math.Clamp(opts.MaxBodyInspectionBytes, 1024, 1024 * 1024);
+        if (length is null or <= 0 || length > max || !IsInspectableBodyContentType(request.ContentType))
+        {
+            return Array.Empty<RequestSignatureMatch>();
+        }
+
+        request.EnableBuffering();
+        var buffer = new byte[(int)length.Value];
+        var read = 0;
+        try
+        {
+            while (read < buffer.Length)
+            {
+                var n = await request.Body.ReadAsync(buffer.AsMemory(read), ct).ConfigureAwait(false);
+                if (n == 0)
+                {
+                    break;
+                }
+
+                read += n;
+            }
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or BadHttpRequestException)
+        {
+            // Corpo truncado ou conexão encerrada: sem inspeção de corpo, a requisição segue normalmente.
+            return Array.Empty<RequestSignatureMatch>();
+        }
+        finally
+        {
+            request.Body.Position = 0;
+        }
+
+        return read == 0
+            ? Array.Empty<RequestSignatureMatch>()
+            : _signatureInspector.InspectBody(System.Text.Encoding.UTF8.GetString(buffer, 0, read));
+    }
+
+    /// <summary>
+    /// Etapa 17: chama o backend; se a inspeção de resposta estiver ligada, captura os primeiros bytes (sem bufferizar
+    /// a resposta inteira) e inspeciona cabeçalhos + corpo por vazamentos. <b>Alerta-apenas</b>: a resposta nunca é
+    /// alterada nem bloqueada. Retorna os códigos de achado (vazio quando desligado ou nada encontrado).
+    /// </summary>
+    private async ValueTask<IReadOnlyList<string>> InvokeNextWithResponseInspectionAsync(HttpContext context, KestrelWardOptions opts)
+    {
+        if (!opts.ResponseInspectionEnabled)
+        {
+            await _next(context);
+            return Array.Empty<string>();
+        }
+
+        var cap = Math.Clamp(opts.MaxResponseInspectionBytes, 1024, 512 * 1024);
+        var originalBody = context.Response.Body;
+        var capture = new ResponseCaptureStream(originalBody, cap);
+        context.Response.Body = capture;
+        try
+        {
+            await _next(context);
+        }
+        finally
+        {
+            context.Response.Body = originalBody;
+        }
+
+        try
+        {
+            var body = IsInspectableResponseContentType(context.Response.ContentType)
+                ? capture.GetCapturedText()
+                : null;
+            return ResponseLeakInspector.Inspect(context.Response.Headers, body);
+        }
+        finally
+        {
+            capture.ReturnBuffer();
+        }
+    }
+
+    /// <summary>Tipos textuais de resposta que valem inspeção de corpo (stack-trace/segredo). Binários são ignorados.</summary>
+    private static bool IsInspectableResponseContentType(string? contentType)
+    {
+        if (string.IsNullOrEmpty(contentType))
+        {
+            return false;
+        }
+
+        return contentType.Contains("json", StringComparison.OrdinalIgnoreCase)
+            || contentType.Contains("xml", StringComparison.OrdinalIgnoreCase)
+            || contentType.Contains("html", StringComparison.OrdinalIgnoreCase)
+            || contentType.StartsWith("text/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Tipos de conteúdo textuais onde payloads de injeção/prompt chegam. Binários são ignorados.</summary>
+    private static bool IsInspectableBodyContentType(string? contentType)
+    {
+        if (string.IsNullOrEmpty(contentType))
+        {
+            return false;
+        }
+
+        return contentType.Contains("json", StringComparison.OrdinalIgnoreCase)
+            || contentType.Contains("xml", StringComparison.OrdinalIgnoreCase)
+            || contentType.Contains("graphql", StringComparison.OrdinalIgnoreCase)
+            || contentType.StartsWith("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase)
+            || contentType.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase)
+            || contentType.StartsWith("text/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static OcsfDetection BuildDetection(
+        AnomalyScore anomaly,
+        IReadOnlyList<RequestSignatureMatch> signatures,
+        IReadOnlyList<RequestSignatureMatch>? bodySignatures = null,
+        IReadOnlyList<string>? responseFindings = null) =>
         new(
             ModelLoaded: anomaly.ModelLoaded,
             ModelFlaggedAnomaly: anomaly.ModelLoaded && anomaly.IsAnomaly,
@@ -712,6 +845,12 @@ public sealed class CanaryTrapMiddleware
         {
             Rules = signatures.SelectMany(s => s.RuleIds).ToArray(),
             Cwes = signatures.Select(s => s.Cwe).OfType<string>().Distinct(StringComparer.Ordinal).ToArray(),
+            BodySignatures = bodySignatures is { Count: > 0 }
+                ? bodySignatures.Select(s => s.SignatureId).ToArray()
+                : Array.Empty<string>(),
+            ResponseFindings = responseFindings is { Count: > 0 }
+                ? responseFindings.ToArray()
+                : Array.Empty<string>(),
         };
 
     private static string RenderDeceptivePayload(CanaryRule rule, CanaryTokenRecord record, string environmentName)

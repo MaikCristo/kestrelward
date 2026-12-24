@@ -1,6 +1,6 @@
 # Catálogo de Assinaturas — KestrelWard (Etapa 8)
 
-O `KestrelWard.Core` traz um catálogo de **3.196 assinaturas de ataque** (2.645 ativas por padrão, em
+O `KestrelWard.Core` traz um catálogo de **3.222 assinaturas de ataque** (2.663 ativas por padrão, em
 paranoia 1), em YAML, mapeadas a **OWASP Top 10 (2021)**, **CWE** e **MITRE ATT&CK**. Ele substitui as
 5 regex fixas da Etapa 5. O catálogo em si só **detecta**: enriquece o evento OCSF. Desde a 0.10.0 (Etapa 9), quem
 decide bloquear ou conter a partir dessas detecções é o **motor de resposta graduada**; ver
@@ -112,7 +112,7 @@ owasp: 'A04:2021'
 cwe: CWE-20
 mitre: T1190
 severity: 3                    # 1..5 (OCSF)
-target: url                    # url (path+query) | path (só caminho) | user_agent
+target: url                    # url (path+query) | path (só caminho) | user_agent | body (Etapa 17, monitor-only)
 rules:
   - { id: KW-SIG-ACME-0001, phrase: 'acme-debug-backdoor', pl: 1 }
   - { id: KW-SIG-ACME-0002, name: 'pedido negativo', regex: '[?&]pedido=-\d+',
@@ -129,6 +129,22 @@ Regras de validação (aplicadas na carga, com **fail-fast no startup** e nunca 
 
 **Ids são estáveis.** Uma regra nova entra no **final** da família com o próximo número, e uma regra removida
 não tem o id reaproveitado. É isso que deixa dashboards, `DisabledSignatureRules` e o histórico do OCSF confiáveis.
+
+### Inspeção de corpo (`target: body`, Etapa 17)
+
+Além de URL/path/User-Agent, o motor pode inspecionar o **corpo** da requisição — onde chegam a injeção de prompt
+em endpoints de IA e os mesmos payloads de SQLi/XSS enviados em JSON/form. Características **deliberadas e honestas**:
+
+- **Opt-in:** só quando `BodyInspectionEnabled = true`. Desligado por padrão.
+- **Monitor-only:** as detecções de corpo vão para o campo OCSF `body_signatures` e **nunca** entram sozinhas na
+  decisão de bloqueio. A borda vê o HTTP, não a lógica de negócio do endpoint; cabe ao operador validar com tráfego
+  real antes de qualquer reforço.
+- **Limites de hot-path:** o corpo é lido **uma vez** (com `EnableBuffering`, para o backend ainda relê-lo), com teto
+  `MaxBodyInspectionBytes` (64 KiB por padrão) e apenas para tipos textuais (JSON, form, multipart, XML, `text/*`,
+  GraphQL). Binários e corpos grandes demais são ignorados sem erro.
+- **Regras aplicadas:** as de conteúdo (alvo `url`) valem igualmente para o corpo, mais as de alvo `body` (ex.: a
+  família `KW-SIG-LLM01` de injeção de prompt). Marcadores literais têm recall baixo (paráfrase evade): é um sinal de
+  triagem, não garantia — a defesa real de um endpoint de IA é estrutural (ver `docs/RAG-ANALYST.md`).
 
 ## Telemetria OCSF
 

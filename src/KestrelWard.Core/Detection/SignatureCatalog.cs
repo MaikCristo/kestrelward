@@ -19,6 +19,13 @@ public enum SignatureTarget
 
     /// <summary>Cabeçalho <c>User-Agent</c> — fingerprint de ferramentas de varredura.</summary>
     UserAgent = 2,
+
+    /// <summary>
+    /// Corpo da requisição (Etapa 17) — payloads enviados no body (ex.: injeção de prompt em endpoints de IA,
+    /// SQLi/XSS em JSON/form). Inspecionado <b>somente em modo monitor</b> e apenas quando
+    /// <c>BodyInspectionEnabled</c> está ligado; nunca entra sozinho na decisão de bloqueio.
+    /// </summary>
+    Body = 3,
 }
 
 /// <summary>
@@ -188,10 +195,18 @@ public sealed class SignatureCatalog
         var failures = new List<string>();
         foreach (var rule in Rules)
         {
-            var (url, ua) = BuildSample(rule);
-            var hit = inspector.InspectRequest(url, ua)
-                .Any(m => m.RuleIds.Contains(rule.Id, StringComparer.Ordinal));
-            if (!hit)
+            IReadOnlyList<RequestSignatureMatch> matches;
+            if (rule.Target == SignatureTarget.Body)
+            {
+                matches = inspector.InspectBody(rule.Sample ?? rule.Phrase ?? string.Empty);
+            }
+            else
+            {
+                var (url, ua) = BuildSample(rule);
+                matches = inspector.InspectRequest(url, ua);
+            }
+
+            if (!matches.Any(m => m.RuleIds.Contains(rule.Id, StringComparer.Ordinal)))
             {
                 failures.Add(rule.Id);
             }
@@ -368,7 +383,7 @@ public sealed class SignatureCatalog
 
             if (!TryParseTarget(r.Target ?? doc.Target, out var target))
             {
-                errors.Add($"{id}: 'target' deve ser url, path ou user_agent");
+                errors.Add($"{id}: 'target' deve ser url, path, user_agent ou body");
             }
 
             rules.Add(new SignatureRule(
@@ -414,6 +429,9 @@ public sealed class SignatureCatalog
                 return true;
             case "user_agent":
                 target = SignatureTarget.UserAgent;
+                return true;
+            case "body":
+                target = SignatureTarget.Body;
                 return true;
             default:
                 target = SignatureTarget.Url;

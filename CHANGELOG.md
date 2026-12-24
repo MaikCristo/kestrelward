@@ -20,6 +20,19 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   confiável) e **sinaliza** `injection_findings` — sem bloquear a análise (um analista examina payloads) e sem logar
   o valor cru. Defesa estrutural real = guarda de saída + propõe-nunca-executa. +6 testes (27 no total). Sem mudança
   no Core.
+- **Inspeção de corpo na borda** (`BodyInspectionEnabled`, Core): o motor passa a inspecionar o **corpo** da
+  requisição (novo alvo `target: body`) com as assinaturas de conteúdo mais a nova família `KW-SIG-LLM01` de **injeção
+  de prompt** (OWASP LLM01). **Opt-in e monitor-only**: lê o corpo uma vez (com `EnableBuffering` e teto
+  `MaxBodyInspectionBytes`, só tipos textuais) e emite o campo OCSF `body_signatures` — **nunca** entra sozinho na
+  decisão de bloqueio. Pega injeção de prompt nos endpoints de IA do cliente e SQLi/XSS enviados no body. API
+  puramente aditiva (verb inalterado). +8 testes (316 no total), validados sob o runtime .NET 8 real. ADR 019.
+- **Inspeção de resposta** (`ResponseInspectionEnabled`, Core): detecta vazamentos que **saem** para o cliente —
+  stack-trace / erro interno (.NET/Java/Python/Node/SGBD), formatos de segredo (chave AWS/Google/GitHub/Slack, chave
+  privada, JWT, string de conexão), CORS curinga com credenciais e divulgação de versão em cabeçalho. **Opt-in e
+  alerta-apenas**: um `ResponseCaptureStream` captura só os primeiros `MaxResponseInspectionBytes` bytes (o resto passa
+  direto, sem bufferizar a resposta inteira) e os achados vão para o campo OCSF `response_findings` — a resposta
+  **nunca** é alterada nem bloqueada e o valor casado **nunca** é logado. API aditiva (verb inalterado). +11 testes
+  (327 no total), validados sob o runtime .NET 8 real. ADR 020.
 
 ## [Etapa 16] — 2026-12-23 (SOC: correlação, dashboard e SIEM; sem mudança no pacote Core)
 
