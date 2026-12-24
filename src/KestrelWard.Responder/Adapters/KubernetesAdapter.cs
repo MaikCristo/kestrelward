@@ -346,7 +346,9 @@ public sealed partial class KubernetesAdapter : IWorkloadAdapter, IDisposable
         var handler = new HttpClientHandler();
         if (File.Exists(options.CaPath))
         {
-            var ca = X509Certificate2.CreateFromPemFile(options.CaPath);
+            // Só certificados, sem chave privada (CreateFromPemFile exigiria uma); pode ser um bundle em rotação de CA.
+            var ca = new X509Certificate2Collection();
+            ca.ImportFromPemFile(options.CaPath);
             handler.ServerCertificateCustomValidationCallback = (_, cert, _, errors) =>
             {
                 if (cert is null)
@@ -361,7 +363,7 @@ public sealed partial class KubernetesAdapter : IWorkloadAdapter, IDisposable
 
                 using var chain = new X509Chain();
                 chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-                chain.ChainPolicy.CustomTrustStore.Add(ca);
+                chain.ChainPolicy.CustomTrustStore.AddRange(ca);
                 chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
                 return chain.Build(cert) &&
                        (errors & ~System.Net.Security.SslPolicyErrors.RemoteCertificateChainErrors) == System.Net.Security.SslPolicyErrors.None;

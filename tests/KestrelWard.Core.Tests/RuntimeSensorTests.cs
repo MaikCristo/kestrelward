@@ -88,6 +88,66 @@ public class RuntimeSensorTests
         FalcoEventParser.ParseLine("").Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("10.0.0.2:5000->169.254.169.254:80", "169.254.169.254")]
+    [InlineData("fd00::2:5000->fd00:ec2::254:80", "fd00:ec2::254")]
+    [InlineData("169.254.169.254", "169.254.169.254")]
+    [InlineData("fd00:ec2::254", "fd00:ec2::254")]
+    [InlineData("/etc/shadow", "/etc/shadow")]
+    [InlineData(null, null)]
+    public void RemoteHost_ExtractsDestinationFromFalcoTuple(string? value, string? expected) =>
+        RuntimeHeuristics.RemoteHost(value).Should().Be(expected);
+
+    [Theory]
+    [InlineData("connect", RuntimeSignalKind.Unknown)]
+    [InlineData("execve", RuntimeSignalKind.ProcessSpawn)]
+    public void Falco_InterpreterProcess_IsSpawnOnlyWhenEventIsExec(string eventType, RuntimeSignalKind expected)
+    {
+        var json = """
+        {"priority":"Notice","rule":"Contact K8S API Server From Container","output_fields":{"evt.type":"TYPE","fd.name":"10.42.0.9:40000->10.43.0.1:443","proc.exepath":"/usr/bin/python3"}}
+        """.Replace("TYPE", eventType);
+        FalcoEventParser.ParseLine(json)!.Kind.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("/run/secrets/kubernetes.io/serviceaccount/..2026_12_24_19_40_26.3925151253/token", "/run/secrets/kubernetes.io/serviceaccount/token")]
+    [InlineData("/etc/shadow", "/etc/shadow")]
+    [InlineData("/a/../b", "/a/../b")]
+    [InlineData(null, null)]
+    public void StablePath_DropsKubeletRotationDirectory(string? value, string? expected) =>
+        RuntimeHeuristics.StablePath(value).Should().Be(expected);
+
+    [Theory]
+    [InlineData("/run/secrets/eks.amazonaws.com/serviceaccount/..2026_01/token")]
+    [InlineData("/run/secrets/azure/tokens/..2026_01/azure-identity-token")]
+    [InlineData("/var/run/secrets/kubernetes.io/serviceaccount/token")]
+    public void SensitivePath_CoversWorkloadIdentityTokens(string path) =>
+        RuntimeHeuristics.IsSensitivePath(path).Should().BeTrue();
+
+    [Theory]
+    [InlineData("web-0", "loja", true)]
+    [InlineData("web-0", "outro", false)]
+    [InlineData("web-1", "loja", false)]
+    [InlineData(null, null, true)]
+    public void Monitor_ForwardsOnlyOwnPod(string? pod, string? ns, bool forwarded)
+    {
+        var emitter = new RecordingEmitter();
+        var opts = new KestrelWardOptions { RuntimeSensor = new RuntimeSensorOptions { Enabled = true, PodNamespace = "loja" } };
+        opts.Workload.InstanceId = "web-0";
+        var monitor = new RuntimeSignalMonitor(new ChannelRuntimeSignalSource(), emitter, Options.Create(opts), NullLogger<RuntimeSignalMonitor>.Instance);
+
+        monitor.Process(new RuntimeSignal { Kind = RuntimeSignalKind.ProcessSpawn, Source = "falco", RuleName = "r", PodName = pod, PodNamespace = ns })
+            .Should().Be(forwarded);
+        monitor.Foreign.Should().Be(forwarded ? 0 : 1);
+    }
+
+    [Theory]
+    [InlineData("sh -c secret", "sh")]
+    [InlineData("  /bin/bash\t-i", "/bin/bash")]
+    [InlineData("  ", null)]
+    public void BinaryOf_DropsArguments(string value, string? expected) =>
+        RuntimeHeuristics.BinaryOf(value).Should().Be(expected);
+
     // ---------------- Tetragon ----------------
 
     [Fact]
@@ -174,6 +234,15 @@ public class RuntimeSensorTests
         monitor.Process(new RuntimeSignal { Kind = RuntimeSignalKind.Unknown, Source = "falco", RuleName = "noise", SeverityHint = 2 }).Should().BeFalse();
         emitter.Reports.Should().BeEmpty();
         monitor.Filtered.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(RuntimeSignalKind.ProcessSpawn, true)]
+    [InlineData(RuntimeSignalKind.Unknown, false)]
+    public void Monitor_LowSensorPriority_OnlyFiltersUnrecognizedSignals(RuntimeSignalKind kind, bool forwarded)
+    {
+        var monitor = Monitor(new RecordingEmitter());
+        monitor.Process(new RuntimeSignal { Kind = kind, Source = "falco", RuleName = "r", SeverityHint = 2 }).Should().Be(forwarded);
     }
 
     [Fact]

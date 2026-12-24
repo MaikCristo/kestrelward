@@ -1,0 +1,47 @@
+# Laboratório de runtime da Etapa 18. SÓ para cluster local e descartável (k3s em VM, rede privada).
+apiVersion: v1
+kind: Namespace
+metadata: {name: kw-lab}
+---
+# Alvo: 3 réplicas, para que isolar uma nunca seja a última saudável.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: kw-lab-app, namespace: kw-lab}
+spec:
+  replicas: 3
+  selector: {matchLabels: {app: kw-lab-app}}
+  template:
+    metadata: {labels: {app: kw-lab-app}}
+    spec: {containers: [{name: app, image: "nginx:1.29"}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: kw-lab-app, namespace: kw-lab}
+spec: {selector: {app: kw-lab-app}, ports: [{port: 80}]}
+---
+# Vizinho: gera eventos que NÃO são do app e não podem virar pedido contra ele. SYS_ADMIN só para a regra do
+# release_agent, que exige essa capability; o arquivo escrito é um /tmp comum, sem efeito no host.
+apiVersion: v1
+kind: Pod
+metadata: {name: kw-lab-neighbor, namespace: kw-lab, labels: {app: kw-lab-neighbor}}
+spec:
+  containers:
+  - {name: app, image: "nginx:1.29", securityContext: {capabilities: {add: [SYS_ADMIN]}}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: kw-responder, namespace: kw-lab}
+---
+# Privilégio mínimo do Responder: um namespace, sem delete, sem secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: kw-responder, namespace: kw-lab}
+rules:
+- {apiGroups: [""], resources: [pods], verbs: [get, list, patch]}
+- {apiGroups: [networking.k8s.io], resources: [networkpolicies], verbs: [get, create]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: kw-responder, namespace: kw-lab}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: kw-responder}
+subjects: [{kind: ServiceAccount, name: kw-responder, namespace: kw-lab}]

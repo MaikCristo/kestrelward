@@ -10,7 +10,7 @@ Conteúdo: [Componentes](#componentes) · [Sinais de abuso](#sinais-de-abuso) ·
 
 | Projeto | TFM | Versão | Referências de projeto | Pacotes |
 |---------|-----|--------|------------------------|---------|
-| `KestrelWard.Core` | net8.0 | 0.15.0 | — | YamlDotNet 18.1.2 |
+| `KestrelWard.Core` | net8.0 | 0.16.1 | — | YamlDotNet 18.1.2 |
 | `KestrelWard.Core.Tests` | net8.0 | — | KestrelWard.Core, KestrelWard.Deception.Sql, KestrelWard.Detection.Onnx, KestrelWard.Gateway, KestrelWard.Responder | FluentAssertions 6.12.2, Microsoft.AspNetCore.TestHost 8.0.15, Microsoft.NET.Test.Sdk 17.12.0, coverlet.collector 6.0.4, xunit 2.9.3, xunit.runner.visualstudio 2.8.2 |
 | `KestrelWard.Deception.Sql` | net8.0 | 0.2.0 | KestrelWard.Core | Npgsql 10.0.3 |
 | `KestrelWard.Detection.Onnx` | net8.0 | 0.6.0 | KestrelWard.Core | Microsoft.Extensions.Configuration.Abstractions 8.0.0, Microsoft.Extensions.Configuration.Binder 8.0.2, Microsoft.Extensions.DependencyInjection.Abstractions 8.0.2, Microsoft.Extensions.Logging.Abstractions 8.0.2, Microsoft.Extensions.Options 8.0.2, Microsoft.ML.OnnxRuntime 1.20.1 |
@@ -242,6 +242,7 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 | `Enabled` | `bool` | — |
 | `IgnoredRuleNames` | `List<string>` | `new()` |
 | `MinSeverity` | `int` | `3` |
+| `PodNamespace` | `string?` | — |
 
 ### `WorkloadOptions`
 <sub>`src/KestrelWard.Core/Configuration/WorkloadOptions.cs`</sub>

@@ -69,6 +69,9 @@ ml-pipeline/datasets/*.jsonl
 # Runtime security telemetry, reports & local secrets (NEVER commit)
 logs/*.jsonl
 *.jsonl
+# Exceção: fixtures SINTÉTICAS do laboratório de runtime (eventos reais de Falco/Tetragon de um
+# cluster descartável, só metadados/caminhos — sem segredo). O teste de regressão depende delas.
+!tools/KestrelWard.Adversary/k8s-lab/recorded/*.jsonl
 artifacts/
 reports/
 *.sarif

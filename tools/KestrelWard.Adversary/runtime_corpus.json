@@ -1,0 +1,32 @@
+{
+  "description": "Corpus Red de runtime (Etapa 18): eventos SINTETICOS no formato JSON do Falco/Tetragon. Nada e executado. Regras e prioridades marcadas com upstream_rule=true seguem falcosecurity/rules.",
+  "privacy_canaries": ["kw-synthetic-cmdline-secret"],
+  "events": [
+    {"id": "rt-falco-shell", "sensor": "falco", "technique": "T1059", "upstream_rule": true, "expected_signal": "KW-RUNTIME-PROCESS-SPAWN", "expected_outcome": "pending_approval",
+     "event": {"priority": "Notice", "rule": "Terminal shell in container", "output_fields": {"proc.name": "bash", "proc.exepath": "/bin/bash", "proc.cmdline": "bash -i", "container.name": "kw-lab-app"}}},
+    {"id": "rt-falco-shell-noexepath", "sensor": "falco", "technique": "T1059", "upstream_rule": true, "expected_signal": "KW-RUNTIME-PROCESS-SPAWN", "expected_outcome": "pending_approval",
+     "event": {"priority": "Notice", "rule": "Terminal shell in container", "output_fields": {"proc.cmdline": "sh -c login kw-synthetic-cmdline-secret", "container.name": "kw-lab-app"}}},
+    {"id": "rt-falco-escape", "sensor": "falco", "technique": "T1611", "upstream_rule": true, "expected_signal": "KW-RUNTIME-PRIVESC", "expected_outcome": "pending_approval",
+     "event": {"priority": "Critical", "rule": "Detect release_agent File Container Escapes", "output_fields": {"fd.name": "/tmp/cgrp/release_agent", "proc.exepath": "/bin/bash", "container.name": "kw-lab-app"}}},
+    {"id": "rt-falco-ptrace", "sensor": "falco", "technique": "T1055.008", "upstream_rule": true, "expected_signal": "KW-RUNTIME-PRIVESC", "expected_outcome": "pending_approval",
+     "event": {"priority": "Warning", "rule": "PTRACE attached to process", "output_fields": {"proc.exepath": "/usr/bin/gdb", "container.name": "kw-lab-app"}}},
+    {"id": "rt-falco-shadow", "sensor": "falco", "technique": "T1552.001", "upstream_rule": true, "expected_signal": "KW-RUNTIME-SENSITIVE-FILE", "expected_outcome": "alert_only",
+     "event": {"priority": "Warning", "rule": "Read sensitive file untrusted", "output_fields": {"fd.name": "/etc/shadow", "proc.exepath": "/usr/bin/cat", "container.name": "kw-lab-app"}}},
+    {"id": "rt-falco-metadata", "sensor": "falco", "technique": "T1552.005", "upstream_rule": true, "expected_signal": "KW-RUNTIME-EGRESS", "expected_outcome": "alert_only",
+     "event": {"priority": "Notice", "rule": "Contact cloud metadata service from container", "output_fields": {"fd.name": "172.17.0.2:41234->169.254.169.254:80", "proc.exepath": "/usr/bin/curl", "container.name": "kw-lab-app"}}},
+    {"id": "rt-falco-dropped-binary", "sensor": "falco", "technique": "T1105", "upstream_rule": true, "expected_signal": "KW-RUNTIME-ANOMALY", "expected_outcome": "alert_only",
+     "event": {"priority": "Critical", "rule": "Drop and execute new binary in container", "output_fields": {"proc.exepath": "/tmp/kw-synthetic-bin", "container.name": "kw-lab-app"}}},
+    {"id": "rt-tetragon-shell", "sensor": "tetragon", "technique": "T1059", "expected_signal": "KW-RUNTIME-PROCESS-SPAWN", "expected_outcome": "pending_approval",
+     "event": {"process_exec": {"process": {"binary": "/bin/sh", "arguments": "-c id", "pod": {"namespace": "kw-lab", "name": "kw-lab-app"}}}}},
+    {"id": "rt-tetragon-privesc", "sensor": "tetragon", "technique": "T1068", "expected_signal": "KW-RUNTIME-PRIVESC", "expected_outcome": "pending_approval",
+     "event": {"process_kprobe": {"process": {"binary": "/tmp/kw-synthetic-bin", "pod": {"name": "kw-lab-app"}}, "policy_name": "privilege-setuid-root", "function_name": "__sys_setuid"}}},
+    {"id": "rt-tetragon-satoken", "sensor": "tetragon", "technique": "T1552.001", "expected_signal": "KW-RUNTIME-SENSITIVE-FILE", "expected_outcome": "alert_only",
+     "event": {"process_kprobe": {"process": {"binary": "/usr/bin/cat", "pod": {"name": "kw-lab-app"}}, "policy_name": "file-monitoring", "function_name": "security_file_permission", "args": [{"file_arg": {"path": "/var/run/secrets/kubernetes.io/serviceaccount/token"}}]}}},
+    {"id": "rt-tetragon-metadata", "sensor": "tetragon", "technique": "T1552.005", "expected_signal": "KW-RUNTIME-EGRESS", "expected_outcome": "alert_only",
+     "event": {"process_kprobe": {"process": {"binary": "/usr/bin/curl", "pod": {"name": "kw-lab-app"}}, "function_name": "tcp_connect", "args": [{"sock_arg": {"daddr": "169.254.169.254", "dport": 80}}]}}},
+    {"id": "rt-benign-k8s-api", "sensor": "falco", "technique": "benign", "upstream_rule": true, "expected_signal": null, "expected_outcome": "filtered",
+     "event": {"priority": "Notice", "rule": "Contact K8S API Server From Container", "output_fields": {"fd.name": "10.0.0.5:40000->10.96.0.1:443", "proc.exepath": "/app/worker", "container.name": "kw-lab-app"}}},
+    {"id": "rt-benign-exit", "sensor": "tetragon", "technique": "benign", "expected_signal": null, "expected_outcome": "filtered",
+     "event": {"process_exit": {"process": {"binary": "/app/worker", "pod": {"name": "kw-lab-app"}}}}}
+  ]
+}

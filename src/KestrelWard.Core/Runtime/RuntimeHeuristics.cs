@@ -18,7 +18,8 @@ public static class RuntimeHeuristics
     private static readonly string[] SensitivePathMarkers =
     {
         "/etc/shadow", "/etc/passwd", "/root/.ssh", "/.ssh/id_", "id_rsa", ".aws/credentials",
-        ".config/gcloud", "/var/run/secrets/kubernetes.io", "serviceaccount/token", ".kube/config", ".docker/config.json",
+        ".config/gcloud", "/run/secrets/kubernetes.io", "/run/secrets/eks.amazonaws.com", "/run/secrets/azure/tokens",
+        "serviceaccount/token", ".kube/config", ".docker/config.json",
     };
 
     private static readonly string[] SuspiciousHostMarkers =
@@ -42,6 +43,45 @@ public static class RuntimeHeuristics
         "informational" or "info" or "debug" => 1,
         _ => 3,
     };
+
+    /// <summary>
+    /// Extrai o host de destino de um <c>fd.name</c> do Falco (<c>origem:porta-&gt;destino:porta</c>). Sem isso a porta
+    /// efêmera de origem entraria na chave de deduplicação e cada conexão viraria um alerta novo. Um valor que não é
+    /// tupla (IP puro, caminho de arquivo) volta como veio.
+    /// </summary>
+    /// <param name="value">O IP, host ou tupla de conexão.</param>
+    public static string? RemoteHost(string? value)
+    {
+        var arrow = value?.IndexOf("->", StringComparison.Ordinal) ?? -1;
+        if (arrow < 0)
+        {
+            return value;
+        }
+
+        var remote = value![(arrow + 2)..];
+        var port = remote.LastIndexOf(':');
+        return port > 0 ? remote[..port] : remote;
+    }
+
+    /// <summary>
+    /// O binário de uma linha de comando, sem os argumentos: argumentos podem carregar senha ou token, e a evidência
+    /// só leva metadados.
+    /// </summary>
+    /// <param name="commandLine">A linha de comando observada pelo sensor.</param>
+    public static string? BinaryOf(string? commandLine) =>
+        string.IsNullOrWhiteSpace(commandLine)
+            ? null
+            : commandLine.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries)[0];
+
+    /// <summary>
+    /// Caminho estável de um segredo montado: o kubelet guarda o conteúdo num diretório com data (<c>..2026_12_24_…</c>)
+    /// que muda a cada rotação e é o que o sensor vê, já que <c>/var/run</c> e <c>..data</c> são links.
+    /// </summary>
+    /// <param name="path">O caminho observado pelo sensor.</param>
+    public static string? StablePath(string? path) =>
+        path is null || !path.Contains("/..", StringComparison.Ordinal)
+            ? path
+            : string.Join('/', path.Split('/').Where(s => s.Length <= 2 || !s.StartsWith("..", StringComparison.Ordinal)));
 
     private static string LastSegmentName(string value)
     {
