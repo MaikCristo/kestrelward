@@ -6,6 +6,14 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ## [Não lançado]
 
 ### Adicionado
+- **Sensor de runtime plugável** (Etapa 18, fase 18a — `KestrelWard.Core.Runtime`, opt-in): ingere sinais de um
+  detector in-workload (Falco/Tetragon, Apache-2.0) e os encaminha ao caminho de contenção **assinado + aprovação
+  humana** da Etapa 11. `RuntimeSignal` normalizado + `IRuntimeSignalSource` plugável (`ChannelRuntimeSignalSource`
+  para webhook/push); adaptadores `FalcoEventParser`/`TetragonEventParser` (best-effort); sinais `KW-RUNTIME-*`
+  (process-spawn, sensitive-file, egress, privesc, anomaly); `RuntimeSignalMonitor` (filtra por severidade/allowlist)
+  e `AddKestrelWardRuntimeSensor`. KestrelWard **não** responde no kernel (eBPF é fase futura; Cloud Run nem permite).
+  API aditiva (verb inalterado; bump de versão fica para o fim da etapa). +15 testes (374 no total, .NET 8 real).
+  ADR 027, `docs/RUNTIME-SENSOR.md`.
 - **Mapa do sistema gerado + gate anti-drift** (`tools/KestrelWard.Map`, stdlib-only, sem mudança no Core): gera
   `docs/SYSTEM-MAP.md` a partir do código (sinais `KW-*` com metadados, índice de todos os códigos por família,
   opções/defaults, campos OCSF, famílias do catálogo e grafo de projetos). `mapgen.py --check` falha se o mapa

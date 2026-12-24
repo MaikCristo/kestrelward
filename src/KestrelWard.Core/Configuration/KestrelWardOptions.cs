@@ -288,4 +288,7 @@ public sealed class KestrelWardOptions
     /// por ator do motor de resposta; não é mitigação de DDoS. Ver <see cref="L7FloodOptions"/>.
     /// </summary>
     public L7FloodOptions Flood { get; set; } = new();
+
+    /// <summary>Etapa 18: sensor de runtime plugável (Falco/Tetragon/próprio) → contenção assinada.</summary>
+    public RuntimeSensorOptions RuntimeSensor { get; set; } = new();
 }

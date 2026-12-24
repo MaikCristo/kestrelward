@@ -19,7 +19,7 @@ Conteúdo: [Componentes](#componentes) · [Sinais de abuso](#sinais-de-abuso) ·
 
 ## Sinais de abuso
 
-28 sinais `AbuseSignal` (auth/API/L7/workload). `bloqueia?` = `MayBlock` (conta para bloquear a requisição e pontua o ator); `só alerta?` = `AlertOnly` (não pontua ninguém — ator é a vítima ou um coletivo).
+33 sinais `AbuseSignal` (auth/API/L7/workload). `bloqueia?` = `MayBlock` (conta para bloquear a requisição e pontua o ator); `só alerta?` = `AlertOnly` (não pontua ninguém — ator é a vítima ou um coletivo).
 
 | Id | Sev | Bloqueia? | Só alerta? | CWE | MITRE | Título |
 |----|-----|-----------|------------|-----|-------|--------|
@@ -47,6 +47,11 @@ Conteúdo: [Componentes](#componentes) · [Sinais de abuso](#sinais-de-abuso) ·
 | `KW-L7-GLOBAL-SURGE` | 3 | não | sim | CWE-400 | T1498 | Surto global de tráfego muito acima da linha de base (avaliar mitigação na borda de rede/CDN) |
 | `KW-L7-ROUTE-HAMMER` | 4 | não | não | CWE-400 | T1499.003 | Rota cara martelada pelo mesmo ator (exaustão de recurso na aplicação) |
 | `KW-L7-SUSTAINED` | 4 | não | não | CWE-770 | T1499.002 | Flood sustentado do mesmo ator (alta taxa por tempo prolongado) |
+| `KW-RUNTIME-ANOMALY` | 3 | não | não | CWE-693 | T1562 | Sinal de runtime de alta severidade não classificado pelo adaptador |
+| `KW-RUNTIME-EGRESS` | 4 | não | não | CWE-200 | T1048 | Conexão de saída suspeita do workload (metadados da nuvem ou host não esperado) |
+| `KW-RUNTIME-PRIVESC` | 5 | não | não | CWE-269 | T1068 | Tentativa de elevação de privilégio/escape de contêiner no workload |
+| `KW-RUNTIME-PROCESS-SPAWN` | 5 | não | não | CWE-77 | T1059 | Processo inesperado iniciado no workload (ex.: shell dentro do contêiner) |
+| `KW-RUNTIME-SENSITIVE-FILE` | 4 | não | não | CWE-552 | T1552.001 | Acesso a arquivo sensível no workload (credenciais/segredos montados) |
 | `KW-WORKLOAD-CANARY-INTERNAL` | 5 | sim | não | CWE-522 | T1552 | Credencial isca reusada de dentro da rede: provável workload interno comprometido (movimento lateral) |
 | `KW-WORKLOAD-EGRESS-CANARY` | 5 | não | não | CWE-522 | T1552.001 | Credencial isca plantada no workload foi usada numa chamada de saída: segredos do workload foram lidos |
 | `KW-WORKLOAD-EGRESS-METADATA` | 5 | não | não | CWE-918 | T1552.005 | Chamada de saída ao serviço de metadados de nuvem: roubo de credencial da conta de serviço |
@@ -69,6 +74,7 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 | `KW-RESP-*` | 4 | `src/KestrelWard.Core/Detection/ResponseLeakInspector.cs` |
 | `KW-RESPONSE-*` | 2 | `src/KestrelWard.Core/Middleware/CanaryTrapMiddleware.cs`, `src/KestrelWard.Core/Response/HighFidelityAlerts.cs` |
 | `KW-RULEVAL-*` | 13 | `src/KestrelWard.Core/Rules/CanaryRuleValidator.cs` |
+| `KW-RUNTIME-*` | 5 | `src/KestrelWard.Core/Runtime/RuntimeSensorSignals.cs` |
 | `KW-SIG-*` | 3250 | `src/KestrelWard.Core/Detection/Catalog/a01-open-redirect.yaml`, `src/KestrelWard.Core/Detection/Catalog/a01-sensitive-files.yaml`, `src/KestrelWard.Core/Detection/Catalog/a01-traversal.yaml`, `src/KestrelWard.Core/Detection/Catalog/a03-cmdi.yaml` (+24) |
 | `KW-UPLOAD-*` | 5 | `src/KestrelWard.Core/Detection/UploadInspector.cs` |
 | `KW-WORKLOAD-*` | 4 | `src/KestrelWard.Core/Workload/WorkloadSignals.cs` |
@@ -188,6 +194,7 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 | `Response` | `ActiveResponseOptions` | `new()` |
 | `ResponseInspectionEnabled` | `bool` | — |
 | `RulesFilePath` | `string` | `Path.Combine("rules", "attack-patterns", "default-canary-rules.yaml")` |
+| `RuntimeSensor` | `RuntimeSensorOptions` | `new()` |
 | `SignatureCatalogPaths` | `List<string>` | `new()` |
 | `SignatureInspectionEnabled` | `bool` | `true` |
 | `SignatureParanoiaLevel` | `int` | `1` |
@@ -226,6 +233,15 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 | `SustainedRequestsPerWindow` | `int` | `600` |
 | `SustainedWindowSeconds` | `int` | `60` |
 | `WindowSeconds` | `int` | `10` |
+
+### `RuntimeSensorOptions` — seção `KestrelWard:RuntimeSensor`
+<sub>`src/KestrelWard.Core/Configuration/RuntimeSensorOptions.cs`</sub>
+
+| Opção | Tipo | Default |
+|-------|------|---------|
+| `Enabled` | `bool` | — |
+| `IgnoredRuleNames` | `List<string>` | `new()` |
+| `MinSeverity` | `int` | `3` |
 
 ### `WorkloadOptions`
 <sub>`src/KestrelWard.Core/Configuration/WorkloadOptions.cs`</sub>

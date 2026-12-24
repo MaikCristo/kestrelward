@@ -14,6 +14,7 @@ using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Middleware;
 using KestrelWard.Core.Response;
 using KestrelWard.Core.Rules;
+using KestrelWard.Core.Runtime;
 using KestrelWard.Core.Telemetry;
 using KestrelWard.Core.Workload;
 
@@ -124,5 +125,32 @@ public static class KestrelWardServiceCollectionExtensions
         services.TryAddSingleton<WorkloadContainmentEmitter>();
         services.TryAddSingleton<IWorkloadContainmentEmitter>(sp => sp.GetRequiredService<WorkloadContainmentEmitter>());
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<WorkloadContainmentEmitter>());
+    }
+
+    /// <summary>
+    /// Etapa 18 (opt-in): liga o sensor de runtime. Consome uma <see cref="IRuntimeSignalSource"/> (que o chamador
+    /// registra — tail de alertas do Falco, webhook do Tetragon, fila…) e encaminha cada sinal ao caminho de
+    /// contenção assinado e com aprovação humana da Etapa 11 (<c>AddKestrelWard</c> deve ter sido chamado antes).
+    /// O KestrelWard não responde no kernel; eBPF/resposta no kernel são fases futuras do roadmap e o Cloud Run nem
+    /// permite eBPF. Registre esta chamada DEPOIS de <c>AddKestrelWard</c>.
+    /// </summary>
+    /// <param name="services">A coleção de serviços.</param>
+    public static IServiceCollection AddKestrelWardRuntimeSensor(this IServiceCollection services)
+    {
+        services.AddSingleton<RuntimeSignalMonitor>();
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<RuntimeSignalMonitor>());
+        return services;
+    }
+
+    /// <summary>
+    /// Sobrecarga que também registra a <see cref="IRuntimeSignalSource"/> fornecida (ex.: uma
+    /// <see cref="ChannelRuntimeSignalSource"/> que um endpoint de webhook alimenta).
+    /// </summary>
+    /// <param name="services">A coleção de serviços.</param>
+    /// <param name="source">A fonte de sinais de runtime.</param>
+    public static IServiceCollection AddKestrelWardRuntimeSensor(this IServiceCollection services, IRuntimeSignalSource source)
+    {
+        services.TryAddSingleton<IRuntimeSignalSource>(source ?? throw new System.ArgumentNullException(nameof(source)));
+        return services.AddKestrelWardRuntimeSensor();
     }
 }
