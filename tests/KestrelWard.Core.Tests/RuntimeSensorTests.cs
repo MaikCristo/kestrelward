@@ -88,6 +88,23 @@ public class RuntimeSensorTests
         FalcoEventParser.ParseLine("").Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("10.0.0.2:5000->169.254.169.254:80", "169.254.169.254")]
+    [InlineData("fd00::2:5000->fd00:ec2::254:80", "fd00:ec2::254")]
+    [InlineData("169.254.169.254", "169.254.169.254")]
+    [InlineData("fd00:ec2::254", "fd00:ec2::254")]
+    [InlineData("/etc/shadow", "/etc/shadow")]
+    [InlineData(null, null)]
+    public void RemoteHost_ExtractsDestinationFromFalcoTuple(string? value, string? expected) =>
+        RuntimeHeuristics.RemoteHost(value).Should().Be(expected);
+
+    [Theory]
+    [InlineData("sh -c secret", "sh")]
+    [InlineData("  /bin/bash\t-i", "/bin/bash")]
+    [InlineData("  ", null)]
+    public void BinaryOf_DropsArguments(string value, string? expected) =>
+        RuntimeHeuristics.BinaryOf(value).Should().Be(expected);
+
     // ---------------- Tetragon ----------------
 
     [Fact]
@@ -174,6 +191,15 @@ public class RuntimeSensorTests
         monitor.Process(new RuntimeSignal { Kind = RuntimeSignalKind.Unknown, Source = "falco", RuleName = "noise", SeverityHint = 2 }).Should().BeFalse();
         emitter.Reports.Should().BeEmpty();
         monitor.Filtered.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(RuntimeSignalKind.ProcessSpawn, true)]
+    [InlineData(RuntimeSignalKind.Unknown, false)]
+    public void Monitor_LowSensorPriority_OnlyFiltersUnrecognizedSignals(RuntimeSignalKind kind, bool forwarded)
+    {
+        var monitor = Monitor(new RecordingEmitter());
+        monitor.Process(new RuntimeSignal { Kind = kind, Source = "falco", RuleName = "r", SeverityHint = 2 }).Should().Be(forwarded);
     }
 
     [Fact]

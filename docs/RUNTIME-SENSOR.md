@@ -44,7 +44,18 @@ Falco / Tetragon  ──(JSON)──►  Adaptador  ──►  IRuntimeSignalSou
 | `KW-RUNTIME-ANOMALY` | 3 | CWE-693 | T1562 |
 
 Todos com `MayBlock=false` e `AlertOnly=false`: não pontuam um ator de requisição (são fora da borda HTTP), mas
-propõem contenção (aprovação humana por padrão).
+propõem contenção.
+
+**O que cada severidade faz no Responder.** O `MinSeverity` padrão do Responder é 5. Portanto, sem mudar nada:
+- severidade 5 (`PROCESS-SPAWN`, `PRIVESC`) abre um caso que espera aprovação humana;
+- severidade 3 e 4 gera **só o alerta OCSF**; o Responder recusa o pedido (`below_min_severity`) e registra na auditoria.
+  É proposital: SDKs de nuvem leem o token montado e chamam o serviço de metadados em operação normal. Quem quiser casos
+  para eles baixa `Responder:MinSeverity` para 4, o que vale para todos os emissores.
+
+**Sempre com humano.** Um caso só com sinais `KW-RUNTIME-*` nunca é executado automaticamente, mesmo com
+`Approval=Automatic` e `AllowAutomatic`: um `kubectl exec` legítimo também dispara "Terminal shell in container".
+
+Se o emissor tem `AllowedSignals` preenchido, inclua nele os `KW-RUNTIME-*` desejados. Vazio aceita todos.
 
 ## Ativação
 
@@ -58,7 +69,7 @@ builder.Services.AddKestrelWardRuntimeSensor(source);
 // appsettings — seção KestrelWard:RuntimeSensor (opt-in)
 "RuntimeSensor": {
   "Enabled": true,         // padrão false
-  "MinSeverity": 3,        // só encaminha sinais com severidade >= 3
+  "MinSeverity": 3,        // sinal reconhecido: maior entre sensor e catálogo; não reconhecido: só a do sensor
   "IgnoredRuleNames": [ "known-benign-rule" ]
 }
 ```
@@ -80,6 +91,7 @@ A contenção efetiva depende do adaptador de plataforma do `KestrelWard.Respond
 ## Roadmap (fases seguintes)
 
 - **18a (feita)**: contrato `IRuntimeSignalSource` + adaptadores Falco/Tetragon + encaminhamento à contenção da Etapa 11.
+- **Cenário Red (feito)**: `runtime_corpus.json` + `runtime_proof.py`, ver `docs/provas/etapa18-runtime-local.md`.
 - **18b**: sensor próprio opcional `KestrelWard.Sensor` em espaço de usuário (`/proc`) e, onde houver kernel, eBPF CO-RE.
 - **18c**: resposta no kernel (bloqueio in-workload) — sempre atrás da mesma assinatura e aprovação.
 

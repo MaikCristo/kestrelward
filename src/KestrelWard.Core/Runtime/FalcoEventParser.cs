@@ -39,7 +39,8 @@ public static class FalcoEventParser
                 exepath = GetString(fields, "proc.exepath");
                 fileName = GetString(fields, "fd.name");
                 container = GetString(fields, "container.name") ?? GetString(fields, "container.id");
-                host = GetString(fields, "fd.sip") ?? GetString(fields, "fd.rip") ?? GetString(fields, "fd.name");
+                host = GetString(fields, "fd.sip") ?? GetString(fields, "fd.rip")
+                    ?? RuntimeHeuristics.RemoteHost(GetString(fields, "fd.name"));
             }
 
             var (kind, path, egress) = Classify(rule, cmdline, exepath, fileName, host);
@@ -66,7 +67,7 @@ public static class FalcoEventParser
     {
         if (RuntimeHeuristics.LooksLikePrivilegeEscalation(rule))
         {
-            return (RuntimeSignalKind.PrivilegeEscalation, exepath ?? cmdline, null);
+            return (RuntimeSignalKind.PrivilegeEscalation, exepath ?? RuntimeHeuristics.BinaryOf(cmdline), null);
         }
         if (RuntimeHeuristics.IsSuspiciousHost(host))
         {
@@ -79,7 +80,7 @@ public static class FalcoEventParser
         if (RuntimeHeuristics.IsShellOrInterpreter(cmdline) || RuntimeHeuristics.IsShellOrInterpreter(exepath)
             || rule.ToLowerInvariant().Contains("shell") || rule.ToLowerInvariant().Contains("terminal"))
         {
-            return (RuntimeSignalKind.ProcessSpawn, exepath ?? cmdline, null);
+            return (RuntimeSignalKind.ProcessSpawn, exepath ?? RuntimeHeuristics.BinaryOf(cmdline), null);
         }
         return (RuntimeSignalKind.Unknown, exepath ?? fileName, null);
     }

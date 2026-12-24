@@ -57,7 +57,13 @@ public sealed class RuntimeSignalMonitor : BackgroundService
         ArgumentNullException.ThrowIfNull(signal);
         var cfg = _options.Value.RuntimeSensor;
 
-        if (signal.SeverityHint < cfg.MinSeverity ||
+        // Natureza reconhecida: vale também a severidade do catálogo. O Falco marca "Terminal shell in container" como
+        // NOTICE (2); filtrar só pela dica do sensor descartaria em silêncio o sinal mais importante.
+        var severity = signal.Kind == RuntimeSignalKind.Unknown
+            ? signal.SeverityHint
+            : Math.Max(signal.SeverityHint, RuntimeSensorSignals.ForKind(signal.Kind).SeverityId);
+
+        if (severity < cfg.MinSeverity ||
             cfg.IgnoredRuleNames.Contains(signal.RuleName, StringComparer.OrdinalIgnoreCase))
         {
             Filtered++;

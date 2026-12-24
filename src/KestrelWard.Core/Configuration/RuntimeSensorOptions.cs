@@ -16,7 +16,11 @@ public sealed class RuntimeSensorOptions
     /// <summary>Liga o consumo de sinais de runtime. Padrão <c>false</c> (desligado).</summary>
     public bool Enabled { get; set; }
 
-    /// <summary>Severidade mínima (1–5) para encaminhar um sinal à contenção; abaixo disso só é observado. Padrão 3.</summary>
+    /// <summary>
+    /// Severidade mínima (1–5) para encaminhar um sinal à contenção; abaixo disso é descartado. Padrão 3. Para sinais de
+    /// natureza reconhecida vale a maior entre a do sensor e a do catálogo <c>KW-RUNTIME-*</c>; para os não
+    /// reconhecidos, só a do sensor. Para calar uma regra ruidosa, use <see cref="IgnoredRuleNames"/>.
+    /// </summary>
     public int MinSeverity { get; set; } = 3;
 
     /// <summary>Nomes de regra do sensor de origem a ignorar (ruído conhecido/benigno). Padrão vazio.</summary>

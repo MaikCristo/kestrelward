@@ -5,7 +5,27 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+### Corrigido
+Defeitos da fase 18a, encontrados pelo cenário Red de runtime (nenhum chegou a um pacote lançado):
+- **O Responder recusava todo sinal `KW-RUNTIME-*`** com `403 signal_not_allowed`: ele só consultava o catálogo
+  `KW-WORKLOAD-*`. Os testes da 18a usavam um emissor falso e não viam isso. Agora os dois catálogos valem.
+- **Sinais do Falco com prioridade `NOTICE` eram descartados** pelo `MinSeverity` padrão (3), inclusive "Terminal shell
+  in container" e o acesso ao serviço de metadados. Para sinal de natureza reconhecida vale agora também a severidade
+  do catálogo.
+- **Deduplicação furada**: a tupla `fd.name` do Falco entrava inteira, com a porta efêmera, e cada conexão virava um
+  alerta. Agora só o host de destino.
+- **Argumentos da linha de comando na evidência assinada** quando o evento não trazia `proc.exepath`: podiam conter
+  senha. Agora vai só o binário.
+
+### Segurança
+- Um caso só com sinais `KW-RUNTIME-*` **nunca é executado automaticamente**, mesmo com `Approval=Automatic` e
+  `AllowAutomatic`: sempre espera um humano. Evidência `KW-WORKLOAD-*` mantém o comportamento anterior.
+
 ### Adicionado
+- **Cenário Red de runtime** (Etapa 18, `runtime_corpus.json` + `runtime_campaign.py` + `runtime_proof.py`): eventos
+  sintéticos de Falco/Tetragon atravessam o caminho real (parser → monitor → emissor assinado → Responder) no teste
+  `RuntimePurpleTeamTests`, e a prova offline confere o resultado contra a auditoria encadeada.
+  `docs/provas/etapa18-runtime-local.md`.
 - **Sensor de runtime plugável** (Etapa 18, fase 18a — `KestrelWard.Core.Runtime`, opt-in): ingere sinais de um
   detector in-workload (Falco/Tetragon, Apache-2.0) e os encaminha ao caminho de contenção **assinado + aprovação
   humana** da Etapa 11. `RuntimeSignal` normalizado + `IRuntimeSignalSource` plugável (`ChannelRuntimeSignalSource`

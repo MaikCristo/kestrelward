@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using KestrelWard.Core.Runtime;
 using KestrelWard.Core.Workload;
 using KestrelWard.Responder.Adapters;
 
@@ -129,16 +130,19 @@ public sealed class ContainmentService : IDisposable
         var policy = emitter.Policy;
         var signals = new List<string>();
         var severity = 0;
+        var hasWorkloadEvidence = false;
         foreach (var s in request.Signals)
         {
             // A severidade vem do catálogo, não do pedido: um emissor não "promove" um sinal fraco.
-            if (s is null || !WorkloadSignals.ById.TryGetValue(s.Id, out var known) ||
+            if (s is null ||
+                !(WorkloadSignals.ById.TryGetValue(s.Id, out var known) || RuntimeSensorSignals.ById.TryGetValue(s.Id, out known)) ||
                 (policy.AllowedSignals.Count > 0 && !policy.AllowedSignals.Contains(s.Id, StringComparer.Ordinal)))
             {
                 return await RejectAsync(403, "signal_not_allowed", keyId, request.RequestId, ct);
             }
 
             signals.Add(known.Id);
+            hasWorkloadEvidence |= WorkloadSignals.ById.ContainsKey(known.Id);
             severity = Math.Max(severity, known.SeverityId);
         }
 
@@ -161,6 +165,7 @@ public sealed class ContainmentService : IDisposable
 
         ContainmentCase @case;
         bool merged;
+        var wasRuntimeOnly = false;
         var queueFull = false;
         lock (_casesLock)
         {
@@ -180,6 +185,7 @@ public sealed class ContainmentService : IDisposable
             if (existing is not null)
             {
                 @case = existing;
+                wasRuntimeOnly = existing.Signals.All(RuntimeSensorSignals.ById.ContainsKey);
             }
             else
             {
@@ -223,15 +229,18 @@ public sealed class ContainmentService : IDisposable
             }, ct);
         await PersistAsync(ct);
 
-        if (merged)
-        {
-            return new ResponderResult(202, "merged", @case);
-        }
-
-        if (opts.Approval == ResponderApprovalMode.Automatic && policy.AllowAutomatic)
+        // Sinal de runtime vem de um sensor externo e tem falso positivo (kubectl exec, SDK de nuvem): sozinho, sempre
+        // espera um humano. Se depois chega evidência de workload para o mesmo caso, a execução automática vale para ela.
+        if (opts.Approval == ResponderApprovalMode.Automatic && policy.AllowAutomatic && hasWorkloadEvidence &&
+            (!merged || (wasRuntimeOnly && @case.Status == CaseStatus.PendingApproval)))
         {
             var auto = await ExecuteAsync(@case.Id, "automatic", ct);
             return auto with { StatusCode = 202, Code = "accepted_" + auto.Code };
+        }
+
+        if (merged)
+        {
+            return new ResponderResult(202, "merged", @case);
         }
 
         _notifier?.Notify("case_opened", @case);

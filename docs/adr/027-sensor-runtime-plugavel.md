@@ -46,5 +46,18 @@ Fase **18a**: um contrato de ingestão plugável no Core (`KestrelWard.Core.Runt
   versão do NuGet e reteste do `verb` ficam para o fim da Etapa 18. +15 testes (374 no total, .NET 8 real).
 - O mapa do sistema (`docs/SYSTEM-MAP.md`) capturou automaticamente os novos sinais e a opção — o gate anti-drift
   (ADR 026) exigiu a regeneração, como previsto.
-- Pendente (próximos incrementos da 18): cenário Red de runtime no Adversary (evento sintético → proposta de contenção
-  aprovação-gated, provado offline); fases 18b/18c (sensor próprio/eBPF).
+- Pendente (próximos incrementos da 18): fases 18b/18c (sensor próprio/eBPF).
+
+## Adendo — o que o cenário Red mudou (2026-12-24)
+
+O corpus Red, passado pelo caminho real até o Responder, mostrou que a 18a **não funcionava de ponta a ponta**: o
+Responder não conhecia os sinais `KW-RUNTIME-*` e recusava todos. Também descartava os alertas `NOTICE` do Falco, furava
+a deduplicação com a porta efêmera e podia levar argumentos de comando na evidência. Tudo corrigido, com as decisões:
+
+- **O Responder aceita os dois catálogos**, mas um caso só de runtime **nunca** executa automaticamente. Se depois chega
+  evidência `KW-WORKLOAD-*` para o mesmo caso, a execução automática (quando ligada) vale para ela, para que um sinal de
+  runtime não atrase uma resposta que já existia.
+- **As severidades do catálogo não mudaram.** `EGRESS` e `SENSITIVE-FILE` seguem em 4, só alerta com o Responder padrão,
+  porque SDKs de nuvem fazem as duas coisas legitimamente.
+- **Lição:** um teste com emissor falso prova o monitor, não o caminho. Integração entre serviços precisa de um teste que
+  use os dois lados reais.

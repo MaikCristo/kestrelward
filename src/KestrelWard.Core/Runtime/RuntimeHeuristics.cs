@@ -43,6 +43,35 @@ public static class RuntimeHeuristics
         _ => 3,
     };
 
+    /// <summary>
+    /// Extrai o host de destino de um <c>fd.name</c> do Falco (<c>origem:porta-&gt;destino:porta</c>). Sem isso a porta
+    /// efêmera de origem entraria na chave de deduplicação e cada conexão viraria um alerta novo. Um valor que não é
+    /// tupla (IP puro, caminho de arquivo) volta como veio.
+    /// </summary>
+    /// <param name="value">O IP, host ou tupla de conexão.</param>
+    public static string? RemoteHost(string? value)
+    {
+        var arrow = value?.IndexOf("->", StringComparison.Ordinal) ?? -1;
+        if (arrow < 0)
+        {
+            return value;
+        }
+
+        var remote = value![(arrow + 2)..];
+        var port = remote.LastIndexOf(':');
+        return port > 0 ? remote[..port] : remote;
+    }
+
+    /// <summary>
+    /// O binário de uma linha de comando, sem os argumentos: argumentos podem carregar senha ou token, e a evidência
+    /// só leva metadados.
+    /// </summary>
+    /// <param name="commandLine">A linha de comando observada pelo sensor.</param>
+    public static string? BinaryOf(string? commandLine) =>
+        string.IsNullOrWhiteSpace(commandLine)
+            ? null
+            : commandLine.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries)[0];
+
     private static string LastSegmentName(string value)
     {
         var trimmed = value.Trim();

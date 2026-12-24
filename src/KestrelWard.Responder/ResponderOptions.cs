@@ -141,10 +141,13 @@ public sealed class EmitterPolicy
     /// <summary>Permite apontar o workload dono de um IP interno (reuso de isca de dentro da rede). Padrão: <c>false</c>.</summary>
     public bool AllowSourceIpTargets { get; set; }
 
-    /// <summary>Permite execução automática (ainda sujeita aos tetos). Padrão: <c>false</c>.</summary>
+    /// <summary>
+    /// Permite execução automática (ainda sujeita aos tetos). Padrão: <c>false</c>. Um caso só com sinais
+    /// <c>KW-RUNTIME-*</c> nunca executa sozinho, mesmo com isto ligado.
+    /// </summary>
     public bool AllowAutomatic { get; set; }
 
-    /// <summary>Sinais aceitos deste emissor. Vazio: todos os <c>KW-WORKLOAD-*</c> do catálogo.</summary>
+    /// <summary>Sinais aceitos deste emissor. Vazio: todos os <c>KW-WORKLOAD-*</c> e <c>KW-RUNTIME-*</c> do catálogo.</summary>
     public List<string> AllowedSignals { get; set; } = new();
 
     /// <summary>Réplicas saudáveis que precisam sobrar fora a isolada. Padrão: 1 (nunca a última).</summary>

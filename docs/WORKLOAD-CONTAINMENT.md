@@ -99,7 +99,7 @@ dotnet KestrelWard.Responder.dll verify-audit /caminho/audit.jsonl  # confere a 
 | Salvaguarda | Padrão | Chave |
 |---|---|---|
 | Só planeja, não executa | `DryRun` | `ExecutionMode` (`DryRun` / `Enforce`) |
-| Aprovação humana | `Required` | `Approval` (`Required` / `Automatic`; automático exige também `AllowAutomatic` no emissor) |
+| Aprovação humana | `Required` | `Approval` (`Required` / `Automatic`; automático exige também `AllowAutomatic` no emissor e nunca vale para caso só com sinais `KW-RUNTIME-*`) |
 | Teto de isolamentos | 1 por hora | `MaxContainmentsPerHour` |
 | Nunca a última réplica/revisão saudável | ≥ 1 restante | `MinHealthyRemaining` (por emissor) |
 | Rollback automático | 60 min | `ContainmentTtlMinutes` |
