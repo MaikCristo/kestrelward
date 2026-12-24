@@ -5,6 +5,12 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não lançado]
 
+### Adicionado
+- **Mapa do sistema gerado + gate anti-drift** (`tools/KestrelWard.Map`, stdlib-only, sem mudança no Core): gera
+  `docs/SYSTEM-MAP.md` a partir do código (sinais `KW-*` com metadados, índice de todos os códigos por família,
+  opções/defaults, campos OCSF, famílias do catálogo e grafo de projetos). `mapgen.py --check` falha se o mapa
+  versionado divergir do código; novo job de CI `system-map` roda esse check — o mapa não apodrece. ADR 026.
+
 ## [0.15.0] — 2026-12-24 — Etapa 17: pente-fino Purple Team
 
 Fechamento da Etapa 17. **Core 0.14.0 → 0.15.0** (primeiro bump desde a Etapa 13): os incrementos de inspeção de corpo,
