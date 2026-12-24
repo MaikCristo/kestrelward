@@ -28,8 +28,13 @@ public sealed class BodyInspectionIntegrationTests : IAsyncLifetime
     private IHost _host = null!;
     private HttpClient _client = null!;
     private string? _lastBody;
+    private int _lastFileCount = -1;
 
-    public Task InitializeAsync() => StartAsync(o => o.BodyInspectionEnabled = true);
+    public Task InitializeAsync() => StartAsync(o =>
+    {
+        o.BodyInspectionEnabled = true;
+        o.UploadInspectionEnabled = true;
+    });
 
     public async Task DisposeAsync()
     {
@@ -78,10 +83,60 @@ public sealed class BodyInspectionIntegrationTests : IAsyncLifetime
         (await ReadOcsfAsync()).Should().NotContain("KW-SIG-LLM01");
     }
 
+    [Fact]
+    public async Task DangerousUpload_IsFlaggedButNotBlocked_AndBackendStillReadsIt()
+    {
+        // Arquivo com extensão de script de servidor (web shell clássico).
+        var res = await PostUpload("shell.php", Encoding.UTF8.GetBytes("<?php system($_GET['c']); ?>"));
+
+        // Monitor-only: não bloqueia, mesmo em Enforce; o backend ainda lê o form (EnableBuffering + rebobinagem).
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        _lastFileCount.Should().Be(1);
+
+        var ocsf = await ReadOcsfAsync();
+        ocsf.Should().Contain("\"upload_findings\"");
+        ocsf.Should().Contain("KW-UPLOAD-DANGEROUS-EXT");
+        // Conteúdo PHP é também executável pelos primeiros bytes.
+        ocsf.Should().Contain("KW-UPLOAD-EXECUTABLE-CONTENT");
+    }
+
+    [Fact]
+    public async Task DisguisedExecutable_IsFlaggedByMagicBytes()
+    {
+        // Nome inocente (.png), mas os primeiros bytes são de um executável PE ("MZ").
+        var res = await PostUpload("avatar.png", new byte[] { 0x4D, 0x5A, 0x90, 0x00, 0x03, 0x00 });
+
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var ocsf = await ReadOcsfAsync();
+        ocsf.Should().Contain("KW-UPLOAD-EXECUTABLE-CONTENT");
+        ocsf.Should().NotContain("KW-UPLOAD-DANGEROUS-EXT", ".png não é extensão perigosa; só o conteúdo denuncia");
+    }
+
+    [Fact]
+    public async Task UploadInspectionDisabled_WritesNoUploadFindings()
+    {
+        await Restart(o => o.UploadInspectionEnabled = false);
+
+        var res = await PostUpload("shell.php", Encoding.UTF8.GetBytes("<?php echo 1; ?>"));
+
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        _lastFileCount.Should().Be(1);
+        (await ReadOcsfAsync()).Should().NotContain("KW-UPLOAD");
+    }
+
     private async Task<HttpResponseMessage> Post(string path, string json)
     {
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
         return await _client.PostAsync(path, content);
+    }
+
+    private async Task<HttpResponseMessage> PostUpload(string filename, byte[] content)
+    {
+        using var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        form.Add(file, "file", filename);
+        return await _client.PostAsync("/api/upload", form);
     }
 
     private async Task<string> ReadOcsfAsync()
@@ -125,6 +180,13 @@ public sealed class BodyInspectionIntegrationTests : IAsyncLifetime
                         {
                             using var reader = new StreamReader(ctx.Request.Body);
                             _lastBody = await reader.ReadToEndAsync();
+                            ctx.Response.StatusCode = 200;
+                        });
+                        e.MapPost("/api/upload", async ctx =>
+                        {
+                            // Prova que o backend ainda lê o upload depois da inspeção (EnableBuffering + rebobinagem).
+                            var form = await ctx.Request.ReadFormAsync();
+                            _lastFileCount = form.Files.Count;
                             ctx.Response.StatusCode = 200;
                         });
                     });

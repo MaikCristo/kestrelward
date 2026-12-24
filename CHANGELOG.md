@@ -45,6 +45,15 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   Requisições sem cookie (APIs `Bearer`) são ignoradas, o que evita ruído. Opções `AuthAbuse:CsrfDetectionEnabled`
   (padrão `true`), `CsrfTrustedOrigins`, `CsrfFlagMissingOriginReferer`. API puramente aditiva (verb inalterado).
   +16 testes (343 no total), validados sob o runtime .NET 8 real. ADR 021.
+- **Inspeção de upload na borda** (`UploadInspectionEnabled`, Core): em corpos `multipart/form-data`, o `UploadInspector`
+  examina cada parte de arquivo por **extensão perigosa** (script/executável/conteúdo ativo), **dupla extensão**
+  (`nota.php.jpg`), **conteúdo executável/ativo** pelos primeiros bytes (magic bytes: PE/ELF/Mach-O/classe Java/shebang/
+  PHP e HTML/SVG com script) e **tamanho**. **Opt-in e monitor-only**: só lê os primeiros bytes de cada parte, limita o
+  número de partes e não parseia corpos acima de `MaxUploadBytes` (emite `KW-UPLOAD-OVERSIZE`); os achados vão para o
+  campo OCSF `upload_findings` — **só códigos**, nunca o nome do arquivo ou o conteúdo — e **nunca** entram na decisão
+  de bloqueio (a borda não conhece a política de upload do app). Não é antivírus; é visibilidade. Opções
+  `MaxUploadBytes`, `MaxUploadPartsInspected`, `DangerousUploadExtensions`. API puramente aditiva (verb inalterado).
+  +16 testes (359 no total), validados sob o runtime .NET 8 real. ADR 022.
 
 ## [Etapa 16] — 2026-12-23 (SOC: correlação, dashboard e SIEM; sem mudança no pacote Core)
 

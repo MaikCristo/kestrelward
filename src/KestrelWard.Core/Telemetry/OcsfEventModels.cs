@@ -288,6 +288,15 @@ public sealed record OcsfDetection(
     /// </summary>
     [JsonPropertyName("response_findings")]
     public IReadOnlyList<string> ResponseFindings { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Etapa 17: achados da inspeção de <b>upload</b> (<c>multipart/form-data</c>): extensão perigosa, dupla extensão,
+    /// conteúdo executável/ativo pelos primeiros bytes, tamanho. <b>Somente monitoramento</b>: não altera a decisão de
+    /// bloqueio. Carrega só o código do achado (nunca o nome do arquivo nem o conteúdo). Vazio quando a inspeção de
+    /// upload está desligada.
+    /// </summary>
+    [JsonPropertyName("upload_findings")]
+    public IReadOnlyList<string> UploadFindings { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>

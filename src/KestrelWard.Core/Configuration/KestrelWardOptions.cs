@@ -217,6 +217,41 @@ public sealed class KestrelWardOptions
     public int MaxResponseInspectionBytes { get; set; } = 32 * 1024;
 
     /// <summary>
+    /// Etapa 17: habilita a inspeção de <b>uploads</b> (<c>multipart/form-data</c>): extensão perigosa, dupla extensão,
+    /// conteúdo executável/ativo pelos primeiros bytes e tamanho. Padrão: <c>false</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para><b>Somente monitoramento:</b> os achados (só códigos, nunca o nome do arquivo ou o conteúdo) vão para o
+    /// campo OCSF <c>upload_findings</c> e <b>nunca</b> entram na decisão de bloqueio — a borda não conhece a política
+    /// de upload do app. É um sinal para o operador, não um antivírus.</para>
+    /// <para><b>Custo:</b> opt-in; só lê os primeiros bytes de cada parte e limita o número de partes
+    /// (<see cref="MaxUploadPartsInspected"/>); corpos acima de <see cref="MaxUploadBytes"/> não são parseados.</para>
+    /// </remarks>
+    public bool UploadInspectionEnabled { get; set; }
+
+    /// <summary>
+    /// Etapa 17: limite do corpo multipart. Acima dele, emite <c>KW-UPLOAD-OVERSIZE</c> e <b>não</b> parseia (não lê um
+    /// corpo gigante na borda). Padrão: 16&#160;MiB. Limitado a [64&#160;KiB, 256&#160;MiB].
+    /// </summary>
+    public long MaxUploadBytes { get; set; } = 16L * 1024 * 1024;
+
+    /// <summary>Etapa 17: teto de partes de arquivo inspecionadas por requisição. Padrão: 64. Limitado a [1, 1024].</summary>
+    public int MaxUploadPartsInspected { get; set; } = 64;
+
+    /// <summary>
+    /// Etapa 17: extensões (com ponto, minúsculas) tratadas como perigosas em nomes de arquivo enviados. O padrão cobre
+    /// scripts de servidor, executáveis e conteúdo ativo (HTML/SVG). Ajuste para a sua aplicação.
+    /// </summary>
+    public List<string> DangerousUploadExtensions { get; set; } = new()
+    {
+        ".php", ".php3", ".php4", ".php5", ".php7", ".phtml", ".pht", ".phar",
+        ".jsp", ".jspx", ".jspf", ".jsw", ".jsv", ".asp", ".aspx", ".ascx", ".ashx", ".asmx", ".cer",
+        ".cfm", ".shtml", ".exe", ".dll", ".com", ".scr", ".msi", ".bat", ".cmd", ".sh", ".bash",
+        ".ps1", ".psm1", ".vbs", ".wsf", ".jar", ".war", ".py", ".pl", ".rb", ".cgi",
+        ".svg", ".html", ".htm", ".xhtml", ".htaccess",
+    };
+
+    /// <summary>
     /// Etapa 5: habilita a pontuação pelo motor de detecção de anomalias (ex.: modelo ONNX via
     /// <c>KestrelWard.Detection.Onnx</c>). Padrão: <c>true</c>. Sem um backend concreto registrado, o motor fica
     /// inerte. É somente detecção/telemetria — não altera decisões de bloqueio.

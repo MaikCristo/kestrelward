@@ -42,7 +42,7 @@ Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fo
 | Vazamento de segredo no Git / bundle frontend | 🟡 CodeGuard (SAST) no CI | ⚪ fora de runtime (é CI/SCM) | 🟡 reforçar **gitleaks + scan de bundle** no CI |
 | Permissões abertas em bucket/DB | ❌ | ⚪ é postura de nuvem (IaC/CSPM), não borda | ⚪ **checagem de postura** (script multi-nuvem, opt-in) |
 | Headers de segurança / CORS mal configurado | ❌ | ✅ **inspeção de resposta** (`ResponseInspectionEnabled`): CORS curinga+credenciais e divulgação de versão viram `response_findings` (alerta) | ✅ Etapa 17 (monitor/alerta) |
-| Upload malicioso | 🟡 `workload` web shell (hit pós-upload) | ✅ `a05-webshell`; 🟡 não inspeciona conteúdo do upload | 🟡 **regras de upload** (extensão/magic bytes/tamanho) |
+| Upload malicioso | 🟡 `workload` web shell (hit pós-upload) | ✅ **inspeção de upload** (`UploadInspectionEnabled`): em `multipart/form-data`, extensão perigosa/dupla extensão/conteúdo executável-ativo pelos magic bytes/tamanho viram `upload_findings` (monitor); + `a05-webshell` no hit pós-upload | ✅ Etapa 17 (monitor) |
 | CSRF | ❌ | ✅ **sinal CSRF** (`KW-AUTH-CSRF`): mutação cross-origin com cookie de sessão e `Origin`/`Referer` não confiável vira alerta (só visibilidade; nunca pontua/bloqueia a vítima) | ✅ Etapa 17 (alerta) |
 | SCA (dependências desatualizadas) | n/a | 🟡 `dotnet list --vulnerable` manual | ❌ **job SCA** no CI (.NET + pip) |
 | Vazamento de stack trace / segredo em erros | ❌ | ✅ **inspeção de resposta** (`ResponseInspectionEnabled`): stack-trace e formatos de segredo nos 1ºs bytes da resposta viram `response_findings` (alerta, sem logar o valor) | ✅ Etapa 17 (monitor/alerta) |
@@ -85,7 +85,9 @@ Ordem proposta (do maior valor/menor risco ao mais integrado):
 4. **Sinal CSRF** ✅ *(feito, Etapa 17)* — mutação (POST/PUT/PATCH/DELETE) com **cookie de sessão** e `Origin`/`Referer`
    fora da origem da aplicação → `KW-AUTH-CSRF`. **Só alerta**: a requisição parte do navegador da vítima, então a
    borda nunca pontua nem bloqueia (seria punir a vítima); a defesa real é o `SameSite` e o antiforgery do app.
-5. **Regras de upload** — extensão/magic-bytes/tamanho em rotas de upload.
+5. **Regras de upload** ✅ *(feito, Etapa 17)* — em `multipart/form-data`, `UploadInspector` examina cada parte de
+   arquivo por extensão perigosa, dupla extensão, conteúdo executável/ativo (magic bytes dos 1ºs bytes) e tamanho →
+   `upload_findings` (OCSF). **Opt-in e monitor-only** (só código, nunca o nome/conteúdo); não é antivírus.
 6. **Cenários Red** que faltam (mass-assignment no corpo, bypass de pagamento/webhook, race de cupom, valor negativo):
    provam **as travas do app**, com o lab exercendo a lógica — honestidade: a borda dá o sinal, o app decide.
 7. **CI**: job **SCA** (.NET + pip) e **gitleaks**; e o **conserto dos 57 testes que falham só no Linux** (a CI está
