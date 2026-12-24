@@ -58,6 +58,15 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   (`dotnet list package --vulnerable --include-transitive`, falha se houver advisory), **SCA pip** (`pip-audit` nos
   três `requirements.txt`) e **gitleaks** (varredura de segredos com allowlist estreita só para tokens sintéticos do
   projeto; marcadores PEM em testes/detector usam `gitleaks:allow` inline). Novo `.gitleaks.toml`. ADR 023.
+- **Cenários Red de lógica de negócio** (`tools/KestrelWard.Adversary`, sem mudança no Core): quatro ataques que a
+  borda **não decide sozinha** — mass-assignment no corpo, valor/quantidade negativos, race de cupom e bypass de
+  webhook de pagamento. `applogic_campaign.py` monta as sondas (só marcadores `kw-synthetic-*`); `lab_backend.py`
+  ganha os endpoints com **as travas do app** (força `role=user`, rejeita valor negativo, uso único de cupom, verifica
+  HMAC do PSP) e registra um marcador `applock` no hits-log; `applogic_proof.py` cruza offline os registros + hits-log
+  + OCSF e afirma, por cenário, que **a trava do app segurou** e, onde cabe, que **o sinal da borda disparou**
+  (mass-assignment → `KW-SIG-MASSASSIGN`). Modo CLI `adversary.py --mode applogic` (exige grant assinado com as quatro
+  técnicas novas, registradas em `scope_grant`). Honestidade: verde ≠ "a borda bloqueou lógica de negócio" — a borda
+  dá visibilidade, o app decide. +24 testes (119 na suíte do Adversary). ADR 024.
 
 ### Corrigido (CI)
 - **Job `python-syntax` defasado**: usava lista fixa de pastas e não validava `Analyst`, `Soc` nem `ThreatIntel`.

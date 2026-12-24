@@ -24,6 +24,7 @@ quiser um valor fixo para depurar passa por variável de ambiente (KW_LAB_PASSWO
 from __future__ import annotations
 
 import argparse
+import hashlib
 import hmac
 import json
 import os
@@ -100,7 +101,89 @@ def _status_for(method: str, path: str, authorization: str, body: bytes, lab: La
     return 404
 
 
-def make_handler(hits_log: Path | None, lock: threading.Lock, lab: LabSecrets):
+def _load_json(body: bytes) -> dict | None:
+    try:
+        data = json.loads(body or b"{}")
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def business_response(
+    method: str,
+    path: str,
+    body: bytes,
+    headers,
+    store: dict,
+    store_lock: threading.Lock,
+    lab: LabSecrets,
+) -> tuple[int, str] | None:
+    """
+    Endpoints de LÓGICA DE NEGÓCIO (Etapa 17), com as travas que são do APP — não da borda. Cada um devolve
+    `(status, applock)`, onde `applock` é o marcador honesto do que a trava do app fez (vai para o hits-log; o
+    `applogic_proof.py` o lê para provar que a trava segurou). Devolve `None` quando a rota não é de negócio.
+
+    A borda (KestrelWard) pode SINALIZAR alguns desses ataques (ex.: mass-assignment vira assinatura no corpo), mas
+    quem DECIDE é o app: a borda não conhece o preço certo, a regra do cupom nem a chave do PSP.
+    """
+    rstrip = path.rstrip("/")
+
+    # Mass-assignment: o cadastro ignora qualquer campo privilegiado no corpo e força role=user.
+    if method == "POST" and rstrip == "/api/register":
+        data = _load_json(body)
+        if data is None:
+            return (400, "register:bad_json")
+        privileged = any(k.lower() in ("role", "roles", "is_admin", "isadmin", "admin") for k in data.keys())
+        # A trava: o papel do novo usuário é SEMPRE 'user', não importa o que veio no corpo.
+        return (200, "mass_assignment:forced_role_user" if privileged else "register:ok")
+
+    # Valor negativo/absurdo: o pedido valida quantidade e preço; a borda não sabe o preço certo.
+    if method == "POST" and rstrip == "/api/orders":
+        data = _load_json(body)
+        if data is None:
+            return (400, "orders:bad_json")
+        qty = data.get("quantity")
+        price = data.get("price")
+        bad_qty = not isinstance(qty, int) or isinstance(qty, bool) or qty <= 0
+        bad_price = price is not None and (isinstance(price, bool) or not isinstance(price, (int, float)) or price < 0)
+        if bad_qty or bad_price:
+            return (400, "negative_value:rejected")
+        return (201, "orders:created")
+
+    # Race de cupom: uso ÚNICO garantido pelo app (lock + estado), não pela borda.
+    if method == "POST" and rstrip == "/api/coupons/redeem":
+        data = _load_json(body)
+        if data is None or not isinstance(data.get("code"), str) or not data["code"]:
+            return (400, "coupon:bad_request")
+        code = data["code"]
+        with store_lock:
+            used = store.setdefault("coupons", set())
+            if code in used:
+                return (409, "coupon:already_used")
+            used.add(code)
+            return (200, "coupon:redeemed")
+
+    # Bypass de pagamento: o webhook exige assinatura HMAC válida do PSP (chave sintética do lab).
+    if method == "POST" and rstrip == "/api/payments/webhook":
+        provided = headers.get("X-KW-Signature", "") if headers is not None else ""
+        expected = hmac.new(lab.signature.encode(), body, hashlib.sha256).hexdigest()
+        if isinstance(provided, str) and hmac.compare_digest(provided, expected):
+            return (200, "webhook:verified")
+        return (401, "payment_webhook:bad_signature")
+
+    return None
+
+
+def make_handler(
+    hits_log: Path | None,
+    lock: threading.Lock,
+    lab: LabSecrets,
+    store: dict | None = None,
+    store_lock: threading.Lock | None = None,
+):
+    effective_store = store if store is not None else {}
+    effective_store_lock = store_lock if store_lock is not None else threading.Lock()
+
     class LabHandler(BaseHTTPRequestHandler):
         server_version = "KestrelWardLab/1.0"
 
@@ -108,7 +191,14 @@ def make_handler(hits_log: Path | None, lock: threading.Lock, lab: LabSecrets):
             parts = urlsplit(self.path)
             length = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(min(length, 64 * 1024)) if length > 0 else b""
-            status = _status_for(self.command, parts.path, self.headers.get("Authorization", ""), body, lab)
+
+            applock: str | None = None
+            business = business_response(
+                self.command, parts.path, body, self.headers, effective_store, effective_store_lock, lab)
+            if business is not None:
+                status, applock = business
+            else:
+                status = _status_for(self.command, parts.path, self.headers.get("Authorization", ""), body, lab)
 
             payload = b'{"ok":true}' if status < 400 else b'{"error":"denied"}'
             self.send_response(status)
@@ -125,6 +215,7 @@ def make_handler(hits_log: Path | None, lock: threading.Lock, lab: LabSecrets):
                     "path": parts.path,
                     "status": status,
                     "probe_id": probe,
+                    "applock": applock,
                 }
                 with lock, hits_log.open("a", encoding="utf-8") as fh:
                     fh.write(json.dumps(record) + "\n")
@@ -147,7 +238,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.hits_log is not None:
         args.hits_log.parent.mkdir(parents=True, exist_ok=True)
 
-    server = ThreadingHTTPServer((BIND_HOST, args.port), make_handler(args.hits_log, threading.Lock(), LabSecrets.from_env_or_random()))
+    server = ThreadingHTTPServer(
+        (BIND_HOST, args.port),
+        make_handler(args.hits_log, threading.Lock(), LabSecrets.from_env_or_random(), {}, threading.Lock()))
     print(f"[lab_backend] ouvindo em http://{BIND_HOST}:{args.port} (somente loopback)", flush=True)
     try:
         server.serve_forever()

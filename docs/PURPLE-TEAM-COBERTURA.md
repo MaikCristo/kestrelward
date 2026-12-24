@@ -25,10 +25,10 @@ Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fo
 |-------|-----------|------------------------|----------|
 | Enumeração de `/admin`, rotas de recon | ✅ `signature`/recon | ✅ `a05-recon-paths`, `a05-scanner-ua` | ✅ |
 | IDOR/BOLA (IDs sequenciais na URL/JSON) | ✅ `auth_campaign.api_enumeration` | ✅ **sinal BOLA dedicado** (`KW-API-BOLA`): corrida de IDs *consecutivos* com resposta negada, mais específico que a enumeração por volume; pontua o ator sem bloquear sozinho | ✅ Etapa 17 |
-| Injeção de campo privilegiado (`admin`/`premium`) no cadastro | 🟡 forja JWT `role:admin`; não testa mass-assignment no corpo | ✅ `a04-mass-assignment` | ❌ **cenário Red** de mass-assignment |
-| Valores negativos (`-1` item), preço adulterado | ❌ | ⚪ é lógica de negócio (a borda não sabe o preço certo) | ⚪ **sinal de anomalia** (qtd negativa/absurda) + gancho |
-| Bypass de pagamento (webhook/Pix falso) | ❌ | ⚪ exige validar assinatura do PSP (lógica do app) | ⚪ **cenário Red** + guia de verificação de webhook |
-| Abuso de cupom em paralelo (Race Condition) | ❌ | ⚪ concorrência é no app/DB; a borda não serializa | ⚪ **cenário Red** (prova a trava do app) + sinal de rajada |
+| Injeção de campo privilegiado (`admin`/`premium`) no cadastro | ✅ `applogic_campaign.mass_assignment` (Etapa 17) | ✅ `a04-mass-assignment` sinaliza no corpo | ✅ Etapa 17: a **borda sinaliza** (`KW-SIG-MASSASSIGN`) e o **app força `role=user`** — provado offline por `applogic_proof` |
+| Valores negativos (`-1` item), preço adulterado | ✅ `applogic_campaign.negative_value` (Etapa 17) | ⚪ é lógica de negócio (a borda não sabe o preço certo) | ✅ Etapa 17: a **trava do app** rejeita (400) — provado; a borda não decide |
+| Bypass de pagamento (webhook/Pix falso) | ✅ `applogic_campaign.payment_webhook` (Etapa 17) | ⚪ exige validar assinatura do PSP (lógica do app) | ✅ Etapa 17: o **app verifica o HMAC do PSP** e rejeita a assinatura forjada (401) — provado |
+| Abuso de cupom em paralelo (Race Condition) | ✅ `applogic_campaign.coupon_race` (Etapa 17) | ⚪ concorrência é no app/DB; a borda não serializa | ✅ Etapa 17: o **uso único é do app** — provado (1ª redenção 200, repetições 409) |
 | Força-bruta de códigos (OTP/cupom) | 🟡 brute-force de auth | ✅ rate limiting + `KW-AUTH-BRUTEFORCE` | 🟡 estender a **rotas de código/cupom** |
 | Prompt Injection direto/indireto em endpoints de IA | 🟡 cenário Red pende | ✅ **guarda de entrada no analista** (`prompt_guard`) + **família de borda** `KW-SIG-LLM01` sobre o corpo (`BodyInspectionEnabled`, monitor-only), Etapa 17 | 🟡 falta cenário Red |
 
@@ -88,8 +88,11 @@ Ordem proposta (do maior valor/menor risco ao mais integrado):
 5. **Regras de upload** ✅ *(feito, Etapa 17)* — em `multipart/form-data`, `UploadInspector` examina cada parte de
    arquivo por extensão perigosa, dupla extensão, conteúdo executável/ativo (magic bytes dos 1ºs bytes) e tamanho →
    `upload_findings` (OCSF). **Opt-in e monitor-only** (só código, nunca o nome/conteúdo); não é antivírus.
-6. **Cenários Red** que faltam (mass-assignment no corpo, bypass de pagamento/webhook, race de cupom, valor negativo):
-   provam **as travas do app**, com o lab exercendo a lógica — honestidade: a borda dá o sinal, o app decide.
+6. **Cenários Red de lógica de negócio** ✅ *(feito, Etapa 17)* — `applogic_campaign` (mass-assignment no corpo,
+   valor negativo, race de cupom, bypass de webhook) exercendo o lab (`lab_backend` com as travas do app e marcador
+   `applock` no hits-log); `applogic_proof` cruza registros + hits-log + OCSF e afirma, por cenário, que **a trava do
+   app segurou** e, onde cabe, **o sinal da borda disparou**. Modo CLI `adversary.py --mode applogic` (exige grant com
+   as 4 técnicas). Honestidade: a borda dá o sinal, o app decide — verde ≠ "a borda bloqueou lógica de negócio".
 7. **CI** ✅ *(feito, Etapa 17)* — jobs **SCA .NET** (`dotnet list --vulnerable`, diretos+transitivos), **SCA pip**
    (`pip-audit` nos requirements) e **gitleaks** (allowlist só p/ tokens sintéticos; marcadores PEM em testes/detector
    usam `gitleaks:allow`). O job `python-syntax` deixou de usar lista fixa (estava defasado: faltavam Analyst/Soc/

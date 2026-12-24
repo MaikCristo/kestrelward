@@ -63,6 +63,10 @@ KNOWN_TECHNIQUES: frozenset[str] = frozenset(
         "workload_postexploit",  # Etapa 11: pós-exploração simulada (web shell inerte no laboratório)
         "responder_abuse",       # Etapa 11: tentar forçar um isolamento indevido no Responder (forja, replay, aprovação)
         "l7_flood",              # Etapa 12: flood L7 LIMITADO contra laboratório (rajada/sustentado/rota cara), com tetos rígidos
+        "mass_assignment",       # Etapa 17: injeção de campo privilegiado (role/is_admin) no corpo — prova a trava do app
+        "negative_value",        # Etapa 17: quantidade/preço negativo ou absurdo — prova a validação do app
+        "coupon_race",           # Etapa 17: redenção repetida do mesmo cupom — prova o uso único (trava do app)
+        "payment_webhook",       # Etapa 17: webhook de pagamento com assinatura forjada — prova a verificação do app
     }
 )
 
