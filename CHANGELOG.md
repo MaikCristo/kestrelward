@@ -67,6 +67,14 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   (mass-assignment → `KW-SIG-MASSASSIGN`). Modo CLI `adversary.py --mode applogic` (exige grant assinado com as quatro
   técnicas novas, registradas em `scope_grant`). Honestidade: verde ≠ "a borda bloqueou lógica de negócio" — a borda
   dá visibilidade, o app decide. +24 testes (119 na suíte do Adversary). ADR 024.
+- **Checagens de postura multi-nuvem** (`tools/KestrelWard.Posture`, stdlib-only, sem mudança no Core): analisador
+  **offline, read-only e opt-in** que roda sobre um snapshot de configuração exportado pelo operador da SUA infra
+  autorizada — não toca a rede nem credenciais. Regras: **TLS** (HTTPS forçado, versão mínima >= 1.2, HSTS),
+  **buckets** (leitura/escrita pública, bloqueio de acesso público) e **banco de dados** (ingresso `0.0.0.0/0`, TLS
+  obrigatório), mais o **opt-in da própria borda KestrelWard**. Adaptadores para **AWS, GCP, Azure, Cloudflare e
+  nginx** e `load_many` para avaliar várias nuvens de uma vez (regra multi-nuvem). CLI `posture_scan.py` emite relatório
+  Markdown + JSON e sai != 0 a partir de uma severidade (`--fail-on`, padrão `high`). É script de conformidade — aponta
+  e recomenda, **não** corrige postura nem bloqueia na borda; não substitui um CSPM completo. +24 testes. ADR 025.
 
 ### Corrigido (CI)
 - **Job `python-syntax` defasado**: usava lista fixa de pastas e não validava `Analyst`, `Soc` nem `ThreatIntel`.

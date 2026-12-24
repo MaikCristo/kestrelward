@@ -40,7 +40,7 @@ Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fo
 | SSRF / OAST / XXE / deserialização / log4shell | ✅ | ✅ `a10-*`, `a05-xxe`, `a08-*`, `a06-jndi` | ✅ |
 | Exposição de `.env`/dotfiles e arquivos sensíveis | ✅ | ✅ `a01-sensitive-files`, `a01-traversal` | ✅ |
 | Vazamento de segredo no Git / bundle frontend | 🟡 CodeGuard (SAST) no CI | ⚪ fora de runtime (é CI/SCM) | ✅ **job gitleaks** no CI (allowlist só p/ tokens sintéticos); scan de bundle frontend fica p/ quando houver um |
-| Permissões abertas em bucket/DB | ❌ | ⚪ é postura de nuvem (IaC/CSPM), não borda | ⚪ **checagem de postura** (script multi-nuvem, opt-in) |
+| Permissões abertas em bucket/DB | ⚪ é postura de nuvem (IaC/CSPM), não borda | ✅ `KestrelWard.Posture` (opt-in, offline, read-only): bucket público (leitura/escrita), bloqueio público desligado, DB com ingresso `0.0.0.0/0` ou sem TLS — AWS/GCP/Azure | ✅ Etapa 17 (aponta e recomenda; não corrige nem bloqueia) |
 | Headers de segurança / CORS mal configurado | ❌ | ✅ **inspeção de resposta** (`ResponseInspectionEnabled`): CORS curinga+credenciais e divulgação de versão viram `response_findings` (alerta) | ✅ Etapa 17 (monitor/alerta) |
 | Upload malicioso | 🟡 `workload` web shell (hit pós-upload) | ✅ **inspeção de upload** (`UploadInspectionEnabled`): em `multipart/form-data`, extensão perigosa/dupla extensão/conteúdo executável-ativo pelos magic bytes/tamanho viram `upload_findings` (monitor); + `a05-webshell` no hit pós-upload | ✅ Etapa 17 (monitor) |
 | CSRF | ❌ | ✅ **sinal CSRF** (`KW-AUTH-CSRF`): mutação cross-origin com cookie de sessão e `Origin`/`Referer` não confiável vira alerta (só visibilidade; nunca pontua/bloqueia a vítima) | ✅ Etapa 17 (alerta) |
@@ -63,7 +63,7 @@ Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fo
 |-----------|--------|----------|
 | Red Team com allowlist de alvos + kill-switch | ✅ `scope_guard` (allowlist assinada) + kill-switch | ✅ |
 | Não causar indisponibilidade real em prod | ✅ regras CLAUDE.md + escopo; flood só no lab | ✅ |
-| TLS ativo | ❌ não há checagem automatizada | ❌ **checagem de postura TLS** (opt-in) |
+| TLS ativo | ✅ `KestrelWard.Posture` checa HTTPS forçado, versão mínima >= 1.2 e HSTS em AWS/GCP/Azure/Cloudflare/nginx (opt-in) | ✅ Etapa 17 |
 | Retenção/exclusão de dados funcionando | 🟡 TTL de canary; sem teste de retenção/exclusão | ❌ **prova de retenção** |
 | Avisos de transparência de IA | 🟡 `EngagementLabeling` é só telemetria | 🟡 documentar + cabeçalho opcional de transparência |
 
@@ -98,8 +98,12 @@ Ordem proposta (do maior valor/menor risco ao mais integrado):
    usam `gitleaks:allow`). O job `python-syntax` deixou de usar lista fixa (estava defasado: faltavam Analyst/Soc/
    ThreatIntel) e passou a varrer `tools`+`ml-pipeline` por `find` — 62 arquivos. O gate .NET em si (regex
    `NonBacktracking` que estourava no .NET 8) já havia sido reverdecido no PR #20.
-8. **Checagens de postura** (opt-in, multi-nuvem): TLS ativo, buckets/DB sem permissão aberta — como script de
-   conformidade, não como bloqueio de borda.
+8. **Checagens de postura** ✅ *(feito, Etapa 17)* — `tools/KestrelWard.Posture` (stdlib-only, sem mudança no Core):
+   analisador **offline, read-only e opt-in** sobre um snapshot de configuração que o operador exporta da SUA infra
+   autorizada. Regras: TLS (HTTPS forçado, versão mínima >= 1.2, HSTS), buckets (leitura/escrita pública, bloqueio
+   público) e DB (ingresso `0.0.0.0/0`, TLS obrigatório), mais o opt-in da própria borda KestrelWard. Adaptadores
+   multi-nuvem: **AWS, GCP, Azure, Cloudflare e nginx**; `load_many` avalia várias nuvens de uma vez. É script de
+   conformidade, **não** bloqueio de borda — aponta e recomenda; não substitui um CSPM completo. ADR 025.
 
 ## Plano de validação ponta-a-ponta (a detalhar na implementação)
 
