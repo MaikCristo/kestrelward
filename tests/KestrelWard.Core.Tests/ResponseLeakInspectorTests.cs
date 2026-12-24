@@ -40,7 +40,7 @@ public sealed class ResponseLeakInspectorTests
     public void DetectsSecretShapes_WithoutLeakingValue()
     {
         var awsKey = "AKIA" + new string('A', 16);
-        var privateKeyHeader = "-----BEGIN PRIVATE KEY-----";
+        var privateKeyHeader = "-----BEGIN PRIVATE KEY-----"; // gitleaks:allow — marcador sintético, não é chave real
         var jwt = "eyJ" + new string('a', 14) + ".eyJ" + new string('b', 14) + "." + new string('c', 14);
 
         foreach (var body in new[] { $"{{\"k\":\"{awsKey}\"}}", privateKeyHeader, jwt })

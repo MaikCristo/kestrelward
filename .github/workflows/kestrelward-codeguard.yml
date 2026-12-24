@@ -44,14 +44,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate Python syntax (Adversary, McpServer, CodeGuard, CLI, ML)
+      - name: Validate Python syntax (todas as pastas de tools + ml)
+        # Usa find em vez de lista fixa: pega automaticamente toda pasta nova (Analyst, Soc, ThreatIntel…)
+        # e não fica defasado quando um tool é adicionado.
         run: |
-          python -m py_compile \
-            tools/KestrelWard.Adversary/*.py \
-            tools/KestrelWard.McpServer/*.py \
-            tools/KestrelWard.CodeGuard/*.py \
-            tools/KestrelWard.Cli/*.py \
-            ml-pipeline/*.py
+          find tools ml-pipeline -name '*.py' -not -path '*/__pycache__/*' -print0 \
+            | xargs -0 -r python -m py_compile
+          echo "Sintaxe Python validada em todos os arquivos."
 
   codeguard-sast:
     name: KestrelWard.CodeGuard (OWASP/CWE Static Scan)
@@ -78,3 +77,65 @@ jobs:
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: codeguard-results.sarif
+
+  dotnet-sca:
+    name: SCA (.NET — pacotes vulneráveis)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore KestrelWard.sln
+
+      - name: Audit pacotes vulneráveis (diretos + transitivos)
+        run: |
+          dotnet list KestrelWard.sln package --vulnerable --include-transitive 2>&1 | tee audit.txt
+          # dotnet list sai com 0 mesmo havendo vulnerabilidades; a URL de advisory é o marcador determinístico.
+          if grep -q "github.com/advisories" audit.txt; then
+            echo "::error::Pacotes NuGet vulneráveis encontrados (ver tabela acima)."
+            exit 1
+          fi
+          echo "Nenhum pacote NuGet vulnerável."
+
+  pip-sca:
+    name: SCA (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-audit
+        run: python -m pip install --disable-pip-version-check pip-audit
+
+      - name: Audit requirements (falha se houver dependência vulnerável)
+        run: |
+          pip-audit -r ml-pipeline/requirements.txt
+          pip-audit -r tools/KestrelWard.Adversary/requirements.txt
+          pip-audit -r tools/KestrelWard.McpServer/requirements.txt
+
+  gitleaks:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # gitleaks-action é gratuito para repositórios públicos de conta pessoal; organizações precisam de GITLEAKS_LICENSE.
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml

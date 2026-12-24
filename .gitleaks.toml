@@ -1,0 +1,17 @@
+# Configuração do gitleaks para o KestrelWard.
+# Estende o conjunto de regras PADRÃO do gitleaks e adiciona uma allowlist estreita APENAS para os tokens
+# SINTÉTICOS do projeto (canários e placeholders de teste). Segredos reais nunca entram no repositório — é
+# governança do projeto; marcadores pontuais em testes/detector usam o comentário inline `gitleaks:allow`.
+title = "KestrelWard gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Tokens sintéticos e de teste do KestrelWard — nunca segredos reais."
+regexes = [
+  '''kw_canary_[A-Za-z0-9_]+''',
+  '''kw-test-[0-9a-f]+''',
+  '''\{\{CANARY_TOKEN\}\}''',
+  '''\{\{CANARY_KEY_ID\}\}''',
+]

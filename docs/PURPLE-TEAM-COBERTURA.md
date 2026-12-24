@@ -39,12 +39,12 @@ Legenda: ✅ coberto · 🟡 parcial · ❌ lacuna (vamos implementar) · ⚪ fo
 | SQLi / XSS / CMDi / SSTI / NoSQLi / LDAPi / XPathi | ✅ `signature_corpus` | ✅ famílias `a03-*` | ✅ |
 | SSRF / OAST / XXE / deserialização / log4shell | ✅ | ✅ `a10-*`, `a05-xxe`, `a08-*`, `a06-jndi` | ✅ |
 | Exposição de `.env`/dotfiles e arquivos sensíveis | ✅ | ✅ `a01-sensitive-files`, `a01-traversal` | ✅ |
-| Vazamento de segredo no Git / bundle frontend | 🟡 CodeGuard (SAST) no CI | ⚪ fora de runtime (é CI/SCM) | 🟡 reforçar **gitleaks + scan de bundle** no CI |
+| Vazamento de segredo no Git / bundle frontend | 🟡 CodeGuard (SAST) no CI | ⚪ fora de runtime (é CI/SCM) | ✅ **job gitleaks** no CI (allowlist só p/ tokens sintéticos); scan de bundle frontend fica p/ quando houver um |
 | Permissões abertas em bucket/DB | ❌ | ⚪ é postura de nuvem (IaC/CSPM), não borda | ⚪ **checagem de postura** (script multi-nuvem, opt-in) |
 | Headers de segurança / CORS mal configurado | ❌ | ✅ **inspeção de resposta** (`ResponseInspectionEnabled`): CORS curinga+credenciais e divulgação de versão viram `response_findings` (alerta) | ✅ Etapa 17 (monitor/alerta) |
 | Upload malicioso | 🟡 `workload` web shell (hit pós-upload) | ✅ **inspeção de upload** (`UploadInspectionEnabled`): em `multipart/form-data`, extensão perigosa/dupla extensão/conteúdo executável-ativo pelos magic bytes/tamanho viram `upload_findings` (monitor); + `a05-webshell` no hit pós-upload | ✅ Etapa 17 (monitor) |
 | CSRF | ❌ | ✅ **sinal CSRF** (`KW-AUTH-CSRF`): mutação cross-origin com cookie de sessão e `Origin`/`Referer` não confiável vira alerta (só visibilidade; nunca pontua/bloqueia a vítima) | ✅ Etapa 17 (alerta) |
-| SCA (dependências desatualizadas) | n/a | 🟡 `dotnet list --vulnerable` manual | ❌ **job SCA** no CI (.NET + pip) |
+| SCA (dependências desatualizadas) | n/a | ✅ **job SCA** no CI: `dotnet list --vulnerable` (.NET, diretos+transitivos) + `pip-audit` (requirements Python) como gate de merge | ✅ Etapa 17 |
 | Vazamento de stack trace / segredo em erros | ❌ | ✅ **inspeção de resposta** (`ResponseInspectionEnabled`): stack-trace e formatos de segredo nos 1ºs bytes da resposta viram `response_findings` (alerta, sem logar o valor) | ✅ Etapa 17 (monitor/alerta) |
 
 ## Categoria 3 — Detecção e Bloqueio em Tempo Real
@@ -90,9 +90,11 @@ Ordem proposta (do maior valor/menor risco ao mais integrado):
    `upload_findings` (OCSF). **Opt-in e monitor-only** (só código, nunca o nome/conteúdo); não é antivírus.
 6. **Cenários Red** que faltam (mass-assignment no corpo, bypass de pagamento/webhook, race de cupom, valor negativo):
    provam **as travas do app**, com o lab exercendo a lógica — honestidade: a borda dá o sinal, o app decide.
-7. **CI**: job **SCA** (.NET + pip) e **gitleaks**; e o **conserto dos 57 testes que falham só no Linux** (a CI está
-   vermelha desde o merge #17 — o gate está, na prática, desligado; isso é prioridade de segurança do nosso próprio
-   sistema, pois regressões entram sem barreira).
+7. **CI** ✅ *(feito, Etapa 17)* — jobs **SCA .NET** (`dotnet list --vulnerable`, diretos+transitivos), **SCA pip**
+   (`pip-audit` nos requirements) e **gitleaks** (allowlist só p/ tokens sintéticos; marcadores PEM em testes/detector
+   usam `gitleaks:allow`). O job `python-syntax` deixou de usar lista fixa (estava defasado: faltavam Analyst/Soc/
+   ThreatIntel) e passou a varrer `tools`+`ml-pipeline` por `find` — 62 arquivos. O gate .NET em si (regex
+   `NonBacktracking` que estourava no .NET 8) já havia sido reverdecido no PR #20.
 8. **Checagens de postura** (opt-in, multi-nuvem): TLS ativo, buckets/DB sem permissão aberta — como script de
    conformidade, não como bloqueio de borda.
 

@@ -54,6 +54,14 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   de bloqueio (a borda não conhece a política de upload do app). Não é antivírus; é visibilidade. Opções
   `MaxUploadBytes`, `MaxUploadPartsInspected`, `DangerousUploadExtensions`. API puramente aditiva (verb inalterado).
   +16 testes (359 no total), validados sob o runtime .NET 8 real. ADR 022.
+- **CI endurecida — SCA + segredos (gate de merge)**: o workflow ganhou três jobs novos — **SCA .NET**
+  (`dotnet list package --vulnerable --include-transitive`, falha se houver advisory), **SCA pip** (`pip-audit` nos
+  três `requirements.txt`) e **gitleaks** (varredura de segredos com allowlist estreita só para tokens sintéticos do
+  projeto; marcadores PEM em testes/detector usam `gitleaks:allow` inline). Novo `.gitleaks.toml`. ADR 023.
+
+### Corrigido (CI)
+- **Job `python-syntax` defasado**: usava lista fixa de pastas e não validava `Analyst`, `Soc` nem `ThreatIntel`.
+  Passou a varrer `tools` + `ml-pipeline` por `find` (62 arquivos), à prova de novas pastas.
 
 ## [Etapa 16] — 2026-12-23 (SOC: correlação, dashboard e SIEM; sem mudança no pacote Core)
 
