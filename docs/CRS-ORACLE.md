@@ -12,7 +12,7 @@ Coraza). Decisão e arquitetura em [ADR 029](adr/029-paridade-plena-sidecar-go.m
 |---|---|
 | Lado .NET — contrato `ICrsOracle`, cliente HTTP fail-open, registro no DI | **feito e testado** (Etapa 20, incr. 1) |
 | Sidecar Go — libinjection (SQLi/XSS) | **compilado e testado** (Go 1.27.5: `go vet` + `go test` + smoke HTTP ponta a ponta; avalia corpo form-urlencoded por ARG) em `tools/crs-oracle/`; **imagem Docker construída e validada** (distroless static, ~7,4 MB; smoke no container verde) |
-| Wiring no pipeline (consultar por requisição, enriquecer OCSF, bloquear opt-in) | próximo incremento |
+| Wiring no pipeline (consultar por requisição, enriquecer OCSF) | **feito e testado** (Etapa 20, incr. 2 — monitor-only, fail-open; prova ponta a ponta contra o container Go real) |
 | Sidecar Coraza (CRS completo: transformações + ARGS + anomaly scoring) | degrau seguinte |
 
 ## Contrato (HTTP + JSON)
@@ -40,12 +40,42 @@ Quando o sidecar não responde (timeout, erro, 5xx, desligado), o cliente devolv
 }
 ```
 
+## Wiring no pipeline (Etapa 20, incr. 2)
+
+Com `CrsOracle.Enabled=true`, o `CanaryTrapMiddleware` consulta o oráculo uma vez por requisição (pulando rotas de
+infra/estáticas ruidosas) e grava o veredito no bloco OCSF `detection.crs_oracle`:
+
+```jsonc
+"detection": {
+  "crs_oracle": {
+    "available": true,          // false => sidecar não respondeu (fail-open); demais campos são o fallback neutro
+    "blocked": true,            // o que um WAF CRS faria — NÃO bloqueia aqui
+    "anomaly_score": 5,
+    "matched_rule_ids": ["libinjection-sqli"],
+    "messages": ["SQL injection (...)"]
+  }
+}
+```
+
+**Monitor-only**: o campo é só telemetria — o veredito do oráculo **nunca** entra na decisão de bloqueio do Core.
+Ausente quando o oráculo está desligado ou a requisição não foi consultada.
+
+### O que o Core envia (política "Equilibrada")
+
+Para um WAF detectar injeção, ele precisa ver conteúdo; mas uma trava do projeto é *não enviar segredos/credenciais/PII
+no canal*. O equilíbrio adotado (decisão do operador):
+
+- **Envia**: método + URI (path+query) + **corpo** (texto, com teto `MaxBodyInspectionBytes`, só tipos textuais) + um
+  conjunto **seguro** de cabeçalhos (`User-Agent`, `Content-Type`, `Referer`, `Accept-Language`).
+- **Nunca envia**: `Authorization`, `Cookie`, `Proxy-Authorization` nem qualquer valor que carregue o prefixo de token
+  isca. O corpo vai **só** ao sidecar em loopback e **nunca** é logado, versionado ou mandado a serviço externo.
+
 ## Postura
 
 - **Loopback/UDS**, sidecar ao lado do app, nunca exposto à rede; nunca enviar segredos reais no canal.
-- **Fail-open**: indisponibilidade nunca bloqueia nem derruba a requisição.
-- **Monitor-only** por padrão: quando o wiring entrar, o veredito do oráculo enriquece a telemetria OCSF; só entra na
-  decisão de bloqueio quando habilitado explicitamente.
+- **Fail-open**: indisponibilidade (timeout/erro/exceção) nunca bloqueia nem derruba a requisição.
+- **Monitor-only**: o veredito do oráculo enriquece a telemetria OCSF; não bloqueia (bloqueio por oráculo fica para um
+  degrau futuro, opt-in explícito).
 - **Core continua leve**: o motor em-processo é a primeira linha; o sidecar é o caminho opt-in de paridade plena. Eles
   compõem.
 

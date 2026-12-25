@@ -17,7 +17,8 @@ using Xunit;
 
 /// <summary>
 /// Etapa 20 (ADR 029): fundação .NET do oráculo CRS externo. Prova o contrato e a postura <b>fail-open</b> contra um
-/// sidecar falso (um <see cref="HttpMessageHandler"/> de teste); o sidecar real em Go é validado quando houver toolchain.
+/// sidecar falso (um <see cref="HttpMessageHandler"/> de teste). Há ainda um teste ponta a ponta contra o <b>sidecar
+/// real em Go</b>, ligado pela variável <c>KW_CRS_ORACLE_URL</c> (ignorado na CI, onde o sidecar não está no ar).
 /// </summary>
 public class CrsOracleTests
 {
@@ -89,6 +90,39 @@ public class CrsOracleTests
         {
             sp.GetRequiredService<ICrsOracle>().Should().BeOfType<HttpCrsOracle>();
         }
+    }
+
+    /// <summary>
+    /// Ponta a ponta contra o sidecar Go REAL (libinjection). Ligue com o container no ar e
+    /// <c>KW_CRS_ORACLE_URL=http://127.0.0.1:8099/evaluate</c>. Sem a variável, é ignorado (CI). Prova que o
+    /// <see cref="HttpCrsOracle"/> serializa o contrato que o sidecar entende e desserializa o veredito dele.
+    /// </summary>
+    [Fact]
+    public async Task Http_AgainstRealGoSidecar_DetectsSqli_AndPassesBenign()
+    {
+        // Pulado na CI (sidecar não está no ar). Para reproduzir: suba o container e exporte
+        // KW_CRS_ORACLE_URL=http://127.0.0.1:8099/evaluate.
+        var url = Environment.GetEnvironmentVariable("KW_CRS_ORACLE_URL");
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return;
+        }
+
+        var oracle = new HttpCrsOracle(
+            new CrsOracleOptions { Enabled = true, Endpoint = url!, TimeoutMs = 2000 },
+            NullLogger<HttpCrsOracle>.Instance);
+
+        var sqli = await oracle.EvaluateAsync(new CrsOracleRequest(
+            "POST", "/login", new Dictionary<string, string>(), Body: "user=admin'--&pass=x"));
+        sqli.Available.Should().BeTrue("o sidecar real respondeu");
+        sqli.Blocked.Should().BeTrue("SQLi no corpo deve ser detectado pelo libinjection (per-ARG)");
+        sqli.MatchedRuleIds.Should().Contain("libinjection-sqli");
+
+        var benign = await oracle.EvaluateAsync(new CrsOracleRequest(
+            "GET", "/products?category=books&sort=price",
+            new Dictionary<string, string> { ["User-Agent"] = "Mozilla/5.0" }, Body: null));
+        benign.Available.Should().BeTrue();
+        benign.Blocked.Should().BeFalse("tráfego benigno não pode ser bloqueado");
     }
 
     private static ServiceProvider Build(Action<KestrelWardOptions> configure)

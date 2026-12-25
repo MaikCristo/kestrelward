@@ -6,6 +6,15 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ## [Não lançado]
 
 ### Adicionado
+- **Oráculo CRS externo — wiring no pipeline** (Etapa 20, incremento 2 — ADR 029): com `CrsOracle.Enabled=true`, o
+  `CanaryTrapMiddleware` consulta o oráculo uma vez por requisição (pulando rotas de infra/estáticas) e grava o veredito
+  no bloco OCSF `detection.crs_oracle` (`available`/`blocked`/`anomaly_score`/`matched_rule_ids`/`messages`).
+  **Monitor-only e fail-open**: o veredito nunca entra na decisão de bloqueio do Core, e erro/timeout/exceção do sidecar
+  jamais derrubam a requisição. Política de canal "Equilibrada" (decisão do operador): envia método + URI + corpo (texto,
+  com teto) + cabeçalhos seguros (`User-Agent`/`Content-Type`/`Referer`/`Accept-Language`); **nunca** `Authorization`/
+  `Cookie` nem valores com o prefixo de token isca — sem credenciais/segredos no canal. Provado ponta a ponta contra o
+  **container Go real** (teste gated por `KW_CRS_ORACLE_URL`), além dos testes de integração com oráculo stub (monitor-only
+  em Enforce, fail-open, política de canal). A imagem Docker do sidecar foi construída e validada (distroless, ~7,4 MB).
 - **Oráculo CRS externo — fundação .NET** (Etapa 20, incremento 1 — ADR 029): integração opt-in (`CrsOracle.Enabled`,
   padrão desligado) em que o Core consulta um serviço satélite em Go para detecção de WAF com paridade. Entrega o
   contrato `ICrsOracle` (HTTP+JSON), o cliente `HttpCrsOracle` **fail-open** (timeout/erro/5xx → `Unavailable`, o Core

@@ -313,7 +313,32 @@ public sealed record OcsfDetection(
     /// </summary>
     [JsonPropertyName("upload_findings")]
     public IReadOnlyList<string> UploadFindings { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Etapa 20: veredito do <b>oráculo CRS externo</b> (sidecar em Go com libinjection e, adiante, Coraza), quando a
+    /// integração está ligada (opt-in). <b>Somente telemetria / monitor-only</b>: registra o que um WAF CRS de paridade
+    /// plena faria, mas NUNCA altera a decisão de bloqueio do Core; em erro/timeout o Core segue fail-open (ADR 029).
+    /// Ausente quando o oráculo está desligado ou a requisição não foi consultada (rota de infra/estática).
+    /// </summary>
+    [JsonPropertyName("crs_oracle")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OcsfCrsOracle? CrsOracle { get; init; }
 }
+
+/// <summary>
+/// Etapa 20: veredito do oráculo CRS externo (o sidecar em Go) para uma requisição. <b>Monitor-only</b>: o Core
+/// registra o resultado para comparação/telemetria, mas não bloqueia com base nele (ADR 029).
+/// </summary>
+/// <remarks>
+/// Quando <c>available</c> é <c>false</c>, o sidecar não respondeu (timeout/erro/desligado) e o Core seguiu
+/// <b>fail-open</b> — os demais campos são o fallback neutro, não um veredito real.
+/// </remarks>
+public sealed record OcsfCrsOracle(
+    [property: JsonPropertyName("available")] bool Available,
+    [property: JsonPropertyName("blocked")] bool Blocked,
+    [property: JsonPropertyName("anomaly_score")] int AnomalyScore,
+    [property: JsonPropertyName("matched_rule_ids")] IReadOnlyList<string> MatchedRuleIds,
+    [property: JsonPropertyName("messages")] IReadOnlyList<string> Messages);
 
 /// <summary>
 /// Rótulo de engajamento gravado na telemetria OCSF para construção do dataset rotulado.

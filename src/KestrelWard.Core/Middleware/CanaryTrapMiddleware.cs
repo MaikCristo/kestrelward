@@ -45,6 +45,7 @@ public sealed class CanaryTrapMiddleware
     private readonly IAuthAbuseDetector _authAbuse;
     private readonly IL7FloodDetector _flood;
     private readonly IWorkloadContainmentEmitter _workload;
+    private readonly ICrsOracle _crsOracle;
     private readonly IOptions<KestrelWardOptions> _options;
     private readonly ILogger<CanaryTrapMiddleware> _logger;
 
@@ -67,7 +68,8 @@ public sealed class CanaryTrapMiddleware
         IL7FloodDetector floodDetector,
         IWorkloadContainmentEmitter workloadEmitter,
         IOptions<KestrelWardOptions> options,
-        ILogger<CanaryTrapMiddleware> logger)
+        ILogger<CanaryTrapMiddleware> logger,
+        ICrsOracle? crsOracle = null)
     {
         _next = next ?? throw new ArgumentNullException(nameof(next));
         _ruleProvider = ruleProvider ?? throw new ArgumentNullException(nameof(ruleProvider));
@@ -83,6 +85,7 @@ public sealed class CanaryTrapMiddleware
         _authAbuse = authAbuseDetector ?? throw new ArgumentNullException(nameof(authAbuseDetector));
         _flood = floodDetector ?? throw new ArgumentNullException(nameof(floodDetector));
         _workload = workloadEmitter ?? throw new ArgumentNullException(nameof(workloadEmitter));
+        _crsOracle = crsOracle ?? NullCrsOracle.Instance;
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -138,6 +141,10 @@ public sealed class CanaryTrapMiddleware
         // política de upload do app).
         var uploadFindings = await InspectUploadAsync(context, opts, context.RequestAborted);
 
+        // 3d. Etapa 20: oráculo CRS externo (sidecar em Go). Consulta opt-in, FAIL-OPEN e MONITOR-ONLY: o veredito só
+        // enriquece a telemetria OCSF, nunca entra na decisão de bloqueio do Core (ADR 029). null = não consultado.
+        var crsOracle = await ConsultCrsOracleAsync(context, opts, requestPath, pathAndQuery, context.RequestAborted);
+
         // 4. Fluxo normal + telemetria ML/OCSF
         var features = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: false);
         var anomaly = opts.AnomalyDetectionEnabled ? _anomalyEngine.Score(features) : AnomalyScore.Inert;
@@ -177,7 +184,7 @@ public sealed class CanaryTrapMiddleware
                 var blockedEvent = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
                     decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious: true,
                     authAbuse: ToOcsf(auth, AuthResponseObservation.None), l7Flood: l7Flood, bodySignatures: bodySignatures,
-                    uploadFindings: uploadFindings);
+                    uploadFindings: uploadFindings, crsOracleVerdict: crsOracle);
                 _ocsfLogger.Enqueue(blockedEvent);
                 PublishAlertIfNeeded(blockedEvent, decision);
                 PublishStandaloneAlerts(blockedEvent, sourceIp, auth.PreAlertSignals);
@@ -213,14 +220,7 @@ public sealed class CanaryTrapMiddleware
                 sourceIp, Array.Empty<RequestSignatureMatch>(), Behavior: new[] { WorkloadSignals.WebShell }, AfterResponse: true)));
         }
 
-        var isNoisyInfraOrStaticPath =
-            requestPath.StartsWith("/health", StringComparison.OrdinalIgnoreCase) ||
-            requestPath.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase) ||
-            requestPath.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase) ||
-            requestPath.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
-            requestPath.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
-            requestPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
-            requestPath.EndsWith(".ico", StringComparison.OrdinalIgnoreCase);
+        var isNoisyInfraOrStaticPath = IsNoisyInfraOrStaticPath(requestPath);
 
         var hasDecision = decision.Action != ActiveResponseAction.None && decision.ShouldLog;
         if (isNoisyInfraOrStaticPath && !hasDecision)
@@ -234,7 +234,7 @@ public sealed class CanaryTrapMiddleware
         if (opts.LogAllRequests || isSuspicious || authResult.AlertSignals.Count > 0 || flood.AlertSignals.Count > 0)
         {
             var evt = BuildTrafficEvent(context, opts, sourceIp, requestPath, features, engagement, anomaly, signatures,
-                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse, l7Flood, bodySignatures, responseFindings, uploadFindings);
+                decision, isHeuristicAnomaly, modelFlaggedAnomaly, isSuspicious, authAbuse, l7Flood, bodySignatures, responseFindings, uploadFindings, crsOracle);
             if (webShell)
             {
                 var outcome = _workload.Report(
@@ -371,7 +371,8 @@ public sealed class CanaryTrapMiddleware
         OcsfL7Flood? l7Flood = null,
         IReadOnlyList<RequestSignatureMatch>? bodySignatures = null,
         IReadOnlyList<string>? responseFindings = null,
-        IReadOnlyList<string>? uploadFindings = null)
+        IReadOnlyList<string>? uploadFindings = null,
+        CrsOracleVerdict? crsOracleVerdict = null)
     {
         var topSignature = signatures.Count > 0
             ? signatures.OrderByDescending(s => s.SeverityId).First()
@@ -486,7 +487,8 @@ public sealed class CanaryTrapMiddleware
                     ? CrsAnomalyScorer.Score(
                         bodySignatures is { Count: > 0 } ? signatures.Concat(bodySignatures) : signatures,
                         opts.CrsInboundAnomalyThreshold)
-                    : null),
+                    : null,
+                crsOracleVerdict),
             Response = ToOcsf(decision, opts),
             AuthAbuse = authAbuse,
             L7Flood = l7Flood,
@@ -739,12 +741,26 @@ public sealed class CanaryTrapMiddleware
             return Array.Empty<RequestSignatureMatch>();
         }
 
+        var text = await ReadInspectableBodyTextAsync(context, opts, ct).ConfigureAwait(false);
+        return text is null
+            ? Array.Empty<RequestSignatureMatch>()
+            : _signatureInspector.InspectBody(text);
+    }
+
+    /// <summary>
+    /// Lê o corpo da requisição como texto — uma vez, com teto de tamanho e só para tipos textuais —, usando
+    /// <c>EnableBuffering</c> para o backend ainda poder relê-lo. Reutilizável (inspeção de corpo e oráculo CRS).
+    /// Devolve <c>null</c> para corpo ausente, grande demais, binário ou truncado. Nunca loga o conteúdo.
+    /// </summary>
+    private static async ValueTask<string?> ReadInspectableBodyTextAsync(
+        HttpContext context, KestrelWardOptions opts, CancellationToken ct)
+    {
         var request = context.Request;
         var length = request.ContentLength;
         var max = Math.Clamp(opts.MaxBodyInspectionBytes, 1024, 1024 * 1024);
         if (length is null or <= 0 || length > max || !IsInspectableBodyContentType(request.ContentType))
         {
-            return Array.Empty<RequestSignatureMatch>();
+            return null;
         }
 
         request.EnableBuffering();
@@ -765,18 +781,94 @@ public sealed class CanaryTrapMiddleware
         }
         catch (Exception ex) when (ex is System.IO.IOException or BadHttpRequestException)
         {
-            // Corpo truncado ou conexão encerrada: sem inspeção de corpo, a requisição segue normalmente.
-            return Array.Empty<RequestSignatureMatch>();
+            // Corpo truncado ou conexão encerrada: a requisição segue normalmente (sem corpo para inspecionar).
+            return null;
         }
         finally
         {
             request.Body.Position = 0;
         }
 
-        return read == 0
-            ? Array.Empty<RequestSignatureMatch>()
-            : _signatureInspector.InspectBody(System.Text.Encoding.UTF8.GetString(buffer, 0, read));
+        return read == 0 ? null : System.Text.Encoding.UTF8.GetString(buffer, 0, read);
     }
+
+    /// <summary>Cabeçalhos seguros (não-sensíveis) relevantes para WAF, enviados ao oráculo CRS (política "Equilibrada").</summary>
+    private static readonly string[] SafeOracleHeaderNames = { "User-Agent", "Content-Type", "Referer", "Accept-Language" };
+
+    /// <summary>
+    /// Etapa 20: consulta o oráculo CRS externo (o sidecar em Go), se ligado. <b>Opt-in, fail-open e monitor-only</b>:
+    /// se desligado ou em rota de infra/estática ruidosa devolve <c>null</c> (sem consulta); se o sidecar não responder,
+    /// devolve o veredito indisponível (fail-open) — o Core segue sempre com o motor local, nunca derruba a requisição.
+    /// Política "Equilibrada" (decisão do operador): envia método + URI + corpo (texto, com teto) e SÓ um conjunto
+    /// SEGURO de cabeçalhos; nunca <c>Authorization</c>/<c>Cookie</c> nem valores com o prefixo de token isca — sem
+    /// credenciais/segredos no canal. O corpo vai só ao sidecar em loopback e nunca é logado.
+    /// </summary>
+    private async ValueTask<CrsOracleVerdict?> ConsultCrsOracleAsync(
+        HttpContext context, KestrelWardOptions opts, string requestPath, string pathAndQuery, CancellationToken ct)
+    {
+        if (!_crsOracle.Enabled || IsNoisyInfraOrStaticPath(requestPath))
+        {
+            return null;
+        }
+
+        var headers = BuildSafeOracleHeaders(context.Request, opts);
+        var body = await ReadInspectableBodyTextAsync(context, opts, ct).ConfigureAwait(false);
+
+        try
+        {
+            return await _crsOracle
+                .EvaluateAsync(new CrsOracleRequest(context.Request.Method, pathAndQuery, headers, body), ct)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // O contrato promete fail-open, mas reforçamos: uma falha do oráculo nunca afeta a requisição.
+            _logger.LogDebug(ex, "Consulta ao oráculo CRS falhou; seguindo fail-open (monitor-only).");
+            return CrsOracleVerdict.Unavailable;
+        }
+    }
+
+    /// <summary>
+    /// Monta o conjunto SEGURO de cabeçalhos para o oráculo: só nomes não-sensíveis do allowlist, pulando vazios e
+    /// qualquer valor que carregue o prefixo de token isca. Nunca inclui credenciais (Authorization/Cookie).
+    /// </summary>
+    private static IReadOnlyDictionary<string, string> BuildSafeOracleHeaders(HttpRequest request, KestrelWardOptions opts)
+    {
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in SafeOracleHeaderNames)
+        {
+            if (!request.Headers.TryGetValue(name, out var raw))
+            {
+                continue;
+            }
+
+            var value = raw.ToString();
+            if (string.IsNullOrEmpty(value))
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrEmpty(opts.CanaryTokenPrefix) &&
+                value.Contains(opts.CanaryTokenPrefix, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            headers[name] = value;
+        }
+
+        return headers;
+    }
+
+    /// <summary>Rotas de infra/estáticas ruidosas: não geram evento por si só nem são consultadas no oráculo CRS.</summary>
+    private static bool IsNoisyInfraOrStaticPath(string requestPath) =>
+        requestPath.StartsWith("/health", StringComparison.OrdinalIgnoreCase) ||
+        requestPath.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase) ||
+        requestPath.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase) ||
+        requestPath.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
+        requestPath.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+        requestPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+        requestPath.EndsWith(".ico", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Etapa 17: inspeciona o upload (<c>multipart/form-data</c>) por extensão/dupla extensão/conteúdo/tamanho.
@@ -875,7 +967,8 @@ public sealed class CanaryTrapMiddleware
         IReadOnlyList<RequestSignatureMatch>? bodySignatures = null,
         IReadOnlyList<string>? responseFindings = null,
         IReadOnlyList<string>? uploadFindings = null,
-        CrsAnomalyScore? crs = null) =>
+        CrsAnomalyScore? crs = null,
+        CrsOracleVerdict? crsOracle = null) =>
         new(
             ModelLoaded: anomaly.ModelLoaded,
             ModelFlaggedAnomaly: anomaly.ModelLoaded && anomaly.IsAnomaly,
@@ -886,6 +979,10 @@ public sealed class CanaryTrapMiddleware
             Cwes = signatures.Select(s => s.Cwe).OfType<string>().Distinct(StringComparer.Ordinal).ToArray(),
             CrsAnomalyScore = crs?.InboundScore,
             CrsWouldBlock = crs is null ? null : crs.WouldBlock,
+            CrsOracle = crsOracle is null
+                ? null
+                : new OcsfCrsOracle(crsOracle.Available, crsOracle.Blocked, crsOracle.AnomalyScore,
+                    crsOracle.MatchedRuleIds, crsOracle.Messages),
             BodySignatures = bodySignatures is { Count: > 0 }
                 ? bodySignatures.Select(s => s.SignatureId).ToArray()
                 : Array.Empty<string>(),
