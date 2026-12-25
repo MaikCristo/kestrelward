@@ -273,6 +273,22 @@ public sealed record OcsfDetection(
     public IReadOnlyList<string> Cwes { get; init; } = Array.Empty<string>();
 
     /// <summary>
+    /// Etapa 19: score de anomalia de entrada no estilo OWASP CRS (soma por severidade das famílias). <b>Somente
+    /// telemetria</b>: presente quando <c>CrsAnomalyScoringEnabled</c> está ligado; nunca entra na decisão de bloqueio.
+    /// </summary>
+    [JsonPropertyName("crs_anomaly_score")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? CrsAnomalyScore { get; init; }
+
+    /// <summary>
+    /// Etapa 19: <c>true</c> se o score CRS cruzou o limiar configurado — o que um WAF CRS faria, para comparação. O
+    /// KestrelWard <b>não</b> bloqueia com base nisto (monitor-only). Presente só com o scoring CRS ligado.
+    /// </summary>
+    [JsonPropertyName("crs_would_block")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? CrsWouldBlock { get; init; }
+
+    /// <summary>
     /// Etapa 17: famílias de assinatura encontradas no <b>corpo</b> da requisição (ex.: injeção de prompt, SQLi/XSS
     /// enviados no body). <b>Somente monitoramento</b>: enriquece a telemetria e NÃO entra na decisão de bloqueio
     /// (a borda não interpreta a lógica de negócio do endpoint). Vazio quando a inspeção de corpo está desligada.

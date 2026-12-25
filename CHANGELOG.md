@@ -6,12 +6,37 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ## [Não lançado]
 
 ### Adicionado
+- **Paridade medida contra a suíte FTW do OWASP CRS** (Etapa 19, incremento 3): como o ambiente não tem Go, um *runner*
+  FTW em C# (`FtwTestRunner`) lê o mesmo formato YAML da `go-ftw` e roda os testes de regressão in-process contra o nosso
+  motor alimentado com as regras do CRS traduzidas (incremento 1), carregadas via novo `SignatureCatalog.FromRules`
+  (sem exigir `sample`; o `SelfTest` pula regra regex sem exemplo). A decisão pode usar o score de anomalia do
+  incremento 2 (limiar 5), como o CRS decide. Número medido no CRS v4.9.0, em PL1 (padrão do CRS): **31,7% de detecção
+  nos positivos** e **79,6% dos negativos sem falso-positivo** (PL4: 64,5%/65,4%), com análise honesta dos dois gaps
+  assumidos (cobertura ~19% e falta do contexto ModSecurity) em `docs/CRS-PARITY.md`. Reproduzível com `KW_CRS_DIR`
+  apontando para um checkout do CRS; não vendorizamos o CRS.
+- **Scoring de anomalia compatível com o OWASP CRS** (Etapa 19, incremento 2 — `CrsAnomalyScorer`, opt-in via
+  `CrsAnomalyScoringEnabled`, padrão desligado): soma por severidade das famílias detectadas e compara a um limiar de
+  entrada (`CrsInboundAnomalyThreshold`, padrão 5, como o CRS). **Somente telemetria**: enriquece o evento OCSF
+  (`crs_anomaly_score`, `crs_would_block`) e **nunca** altera a decisão de bloqueio, que segue sendo da pontuação por
+  ator (Etapa 9). Provado ponta a ponta: em `Enforce` com limiar 1, uma requisição XSS (sev 3) marca
+  `crs_would_block=true` mas **não é bloqueada**. ADR 028.
 - **Importador SecLang do OWASP CRS** (Etapa 19, incremento 1 — `CrsSecLangImporter`, opt-in, não altera o pipeline):
   traduz o subconjunto traduzível das regras `SecRule` do CRS para o catálogo do KestrelWard. Cada `@rx` é compilado
   contra o motor real `NonBacktracking` (o que não compila — lookaround, backreference — é pulado e **contado**);
   `@detectSQLi`/`@detectXSS` (libinjection), `@pmFromFile`, operador negado e regras `chain` também são pulados com
   motivo. A saída traz `CrsCoverage` com a **fração traduzida** — a métrica honesta de paridade. ADR 028,
-  `docs/CRS-PARITY.md`. Próximos incrementos: scoring compatível com o CRS e a suíte go-ftw.
+  `docs/CRS-PARITY.md`.
+
+### Corrigido
+- **Importador CRS: recusa regex ampla demais** (`regex_ampla_demais`) — não só padrões degenerados (`.`, `\w+`), mas
+  também os **contadores de caractere/delimitador** do CRS (ex.: 942430/431/432, 920230, 932190) que, fora do contexto
+  do ModSecurity, dispariam em requisições benignas. A regex é testada contra um corpo de requisições benignas realistas,
+  normalizadas como o inspetor faz. Elevou os negativos limpos de 35,9% para **79,6%** em PL1. Gap exposto pela suíte FTW.
+
+### Documentação
+- **ADR 029 — paridade plena por serviço satélite em Go**: decisão de escopo da próxima etapa. Fechar os dois gaps da
+  paridade (libinjection para SQLi/XSS + contexto ModSecurity completo) delegando a um sidecar em Go (candidato: Coraza),
+  consultado pelo Core, fail-open e monitor-only por padrão — sem reimplementar o ModSecurity em C# e sem pesar o Core.
 
 ## [0.16.1] — 2026-12-24 — Etapa 18: correções do cluster real
 

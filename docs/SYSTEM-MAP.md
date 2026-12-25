@@ -168,6 +168,8 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 | `BodyInspectionEnabled` | `bool` | — |
 | `CanaryTokenPrefix` | `string` | `"kw_canary_"` |
 | `CanaryTokenTtlMinutes` | `int` | `1440` |
+| `CrsAnomalyScoringEnabled` | `bool` | — |
+| `CrsInboundAnomalyThreshold` | `int` | `5` |
 | `DangerousUploadExtensions` | `List<string>` | `new()
     {
         ".php", ".php3", ".php4", ".php5", ".php7", ".phtml", ".pht", ".phar",

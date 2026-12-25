@@ -163,6 +163,20 @@ public sealed class KestrelWardOptions
     public int SignatureParanoiaLevel { get; set; } = 1;
 
     /// <summary>
+    /// Etapa 19: liga o scoring de anomalia compatível com o OWASP CRS — soma por severidade das famílias detectadas e
+    /// compara a <see cref="CrsInboundAnomalyThreshold"/>. <b>Somente telemetria</b> (monitor): enriquece o evento OCSF
+    /// (<c>crs_anomaly_score</c>, <c>crs_would_block</c>) e <b>nunca</b> altera a decisão de bloqueio, que continua
+    /// sendo do motor de resposta por ator (Etapa 9). Padrão: <c>false</c>.
+    /// </summary>
+    public bool CrsAnomalyScoringEnabled { get; set; }
+
+    /// <summary>
+    /// Etapa 19: limiar de anomalia de entrada no estilo CRS (padrão <c>5</c>, como o CRS). Acima dele, o evento marca
+    /// <c>crs_would_block=true</c> — informativo, para comparação com um WAF CRS; não bloqueia.
+    /// </summary>
+    public int CrsInboundAnomalyThreshold { get; set; } = 5;
+
+    /// <summary>
     /// Etapa 8: inclui o catálogo de assinaturas embutido no pacote (OWASP Top 10 + CWE + MITRE). Padrão: <c>true</c>.
     /// </summary>
     public bool IncludeBuiltInSignatureCatalog { get; set; } = true;
