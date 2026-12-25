@@ -78,31 +78,37 @@ FTW** e passa cada requisição direto pelo nosso inspetor — determinístico, 
 motor traduzidas pelo importador (incremento 1) e carregadas por `SignatureCatalog.FromRules` (que não exige `sample`; o
 `SelfTest` pula regra regex sem exemplo).
 
-Como os nossos ids de regra não são os do CRS, medimos **concordância de detecção**: dos testes que o CRS espera que
-disparem, quantos sinalizamos; dos que espera que passem, quantos deixamos quietos.
+Como os nossos ids de regra não são os do CRS, medimos **concordância de decisão**: dos testes que o CRS espera que
+disparem, quantos sinalizamos; dos que espera que passem, quantos deixamos quietos. Medimos de dois jeitos — "qualquer
+regra casou" e a decisão de verdade do CRS, **bloquear quando o score de anomalia cruza o limiar** (`CrsAnomalyScorer`,
+incremento 2, limiar 5). Os dois quase coincidem porque as regras que traduzimos são quase todas CRITICAL (peso 5), e no
+CRS uma regra crítica também já cruza o limiar sozinha.
 
-### Número medido (OWASP CRS v4.9.0, commit `c53838d`, paranoia 4)
+### Número medido (OWASP CRS v4.9.0, commit `c53838d`) — 3 255 positivos, 604 negativos, 24 indeterminados
 
-| Métrica | Resultado |
-|---|---|
-| Regras CRS traduzidas | 152 de ~750 (**20,2%** — ver incremento 1) |
-| Estágios FTW avaliados | 3 883 |
-| **Positivos detectados** | **2 462 / 3 255 = 75,6%** |
-| **Negativos limpos (sem falso-positivo)** | **217 / 604 = 35,9%** |
-| Indeterminados (sem expectativa clara) | 24 |
+| Paranoia | Detecção (positivos) | Negativos limpos (sem FP) |
+|---|---|---|
+| **PL1 (padrão do CRS)** | **31,7%** (31,6% por score) | **79,6%** (80,3% por score) |
+| PL4 (máxima agressividade) | 64,5% (60,1% por score) | 65,4% (67,5% por score) |
 
-Interpretação honesta — são **dois gaps distintos**, não um "bug":
+(144 de ~750 regras traduzidas, **19,1%**.) São **dois gaps distintos e assumidos**, não um "bug":
 
-- **Detecção parcial (perde 24%)**: só traduzimos 20% das regras. O que falta são sobretudo `@detectSQLi`/`@detectXSS`
-  (libinjection — o maior buraco), regras encadeadas (`chain`), `@pmFromFile` e regex com lookaround.
-- **Falsos-positivos altos (64% dos negativos)**: uma regra `@rx` do CRS, no ModSecurity, roda sobre o **valor** de uma
-  variável específica (ex.: cada `ARGS`) já **transformado** (`t:normalizePath`, `t:cmdLine`…) e muitas vezes dentro de
-  uma cadeia de condições. Nós aplicamos a regex à path+query inteira, em paranoia 4, sem esse contexto — então regras
-  legítimas superdisparam (ex.: a 932190, de *wildcard bypass*, casa com o `?` que separa a query). Fechar esse gap exige
-  casar por valor de argumento e aplicar as transformações — trabalho de uma etapa futura, não deste incremento.
+- **Detecção limitada pela cobertura de tradução (~19%)**: o que falta são sobretudo `@detectSQLi`/`@detectXSS`
+  (libinjection — o maior buraco; trazer libinjection para o Core é incompatível com manter o Core leve), regras
+  encadeadas (`chain`), `@pmFromFile` e regex com lookaround. Além disso, um teste FTW de uma regra PL4 não pode ser
+  detectado em PL1 — nem pelo próprio CRS; por isso a detecção sobe de PL1 para PL4.
+- **Falsos-positivos residuais**: uma regra `@rx` do CRS, no ModSecurity, roda sobre o **valor** de uma variável
+  específica (cada `ARGS`) já **transformado** (`t:normalizePath`, `t:cmdLine`…) e muitas vezes dentro de uma cadeia.
+  Nós aplicamos a regex à path+query inteira, sem esse contexto. Reescrever o inspetor para casar por valor de argumento
+  foi tentado e **revertido**: quebra a detecção de payloads com `&`/entidades e a propriedade (desejada) de casar em
+  qualquer ponto da URL. Fechar de verdade exige o pipeline de transformações do ModSecurity — que a ADR 028 declara
+  **fora de escopo** (não reimplementamos o ModSecurity).
 
-Durante a medição o harness já pagou por si: expôs uma regra traduzida para a regex `.` (casa com tudo), agora recusada
-pelo importador com o motivo `regex_ampla_demais`.
+O harness pagou por si: expôs rapidamente as regras que **não dá para importar como assinatura isolada** — a regex `.`
+(casa com tudo) e os **contadores de caractere/delimitador** do CRS (942430/431/432 contam `& = ( )`…, 920230 conta
+`%`-encoding, 932190 casa o `?` separador). O importador agora recusa todas com o motivo `regex_ampla_demais`, testando
+a regex contra um corpo de **requisições benignas realistas** avaliadas como o inspetor avalia. Isso sozinho levou os
+negativos limpos de 35,9% para 79,6% em PL1.
 
 ### Como reproduzir
 

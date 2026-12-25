@@ -97,6 +97,7 @@ public class CrsSecLangImporterTests
     [InlineData("SecRule ARGS \"@rx evil\" \"id:1,chain,tag:'attack-sqli'\"", CrsSkipReason.Chained)]
     [InlineData("SecRule ARGS \"@rx .\" \"id:1,tag:'attack-rce'\"", CrsSkipReason.OverBroad)]            // casa qualquer caractere
     [InlineData("SecRule ARGS \"@rx \\w+\" \"id:1,tag:'attack-rce'\"", CrsSkipReason.OverBroad)]          // casa texto benigno
+    [InlineData("SecRule ARGS \"@rx %[0-9a-fA-F]{2}\" \"id:1,tag:'attack-protocol'\"", CrsSkipReason.OverBroad)]  // contador de %-encoding: dispara em URL benigna
     public void UntranslatableRule_IsSkipped_WithTheRightReason(string seclang, string expectedReasonBase)
     {
         var result = CrsSecLangImporter.Import(seclang);

@@ -360,19 +360,37 @@ public static class CrsSecLangImporter
         }
     }
 
-    // Tokens claramente benignos: letras, dígitos e palavras comuns, sem nenhum caractere de ataque.
-    private static readonly string[] BenignProbes = { "a", "1", "0", "abc123", "hello", "test", "user", "name" };
+    // Entradas claramente benignas, avaliadas do MESMO jeito que o inspetor (URL inteira, normalizada). Além de tokens
+    // triviais (pega '.', '\w'), inclui URLs benignas estruturalmente ricas, um User-Agent de navegador e um corpo JSON
+    // — para pegar as regras do CRS que contam caracteres/delimitadores ('&', '=', '%', '/') e que, fora do contexto
+    // do ModSecurity (avaliação por valor de ARGS + transformações), disparam em qualquer requisição normal.
+    private static readonly string[] BenignProbes =
+    {
+        "a", "1", "0", "abc123", "hello", "test", "user", "name",
+        "/search?q=hello+world&page=2&sort=asc&lang=en-us&ref=homepage",
+        "/api/v1/users/12345/orders?status=open&from=2024-01-01&to=2024-12-31&limit=50",
+        "/products/list?color=red&size=large&min_price=10&max_price=99&in_stock=true",
+        "/blog/2024/01/my-first-post?utm_source=newsletter&utm_medium=email&id=42",
+        "/download?file=report%20final.pdf&token=abc123def456&expires=1700000000",
+        "/profile?name=john.doe%40example.com&theme=dark&notify=true",
+        "mozilla/5.0 (windows nt 10.0; win64; x64) applewebkit/537.36 (khtml, like gecko) chrome/120.0 safari/537.36",
+        "{\"name\":\"john\",\"age\":30,\"email\":\"john@example.com\",\"active\":true}",
+    };
+
+    private static readonly string[][] BenignVariants = BenignProbes.Select(SignatureNormalizer.Variants).ToArray();
 
     /// <summary>
-    /// Verdadeiro se a regex casa com algum <see cref="BenignProbes">token benigno</see> — sinal de que ela é ampla
-    /// demais (ex.: <c>.</c>, <c>\w</c>, <c>.*</c>) para virar assinatura sem o contexto do ModSecurity.
+    /// Verdadeiro se a regex casa com alguma <see cref="BenignProbes">entrada benigna</see> (avaliada como o inspetor
+    /// avalia, com as mesmas variantes normalizadas) — sinal de que ela é ampla demais para virar assinatura sem o
+    /// contexto do ModSecurity: regex degenerada (<c>.</c>, <c>\w</c>) ou contador de caracteres/delimitadores do CRS
+    /// (ex.: 942430, 920230, 932190) que dispararia em qualquer requisição normal.
     /// </summary>
     private static bool IsOverBroadRegex(string pattern)
     {
         try
         {
             var rx = new Regex(pattern, NonBacktrackingProbe, TimeSpan.FromMilliseconds(100));
-            return BenignProbes.Any(rx.IsMatch);
+            return BenignVariants.Any(variants => variants.Any(rx.IsMatch));
         }
         catch (Exception ex) when (ex is RegexParseException or ArgumentException or NotSupportedException or RegexMatchTimeoutException)
         {

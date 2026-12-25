@@ -21,9 +21,11 @@ A paridade é perseguida em três incrementos, nesta ordem:
 3. **Suíte FTW** (incremento final, feito): rodar a suíte de regressão oficial do CRS e publicar a taxa de acerto. Como o
    ambiente não tem Go nem servidor, **reimplementamos o runner da `go-ftw` em C#** (lê o mesmo YAML FTW, roda in-process
    contra o inspetor) — decisão estrutural: determinístico e gatável em CI, sem servidor nem binário externo. As regras do
-   CRS entram via `SignatureCatalog.FromRules` (carrega regra construída em código, sem exigir `sample`). Número medido no
-   CRS v4.9.0: 75,6% de detecção nos positivos, 35,9% dos negativos sem falso-positivo — ver `docs/CRS-PARITY.md` para os
-   dois gaps (tradução parcial e falta do contexto ModSecurity) e a reprodução.
+   CRS entram via `SignatureCatalog.FromRules` (carrega regra construída em código, sem exigir `sample`). A decisão pode
+   usar o score de anomalia do incremento 2 (como o CRS decide). Número medido no CRS v4.9.0, em PL1 (padrão do CRS):
+   31,7% de detecção nos positivos, 79,6% dos negativos sem falso-positivo (PL4: 64,5%/65,4%) — ver `docs/CRS-PARITY.md`
+   para os dois gaps assumidos (cobertura de tradução ~19% e falta do contexto ModSecurity) e a reprodução. A medição
+   expôs os contadores de caractere do CRS como não-importáveis; o importador passou a recusá-los (`regex_ampla_demais`).
 
 ## Por que importar em C#, no Core, e não num tradutor em Python
 

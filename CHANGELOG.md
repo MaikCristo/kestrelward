@@ -9,9 +9,11 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 - **Paridade medida contra a suíte FTW do OWASP CRS** (Etapa 19, incremento 3): como o ambiente não tem Go, um *runner*
   FTW em C# (`FtwTestRunner`) lê o mesmo formato YAML da `go-ftw` e roda os testes de regressão in-process contra o nosso
   motor alimentado com as regras do CRS traduzidas (incremento 1), carregadas via novo `SignatureCatalog.FromRules`
-  (sem exigir `sample`; o `SelfTest` pula regra regex sem exemplo). Número medido no CRS v4.9.0: **75,6% de detecção nos
-  positivos** (2462/3255) e **35,9% dos negativos sem falso-positivo** (217/604), com análise honesta dos gaps em
-  `docs/CRS-PARITY.md`. Reproduzível com `KW_CRS_DIR` apontando para um checkout do CRS; não vendorizamos o CRS.
+  (sem exigir `sample`; o `SelfTest` pula regra regex sem exemplo). A decisão pode usar o score de anomalia do
+  incremento 2 (limiar 5), como o CRS decide. Número medido no CRS v4.9.0, em PL1 (padrão do CRS): **31,7% de detecção
+  nos positivos** e **79,6% dos negativos sem falso-positivo** (PL4: 64,5%/65,4%), com análise honesta dos dois gaps
+  assumidos (cobertura ~19% e falta do contexto ModSecurity) em `docs/CRS-PARITY.md`. Reproduzível com `KW_CRS_DIR`
+  apontando para um checkout do CRS; não vendorizamos o CRS.
 - **Scoring de anomalia compatível com o OWASP CRS** (Etapa 19, incremento 2 — `CrsAnomalyScorer`, opt-in via
   `CrsAnomalyScoringEnabled`, padrão desligado): soma por severidade das famílias detectadas e compara a um limiar de
   entrada (`CrsInboundAnomalyThreshold`, padrão 5, como o CRS). **Somente telemetria**: enriquece o evento OCSF
@@ -26,8 +28,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   `docs/CRS-PARITY.md`.
 
 ### Corrigido
-- **Importador CRS: recusa regex ampla demais** (`regex_ampla_demais`) — padrões como `.` ou `\w+`, que casam com
-  entrada benigna, não viram assinatura (dispariam em qualquer requisição). Gap exposto pela própria suíte FTW.
+- **Importador CRS: recusa regex ampla demais** (`regex_ampla_demais`) — não só padrões degenerados (`.`, `\w+`), mas
+  também os **contadores de caractere/delimitador** do CRS (ex.: 942430/431/432, 920230, 932190) que, fora do contexto
+  do ModSecurity, dispariam em requisições benignas. A regex é testada contra um corpo de requisições benignas realistas,
+  normalizadas como o inspetor faz. Elevou os negativos limpos de 35,9% para **79,6%** em PL1. Gap exposto pela suíte FTW.
 
 ## [0.16.1] — 2026-12-24 — Etapa 18: correções do cluster real
 

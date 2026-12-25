@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using KestrelWard.Core.Detection;
+using KestrelWard.Core.Detection.Crs;
 using YamlDotNet.Serialization;
 
 /// <summary>
@@ -108,14 +109,28 @@ public static class FtwTestRunner
         return stages;
     }
 
-    /// <summary>Roda os estágios contra o inspetor e agrega a concordância de detecção.</summary>
-    public static CrsParityReport Run(IEnumerable<FtwStage> stages, IRequestSignatureInspector inspector)
+    /// <summary>
+    /// Roda os estágios contra o inspetor e agrega a concordância de detecção. Com <paramref name="anomalyThreshold"/>,
+    /// a decisão é a do CRS de verdade — <b>bloquear quando o score de anomalia cruza o limiar</b> (via
+    /// <see cref="CrsAnomalyScorer"/>), e não "alguma regra disparou"; sem ele, basta uma regra casar.
+    /// </summary>
+    public static CrsParityReport Run(IEnumerable<FtwStage> stages, IRequestSignatureInspector inspector, int? anomalyThreshold = null)
     {
         int pTot = 0, pDet = 0, nTot = 0, nClean = 0, ind = 0;
         foreach (var s in stages)
         {
-            var detected = inspector.InspectRequest(s.Uri, s.UserAgent).Count > 0
-                || inspector.InspectBody(s.Body).Count > 0;
+            bool detected;
+            if (anomalyThreshold is int threshold)
+            {
+                var matches = inspector.InspectRequest(s.Uri, s.UserAgent)
+                    .Concat(inspector.InspectBody(s.Body)).ToList();
+                detected = CrsAnomalyScorer.Score(matches, threshold).WouldBlock;
+            }
+            else
+            {
+                detected = inspector.InspectRequest(s.Uri, s.UserAgent).Count > 0
+                    || inspector.InspectBody(s.Body).Count > 0;
+            }
 
             if (s.ExpectsDetection) { pTot++; if (detected) { pDet++; } }
             else if (s.ExpectsClean) { nTot++; if (!detected) { nClean++; } }

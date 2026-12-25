@@ -115,10 +115,7 @@ public class FtwParityTests
             Directory.EnumerateFiles(rulesDir, "*.conf").OrderBy(f => f, StringComparer.Ordinal).Select(File.ReadAllText));
         var import = CrsSecLangImporter.Import(seclang, null);
         var rules = import.Rules.GroupBy(r => r.Id, StringComparer.Ordinal).Select(g => g.First()).ToList();
-
-        var inspector = new RegexRequestSignatureInspector(
-            SignatureCatalog.FromRules(rules),
-            new SignatureInspectorSettings { ParanoiaLevel = 4 });
+        var catalog = SignatureCatalog.FromRules(rules);
 
         var testsDir = new[]
         {
@@ -127,12 +124,17 @@ public class FtwParityTests
         }.First(Directory.Exists);
 
         var stages = FtwTestRunner.LoadDirectory(testsDir);
-        var report = FtwTestRunner.Run(stages, inspector);
 
         _output.WriteLine($"Regras CRS importadas: {rules.Count} (cobertura de tradução {import.Coverage.TranslatedFraction:P1})");
         _output.WriteLine($"Estágios FTW lidos: {stages.Count}");
-        _output.WriteLine($"Paridade FTW: {report}");
+        foreach (var pl in new[] { 1, 4 })
+        {
+            var inspector = new RegexRequestSignatureInspector(catalog, new SignatureInspectorSettings { ParanoiaLevel = pl });
+            _output.WriteLine($"PL{pl} (qualquer regra):  {FtwTestRunner.Run(stages, inspector)}");
+            _output.WriteLine($"PL{pl} (score CRS >=5):  {FtwTestRunner.Run(stages, inspector, anomalyThreshold: 5)}");
+        }
 
+        var report = FtwTestRunner.Run(stages, new RegexRequestSignatureInspector(catalog, new SignatureInspectorSettings { ParanoiaLevel = 1 }));
         stages.Should().NotBeEmpty();
         report.PositiveTotal.Should().BeGreaterThan(0);
     }
