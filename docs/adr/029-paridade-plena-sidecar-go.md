@@ -1,8 +1,10 @@
 # ADR 029 — Paridade plena com o CRS via serviço satélite em Go (Coraza), sem reimplementar o ModSecurity em C#
 
-- **Status:** aceito — Etapa 20 (ticket 123325) em andamento. Incremento 1 feito: fundação .NET (contrato `ICrsOracle`,
-  cliente HTTP fail-open, DI) testada e gated; sidecar Go (libinjection) entregue como fonte+Dockerfile em
-  `tools/crs-oracle/`, a compilar com Go/Docker. Falta: wiring no pipeline (monitor-only) e o sidecar Coraza (CRS completo).
+- **Status:** aceito — Etapa 20 (ticket 123325). Incr. 1: fundação .NET (contrato `ICrsOracle`, cliente HTTP fail-open,
+  DI) + sidecar Go libinjection, compilados, testados e conteinerizados. Incr. 2: wiring monitor-only no pipeline (bloco
+  OCSF `detection.crs_oracle`, fail-open, política de canal "Equilibrada"). Incr. 3: **sidecar Coraza (CRS completo)
+  entregue** — motor selecionável por `CRS_ORACLE_ENGINE`, provado ponta a ponta (`.NET → container Coraza`); fecha os
+  dois gaps da ADR 028. Único degrau futuro, opt-in: modo "bloquear pelo veredito do oráculo" (hoje é só monitor-only).
 - **Contexto que a gera:** [ADR 028](028-paridade-owasp-crs.md) e `docs/CRS-PARITY.md`.
 
 ## Contexto

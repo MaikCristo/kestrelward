@@ -13,7 +13,8 @@ Coraza). Decisão e arquitetura em [ADR 029](adr/029-paridade-plena-sidecar-go.m
 | Lado .NET — contrato `ICrsOracle`, cliente HTTP fail-open, registro no DI | **feito e testado** (Etapa 20, incr. 1) |
 | Sidecar Go — libinjection (SQLi/XSS) | **compilado e testado** (Go 1.27.5: `go vet` + `go test` + smoke HTTP ponta a ponta; avalia corpo form-urlencoded por ARG) em `tools/crs-oracle/`; **imagem Docker construída e validada** (distroless static, ~7,4 MB; smoke no container verde) |
 | Wiring no pipeline (consultar por requisição, enriquecer OCSF) | **feito e testado** (Etapa 20, incr. 2 — monitor-only, fail-open; prova ponta a ponta contra o container Go real) |
-| Sidecar Coraza (CRS completo: transformações + ARGS + anomaly scoring) | degrau seguinte |
+| Sidecar Coraza — CRS completo (transformações + `ARGS` + anomaly scoring + libinjection) | **feito e testado** (Etapa 20, incr. 3 — motor selecionável por `CRS_ORACLE_ENGINE=coraza`; `go test` com as regras reais do CRS; imagem distroless ~19,5 MB validada; prova ponta a ponta `.NET → container Coraza`) |
+| Modo "bloquear pelo veredito do oráculo" (opt-in explícito) | degrau futuro — hoje **monitor-only** apenas |
 
 ## Contrato (HTTP + JSON)
 
@@ -69,6 +70,25 @@ no canal*. O equilíbrio adotado (decisão do operador):
   conjunto **seguro** de cabeçalhos (`User-Agent`, `Content-Type`, `Referer`, `Accept-Language`).
 - **Nunca envia**: `Authorization`, `Cookie`, `Proxy-Authorization` nem qualquer valor que carregue o prefixo de token
   isca. O corpo vai **só** ao sidecar em loopback e **nunca** é logado, versionado ou mandado a serviço externo.
+
+## Motor do sidecar: `libinjection` x `coraza` (Etapa 20, incr. 3)
+
+O sidecar escolhe o motor em tempo de execução pela variável `CRS_ORACLE_ENGINE`, **sem mudar o contrato HTTP acima** —
+o lado .NET (`HttpCrsOracle`) e o wiring são os mesmos para qualquer motor:
+
+| `CRS_ORACLE_ENGINE` | Motor | Fecha os gaps da [ADR 028](adr/028-paridade-owasp-crs.md)? |
+|---|---|---|
+| *(vazio)* / `libinjection` | libinjection (padrão) | Só o gap de **detecção** de SQLi/XSS; rápido e leve. |
+| `coraza` | Coraza + OWASP CRS completo | **Os dois**: detecção (libinjection é parte do CRS) **e** contexto ModSecurity — transformações, avaliação por `ARGS` já normalizado e anomaly scoring com limiar. |
+
+Com `coraza`, o veredito traz o **anomaly score real do CRS** (lido da regra de bloqueio 949110 quando o limiar de
+inbound é excedido) e os **IDs reais das regras** que casaram (ex.: `942100` SQLi via libinjection, `941100` XSS,
+`930120` OS file access). Regras de init/setup/somatório do CRS (900xxx/901xxx/949xxx/980xxx) são filtradas do veredito.
+As regras do CRS vêm **embutidas no binário** (`embed.FS`), então a imagem segue estática e sem arquivos externos.
+
+O sidecar sintetiza um `Host: localhost` quando o chamador não envia um (a política "Equilibrada" não manda `Host`):
+sem isso o CRS dispararia a 920280 ("Missing Host Header") em todo request benigno. O oráculo avalia **conteúdo de
+ataque**, não roteamento de virtual-host; um `Host` real enviado pelo chamador é usado como veio.
 
 ## Postura
 

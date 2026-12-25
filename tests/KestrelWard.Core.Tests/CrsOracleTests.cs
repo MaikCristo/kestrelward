@@ -93,7 +93,8 @@ public class CrsOracleTests
     }
 
     /// <summary>
-    /// Ponta a ponta contra o sidecar Go REAL (libinjection). Ligue com o container no ar e
+    /// Ponta a ponta contra o sidecar Go REAL, <b>agnóstico de motor</b> (vale para <c>libinjection</c> e para o
+    /// <c>coraza</c> com o CRS completo — ADR 029). Ligue com o container no ar e
     /// <c>KW_CRS_ORACLE_URL=http://127.0.0.1:8099/evaluate</c>. Sem a variável, é ignorado (CI). Prova que o
     /// <see cref="HttpCrsOracle"/> serializa o contrato que o sidecar entende e desserializa o veredito dele.
     /// </summary>
@@ -101,7 +102,7 @@ public class CrsOracleTests
     public async Task Http_AgainstRealGoSidecar_DetectsSqli_AndPassesBenign()
     {
         // Pulado na CI (sidecar não está no ar). Para reproduzir: suba o container e exporte
-        // KW_CRS_ORACLE_URL=http://127.0.0.1:8099/evaluate.
+        // KW_CRS_ORACLE_URL=http://127.0.0.1:8099/evaluate (opcional: -e CRS_ORACLE_ENGINE=coraza).
         var url = Environment.GetEnvironmentVariable("KW_CRS_ORACLE_URL");
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -115,8 +116,9 @@ public class CrsOracleTests
         var sqli = await oracle.EvaluateAsync(new CrsOracleRequest(
             "POST", "/login", new Dictionary<string, string>(), Body: "user=admin'--&pass=x"));
         sqli.Available.Should().BeTrue("o sidecar real respondeu");
-        sqli.Blocked.Should().BeTrue("SQLi no corpo deve ser detectado pelo libinjection (per-ARG)");
-        sqli.MatchedRuleIds.Should().Contain("libinjection-sqli");
+        sqli.Blocked.Should().BeTrue("SQLi no corpo deve ser detectado (per-ARG), seja libinjection ou CRS/coraza");
+        sqli.AnomalyScore.Should().BeGreaterThanOrEqualTo(5, "ataque de alta confiança pesa ao menos CRITICAL");
+        sqli.MatchedRuleIds.Should().NotBeEmpty("o sidecar deve nomear a(s) regra(s) que casaram (ex.: libinjection-sqli ou 942100)");
 
         var benign = await oracle.EvaluateAsync(new CrsOracleRequest(
             "GET", "/products?category=books&sort=price",

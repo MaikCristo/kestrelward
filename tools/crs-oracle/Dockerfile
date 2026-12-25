@@ -1,5 +1,7 @@
 # Sidecar crs-oracle (ADR 029). Build multi-estágio; imagem final mínima (distroless static).
-FROM golang:1.22-alpine AS build
+# Go 1.27: o motor coraza (CRS completo) exige go >= 1.26. As regras do CRS vêm embutidas no binário
+# (embed.FS do módulo coraza-coreruleset), então a imagem final não precisa de arquivos de regra externos.
+FROM golang:1.27-alpine AS build
 WORKDIR /src
 # Copia o manifesto E o go.sum fixado: build reprodutível e verificado (não regenera com tidy).
 COPY go.mod go.sum ./

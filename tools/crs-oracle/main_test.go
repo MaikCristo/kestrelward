@@ -1,6 +1,14 @@
 package main
 
-import "testing"
+import (
+	"sync"
+	"testing"
+)
+
+// liEngine é o motor padrão (libinjection) sob teste; evaluate é um atalho para ele, mantendo os testes legíveis.
+var liEngine = libinjectionEngine{}
+
+func evaluate(req evalRequest) evalResponse { return liEngine.evaluate(req) }
 
 // Testes do detector: SQLi/XSS precisam disparar, tráfego benigno realista NÃO pode (falso-positivo é o
 // que mais custa num WAF). Espelham os casos que o KestrelWard.Core.Detection.Crs.HttpCrsOracle consome.
@@ -92,6 +100,75 @@ func TestEvaluate_EmptySlicesNotNil(t *testing.T) {
 	got := evaluate(evalRequest{Method: "GET", URI: "/healthy"})
 	if got.MatchedRuleIDs == nil || got.Messages == nil {
 		t.Fatalf("slices não podem ser nil: %+v", got)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Motor coraza (CRS completo). Constrói o WAF uma vez por execução de teste.
+// ---------------------------------------------------------------------------
+
+var (
+	corazaOnce sync.Once
+	corazaEng  *corazaEngine
+	corazaErr  error
+)
+
+func getCoraza(t *testing.T) *corazaEngine {
+	t.Helper()
+	corazaOnce.Do(func() { corazaEng, corazaErr = newCorazaEngine() })
+	if corazaErr != nil {
+		t.Fatalf("falha ao construir o motor coraza: %v", corazaErr)
+	}
+	return corazaEng
+}
+
+func TestCoraza_BlocksAttacks(t *testing.T) {
+	eng := getCoraza(t)
+	cases := []struct {
+		name   string
+		req    evalRequest
+		wantID string // uma regra do CRS que deve aparecer
+	}{
+		{"sqli-query", evalRequest{Method: "GET", URI: "/items?id=1' OR 1=1--"}, "942100"},
+		{"sqli-body", evalRequest{Method: "POST", URI: "/login", Headers: map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, Body: "user=admin'--&pass=x"}, "942100"},
+		{"xss-query", evalRequest{Method: "GET", URI: "/search?q=<script>alert(1)</script>"}, "941100"},
+		{"path-traversal", evalRequest{Method: "GET", URI: "/?file=../../etc/passwd"}, "930120"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := eng.evaluate(c.req)
+			if !got.Blocked {
+				t.Fatalf("ataque não bloqueado pelo CRS: %+v => %+v", c.req, got)
+			}
+			if got.AnomalyScore <= 0 {
+				t.Fatalf("score deveria ser > 0 ao bloquear: %d", got.AnomalyScore)
+			}
+			if !contains(got.MatchedRuleIDs, c.wantID) {
+				t.Fatalf("faltou a regra %s do CRS: %+v", c.wantID, got.MatchedRuleIDs)
+			}
+			if got.MatchedRuleIDs == nil || got.Messages == nil {
+				t.Fatalf("slices não podem ser nil: %+v", got)
+			}
+		})
+	}
+}
+
+func TestCoraza_Benign(t *testing.T) {
+	eng := getCoraza(t)
+	// URIs percent-encoded, como o Core entrega (ASP.NET PathString+QueryString já vêm codificados).
+	cases := []evalRequest{
+		{Method: "GET", URI: "/products?category=books&sort=price", Headers: map[string]string{"User-Agent": "Mozilla/5.0"}},
+		{Method: "GET", URI: "/search?q=green+tea+1kg"},
+		{Method: "POST", URI: "/comment", Headers: map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, Body: "name=Maria&note=ola+tudo+bem"},
+	}
+	for _, c := range cases {
+		got := eng.evaluate(c)
+		if got.Blocked {
+			t.Errorf("benigno bloqueado pelo CRS: uri=%q body=%q => %+v", c.URI, c.Body, got)
+		}
+		if got.MatchedRuleIDs == nil || got.Messages == nil {
+			t.Errorf("slices não podem ser nil: %+v", got)
+		}
 	}
 }
 
