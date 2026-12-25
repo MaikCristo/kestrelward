@@ -4,9 +4,9 @@ Serviço satélite que o KestrelWard consulta para detecção com paridade (ADR 
 versão usa **libinjection** (SQLi/XSS) — o detector que falta ao motor em-processo. Um próximo passo troca/soma o motor
 **Coraza** (CRS completo: transformações, avaliação por `ARGS`, anomaly scoring) **sem mudar o contrato HTTP**.
 
-> **Aviso de verificação:** este código **não foi compilado no ambiente de autoria** (sem toolchain Go lá). O lado .NET
-> (o cliente `HttpCrsOracle`, fail-open, contrato) está testado e gated. Compile e valide o sidecar com Go 1.21+ ou
-> Docker antes de usar. A versão em `go.mod` é indicativa — `go mod tidy` fixa a exata.
+> **Verificação:** compilado e testado com **Go 1.27.5** — `go vet`, `go test` (SQLi/XSS, benignos, dedup, contrato)
+> e smoke HTTP ponta a ponta verdes. `go.sum` fixado (libinjection-go v0.2.0). O lado .NET (`HttpCrsOracle`, fail-open,
+> contrato) está testado e gated. O build via Docker fecha o empacotamento (requer o daemon do Docker ativo).
 
 ## Contrato (espelha `KestrelWard.Core.Detection.Crs.ICrsOracle`)
 

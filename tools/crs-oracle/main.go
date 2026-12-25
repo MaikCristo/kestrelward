@@ -9,7 +9,7 @@
 //
 // Postura: roda em loopback, ao lado do app; o Core trata timeout/erro como fail-open. Nunca receba segredos reais.
 //
-// NÃO foi compilado no ambiente de autoria (sem toolchain Go). Valide com Go 1.21+ ou Docker — ver README.md.
+// Compilado e testado com Go 1.27.5 (go vet + go test verdes). Build/execução — ver README.md.
 package main
 
 import (
@@ -31,10 +31,10 @@ type evalRequest struct {
 }
 
 type evalResponse struct {
-	Blocked       bool     `json:"blocked"`
-	AnomalyScore  int      `json:"anomaly_score"`
+	Blocked        bool     `json:"blocked"`
+	AnomalyScore   int      `json:"anomaly_score"`
 	MatchedRuleIDs []string `json:"matched_rule_ids"`
-	Messages      []string `json:"messages"`
+	Messages       []string `json:"messages"`
 }
 
 // candidates extrai os pontos que uma regra de WAF olharia: caminho, cada valor de query, valores de cabeçalho e corpo.
@@ -57,6 +57,18 @@ func candidates(req evalRequest) []string {
 	}
 	if req.Body != "" {
 		out = append(out, req.Body)
+		// Corpo form-urlencoded (application/x-www-form-urlencoded): avalia cada VALOR isolado — é assim
+		// que o ModSecurity/CRS aplica a regra (por ARG). libinjection espera o valor de um parâmetro, não
+		// o glob "a=...&b=..." inteiro; sem isto, um SQLi/XSS num campo de formulário passaria batido.
+		if vals, err := url.ParseQuery(req.Body); err == nil {
+			for _, vs := range vals {
+				for _, v := range vs {
+					if v != "" {
+						out = append(out, v)
+					}
+				}
+			}
+		}
 	}
 	return out
 }

@@ -10,9 +10,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   padrão desligado) em que o Core consulta um serviço satélite em Go para detecção de WAF com paridade. Entrega o
   contrato `ICrsOracle` (HTTP+JSON), o cliente `HttpCrsOracle` **fail-open** (timeout/erro/5xx → `Unavailable`, o Core
   segue com o motor local) e o registro no DI (`NullCrsOracle` quando desligado — não consulta nada, Core segue leve).
-  O sidecar em Go (microserviço **libinjection** para SQLi/XSS) vem como fonte + Dockerfile em `tools/crs-oracle/`, a
-  compilar com Go/Docker (sem toolchain no ambiente de autoria). Contrato e postura em `docs/CRS-ORACLE.md`. O wiring no
-  pipeline (monitor-only) e o sidecar Coraza (CRS completo) são os próximos incrementos.
+  O sidecar em Go (microserviço **libinjection** para SQLi/XSS) está em `tools/crs-oracle/`, **compilado e testado** com
+  Go 1.27.5 (`go vet`, `go test` cobrindo SQLi/XSS, benignos, dedup e contrato, e smoke HTTP ponta a ponta), com `go.sum`
+  fixado; avalia o corpo `application/x-www-form-urlencoded` por ARG, como o ModSecurity/CRS. Contrato e postura em
+  `docs/CRS-ORACLE.md`. O wiring no pipeline (monitor-only) e o sidecar Coraza (CRS completo) são os próximos incrementos.
 - **Paridade medida contra a suíte FTW do OWASP CRS** (Etapa 19, incremento 3): como o ambiente não tem Go, um *runner*
   FTW em C# (`FtwTestRunner`) lê o mesmo formato YAML da `go-ftw` e roda os testes de regressão in-process contra o nosso
   motor alimentado com as regras do CRS traduzidas (incremento 1), carregadas via novo `SignatureCatalog.FromRules`
