@@ -146,6 +146,15 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 | `TrustedJwksHosts` | `List<string>` | `new()` |
 | `WindowSeconds` | `int` | `300` |
 
+### `CrsOracleOptions`
+<sub>`src/KestrelWard.Core/Configuration/CrsOracleOptions.cs`</sub>
+
+| Opção | Tipo | Default |
+|-------|------|---------|
+| `Enabled` | `bool` | — |
+| `Endpoint` | `string` | `"http://127.0.0.1:8099/evaluate"` |
+| `TimeoutMs` | `int` | `50` |
+
 ### `EngagementLabelingOptions`
 <sub>`src/KestrelWard.Core/Configuration/EngagementLabelingOptions.cs`</sub>
 
@@ -170,6 +179,7 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 | `CanaryTokenTtlMinutes` | `int` | `1440` |
 | `CrsAnomalyScoringEnabled` | `bool` | — |
 | `CrsInboundAnomalyThreshold` | `int` | `5` |
+| `CrsOracle` | `CrsOracleOptions` | `new()` |
 | `DangerousUploadExtensions` | `List<string>` | `new()
     {
         ".php", ".php3", ".php4", ".php5", ".php7", ".phtml", ".pht", ".phar",

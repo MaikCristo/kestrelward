@@ -177,6 +177,13 @@ public sealed class KestrelWardOptions
     public int CrsInboundAnomalyThreshold { get; set; } = 5;
 
     /// <summary>
+    /// Etapa 20 (ADR 029): integração com o oráculo CRS externo — o sidecar em Go (libinjection e, adiante, Coraza) que
+    /// roda a detecção de WAF com paridade plena. Desligada por padrão: o Core segue leve e offline. Ver
+    /// <c>docs/CRS-ORACLE.md</c>.
+    /// </summary>
+    public CrsOracleOptions CrsOracle { get; set; } = new();
+
+    /// <summary>
     /// Etapa 8: inclui o catálogo de assinaturas embutido no pacote (OWASP Top 10 + CWE + MITRE). Padrão: <c>true</c>.
     /// </summary>
     public bool IncludeBuiltInSignatureCatalog { get; set; } = true;

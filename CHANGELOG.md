@@ -6,6 +6,36 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ## [Não lançado]
 
 ### Adicionado
+- **Oráculo CRS externo — sidecar Coraza (CRS completo)** (Etapa 20, incremento 3 — ADR 028/029): o sidecar Go agora
+  escolhe o motor em tempo de execução pela variável `CRS_ORACLE_ENGINE`, **sem mudar o contrato HTTP** nem o lado .NET —
+  `libinjection` (padrão, leve) ou **`coraza`**, que roda o **OWASP Core Rule Set completo de verdade** (SecLang/
+  ModSecurity em Go via [Coraza](https://coraza.io) + `coraza-coreruleset`): transformações, avaliação por `ARGS` já
+  normalizado, anomaly scoring com limiar **e** libinjection. Isso **fecha os dois gaps assumidos na ADR 028** (detecção
+  de SQLi/XSS por libinjection **e** o contexto ModSecurity), por composição — sem reimplementar o ModSecurity no Core,
+  que segue leve. O veredito traz o anomaly score real do CRS (lido da regra 949110) e os IDs reais das regras
+  (ex.: `942100`/`941100`/`930120`). As regras do CRS vêm **embutidas no binário** (`embed.FS`), então a imagem segue
+  estática (distroless, ~19,5 MB). O sidecar sintetiza `Host: localhost` quando ausente para não gerar falso-positivo da
+  920280. **Compilado e testado** com Go 1.27.5 (`go vet`, `go test` para ambos os motores com as regras reais do CRS),
+  imagem Docker construída e validada, e **prova ponta a ponta `.NET → container Coraza`** (teste e2e agnóstico de motor,
+  gated por `KW_CRS_ORACLE_URL`). Build exige Go >= 1.26 (requisito do coraza). Documentação em `docs/CRS-ORACLE.md` e
+  `tools/crs-oracle/README.md`.
+- **Oráculo CRS externo — wiring no pipeline** (Etapa 20, incremento 2 — ADR 029): com `CrsOracle.Enabled=true`, o
+  `CanaryTrapMiddleware` consulta o oráculo uma vez por requisição (pulando rotas de infra/estáticas) e grava o veredito
+  no bloco OCSF `detection.crs_oracle` (`available`/`blocked`/`anomaly_score`/`matched_rule_ids`/`messages`).
+  **Monitor-only e fail-open**: o veredito nunca entra na decisão de bloqueio do Core, e erro/timeout/exceção do sidecar
+  jamais derrubam a requisição. Política de canal "Equilibrada" (decisão do operador): envia método + URI + corpo (texto,
+  com teto) + cabeçalhos seguros (`User-Agent`/`Content-Type`/`Referer`/`Accept-Language`); **nunca** `Authorization`/
+  `Cookie` nem valores com o prefixo de token isca — sem credenciais/segredos no canal. Provado ponta a ponta contra o
+  **container Go real** (teste gated por `KW_CRS_ORACLE_URL`), além dos testes de integração com oráculo stub (monitor-only
+  em Enforce, fail-open, política de canal). A imagem Docker do sidecar foi construída e validada (distroless, ~7,4 MB).
+- **Oráculo CRS externo — fundação .NET** (Etapa 20, incremento 1 — ADR 029): integração opt-in (`CrsOracle.Enabled`,
+  padrão desligado) em que o Core consulta um serviço satélite em Go para detecção de WAF com paridade. Entrega o
+  contrato `ICrsOracle` (HTTP+JSON), o cliente `HttpCrsOracle` **fail-open** (timeout/erro/5xx → `Unavailable`, o Core
+  segue com o motor local) e o registro no DI (`NullCrsOracle` quando desligado — não consulta nada, Core segue leve).
+  O sidecar em Go (microserviço **libinjection** para SQLi/XSS) está em `tools/crs-oracle/`, **compilado e testado** com
+  Go 1.27.5 (`go vet`, `go test` cobrindo SQLi/XSS, benignos, dedup e contrato, e smoke HTTP ponta a ponta), com `go.sum`
+  fixado; avalia o corpo `application/x-www-form-urlencoded` por ARG, como o ModSecurity/CRS. Contrato e postura em
+  `docs/CRS-ORACLE.md`. O wiring no pipeline (monitor-only) e o sidecar Coraza (CRS completo) são os próximos incrementos.
 - **Paridade medida contra a suíte FTW do OWASP CRS** (Etapa 19, incremento 3): como o ambiente não tem Go, um *runner*
   FTW em C# (`FtwTestRunner`) lê o mesmo formato YAML da `go-ftw` e roda os testes de regressão in-process contra o nosso
   motor alimentado com as regras do CRS traduzidas (incremento 1), carregadas via novo `SignatureCatalog.FromRules`

@@ -5,10 +5,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using KestrelWard.Core.Abuse;
 using KestrelWard.Core.Configuration;
 using KestrelWard.Core.Deception;
 using KestrelWard.Core.Detection;
+using KestrelWard.Core.Detection.Crs;
 using KestrelWard.Core.Engagement;
 using KestrelWard.Core.MachineLearning;
 using KestrelWard.Core.Middleware;
@@ -102,6 +105,16 @@ public static class KestrelWardServiceCollectionExtensions
         // registrando-se APÓS AddKestrelWard (a última resolução vence).
         services.TryAddSingleton<IRequestSignatureInspector, RegexRequestSignatureInspector>();
         services.TryAddSingleton<IAnomalyDetectionEngine, NullAnomalyDetectionEngine>();
+
+        // Etapa 20 (ADR 029): oráculo CRS externo (sidecar em Go). Desligado por padrão => NullCrsOracle (não consulta
+        // nada, Core segue leve). Ligado => cliente HTTP fail-open contra o sidecar em loopback.
+        services.TryAddSingleton<ICrsOracle>(sp =>
+        {
+            var oracle = sp.GetRequiredService<IOptions<KestrelWardOptions>>().Value.CrsOracle;
+            return oracle.Enabled
+                ? new HttpCrsOracle(oracle, sp.GetRequiredService<ILogger<HttpCrsOracle>>())
+                : NullCrsOracle.Instance;
+        });
         // Etapa 2: rótulo de engajamento (somente telemetria). Pode ser sobrescrito registrando
         // outro IEngagementLabeler APÓS AddKestrelWard.
         services.TryAddSingleton<IEngagementLabeler, HmacEngagementLabeler>();
