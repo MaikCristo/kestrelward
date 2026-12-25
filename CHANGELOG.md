@@ -6,6 +6,13 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ## [Não lançado]
 
 ### Adicionado
+- **Oráculo CRS externo — fundação .NET** (Etapa 20, incremento 1 — ADR 029): integração opt-in (`CrsOracle.Enabled`,
+  padrão desligado) em que o Core consulta um serviço satélite em Go para detecção de WAF com paridade. Entrega o
+  contrato `ICrsOracle` (HTTP+JSON), o cliente `HttpCrsOracle` **fail-open** (timeout/erro/5xx → `Unavailable`, o Core
+  segue com o motor local) e o registro no DI (`NullCrsOracle` quando desligado — não consulta nada, Core segue leve).
+  O sidecar em Go (microserviço **libinjection** para SQLi/XSS) vem como fonte + Dockerfile em `tools/crs-oracle/`, a
+  compilar com Go/Docker (sem toolchain no ambiente de autoria). Contrato e postura em `docs/CRS-ORACLE.md`. O wiring no
+  pipeline (monitor-only) e o sidecar Coraza (CRS completo) são os próximos incrementos.
 - **Paridade medida contra a suíte FTW do OWASP CRS** (Etapa 19, incremento 3): como o ambiente não tem Go, um *runner*
   FTW em C# (`FtwTestRunner`) lê o mesmo formato YAML da `go-ftw` e roda os testes de regressão in-process contra o nosso
   motor alimentado com as regras do CRS traduzidas (incremento 1), carregadas via novo `SignatureCatalog.FromRules`
