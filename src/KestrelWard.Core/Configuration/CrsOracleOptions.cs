@@ -21,4 +21,25 @@ public sealed class CrsOracleOptions
     /// curto, porque a consulta fica no caminho da requisição; ao estourar, o veredito é o fallback fail-open.
     /// </summary>
     public int TimeoutMs { get; set; } = 50;
+
+    /// <summary>
+    /// <para>
+    /// Deixa o veredito do oráculo <b>entrar na decisão de bloqueio</b> do Core (opt-in explícito da ADR 029). Padrão:
+    /// <c>false</c> — <b>monitor-only</b>: sem isto o veredito só enriquece a telemetria OCSF e nunca bloqueia nada.
+    /// </para>
+    /// <para>
+    /// Mesmo ligado, o bloqueio <b>não é automático nem isolado</b>: ele passa pelo motor de resposta graduada (Etapa 9)
+    /// como um sinal de alta severidade, então só se aplica com <c>Response</c> em <c>Enforce</c> (e o Core em Enforce), e
+    /// respeita a allowlist, o freio de contenções e os tetos. Se o sidecar não responde, nenhum sinal é emitido
+    /// (<b>fail-open</b>): indisponibilidade nunca bloqueia.
+    /// </para>
+    /// </summary>
+    public bool BlockOnVerdict { get; set; }
+
+    /// <summary>
+    /// Anomaly score mínimo (do veredito) para o sinal de bloqueio ser emitido quando <see cref="BlockOnVerdict"/> está
+    /// ligado. Padrão: <c>0</c> — basta o veredito marcar <c>blocked</c> (o que o motor CRS já decidiu). Suba isto para
+    /// exigir mais confiança (ex.: só bloquear quando o score do CRS real do Coraza ≥ 15). Não tem efeito em monitor-only.
+    /// </summary>
+    public int BlockMinAnomalyScore { get; set; }
 }

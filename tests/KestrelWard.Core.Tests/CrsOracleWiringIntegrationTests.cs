@@ -80,6 +80,83 @@ public sealed class CrsOracleWiringIntegrationTests
     }
 
     [Fact]
+    public async Task WhenBlockOnVerdict_AndEnforce_RequestIsBlocked()
+    {
+        var oracle = new StubCrsOracle(
+            enabled: true,
+            verdict: new CrsOracleVerdict(
+                Available: true, Blocked: true, AnomalyScore: 15,
+                MatchedRuleIds: new[] { "942100" }, Messages: new[] { "SQL Injection Attack Detected via libinjection" }));
+
+        using var ctx = await TestContext.StartAsync(oracle, o =>
+        {
+            o.CrsOracle.BlockOnVerdict = true;                       // opt-in explícito
+            o.Response.BlockStyle = ActiveResponseBlockStyle.Forbidden; // 403 claro no teste
+        });
+
+        // Com o modo de bloqueio ligado e em Enforce, o veredito do oráculo barra a requisição.
+        var res = await ctx.Client.GetAsync("/?q=hello");
+        res.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var ocsf = await ctx.ReadOcsfAsync();
+        ocsf.Should().Contain("\"crs_oracle\"");
+        ocsf.Should().Contain("KW-CRS-ORACLE-BLOCK", "o motivo do bloqueio nomeia o sinal do oráculo");
+    }
+
+    [Fact]
+    public async Task WhenBlockOnVerdict_ButMonitorMode_IsNotBlocked()
+    {
+        var oracle = new StubCrsOracle(
+            enabled: true,
+            verdict: new CrsOracleVerdict(true, Blocked: true, 15, new[] { "942100" }, new[] { "SQL Injection" }));
+
+        using var ctx = await TestContext.StartAsync(oracle, o =>
+        {
+            o.CrsOracle.BlockOnVerdict = true;
+            o.Response.Mode = ActiveResponseMode.Monitor; // sobrepõe o Enforce padrão do TestContext
+        });
+
+        // Em Monitor, nem o veredito do oráculo bloqueia — só telemetria.
+        (await ctx.Client.GetAsync("/?q=hello")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ctx.ReadOcsfAsync()).Should().Contain("\"crs_oracle\"");
+    }
+
+    [Fact]
+    public async Task WhenBlockOnVerdict_ButVerdictUnavailable_FailsOpen()
+    {
+        // Fail-open mesmo com o bloqueio ligado: o sidecar caiu, então nenhum sinal de bloqueio é emitido.
+        var oracle = new StubCrsOracle(enabled: true, shouldThrow: true);
+
+        using var ctx = await TestContext.StartAsync(oracle, o =>
+        {
+            o.CrsOracle.BlockOnVerdict = true;
+            o.Response.BlockStyle = ActiveResponseBlockStyle.Forbidden;
+        });
+
+        (await ctx.Client.GetAsync("/?q=hello")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ctx.ReadOcsfAsync()).Should().Contain("\"available\":false");
+    }
+
+    [Fact]
+    public async Task WhenBlockOnVerdict_ButScoreBelowThreshold_IsNotBlocked()
+    {
+        var oracle = new StubCrsOracle(
+            enabled: true,
+            verdict: new CrsOracleVerdict(true, Blocked: true, AnomalyScore: 15, new[] { "942100" }, new[] { "msg" }));
+
+        using var ctx = await TestContext.StartAsync(oracle, o =>
+        {
+            o.CrsOracle.BlockOnVerdict = true;
+            o.CrsOracle.BlockMinAnomalyScore = 20; // exige mais confiança do que o veredito trouxe (15)
+            o.Response.BlockStyle = ActiveResponseBlockStyle.Forbidden;
+        });
+
+        // Score 15 < limiar 20: o veredito ainda enriquece a telemetria, mas não entra no bloqueio.
+        (await ctx.Client.GetAsync("/?q=hello")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ctx.ReadOcsfAsync()).Should().Contain("\"crs_oracle\"");
+    }
+
+    [Fact]
     public async Task WhenOracleDisabled_NoCrsOracleFieldIsEmitted()
     {
         var oracle = new StubCrsOracle(enabled: false);
@@ -148,7 +225,7 @@ public sealed class CrsOracleWiringIntegrationTests
 
         public HttpClient Client { get; private set; } = null!;
 
-        public static async Task<TestContext> StartAsync(ICrsOracle oracle)
+        public static async Task<TestContext> StartAsync(ICrsOracle oracle, System.Action<KestrelWardOptions>? configure = null)
         {
             var tempDir = Path.Combine(Path.GetTempPath(), "kw_crsoracle_" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
@@ -166,6 +243,7 @@ public sealed class CrsOracleWiringIntegrationTests
                             o.OcsfLogFilePath = Path.Combine(tempDir, "ocsf.jsonl");
                             o.LogAllRequests = true;
                             o.Response.Mode = ActiveResponseMode.Enforce;
+                            configure?.Invoke(o);
                         });
                         // Sobrepõe o ICrsOracle registrado por AddKestrelWard (a última inscrição vence).
                         services.AddSingleton<ICrsOracle>(oracle);

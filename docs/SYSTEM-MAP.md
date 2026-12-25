@@ -19,7 +19,7 @@ Conteúdo: [Componentes](#componentes) · [Sinais de abuso](#sinais-de-abuso) ·
 
 ## Sinais de abuso
 
-33 sinais `AbuseSignal` (auth/API/L7/workload). `bloqueia?` = `MayBlock` (conta para bloquear a requisição e pontua o ator); `só alerta?` = `AlertOnly` (não pontua ninguém — ator é a vítima ou um coletivo).
+34 sinais `AbuseSignal` (auth/API/L7/workload). `bloqueia?` = `MayBlock` (conta para bloquear a requisição e pontua o ator); `só alerta?` = `AlertOnly` (não pontua ninguém — ator é a vítima ou um coletivo).
 
 | Id | Sev | Bloqueia? | Só alerta? | CWE | MITRE | Título |
 |----|-----|-----------|------------|-----|-------|--------|
@@ -42,6 +42,7 @@ Conteúdo: [Componentes](#componentes) · [Sinais de abuso](#sinais-de-abuso) ·
 | `KW-AUTH-TOKEN-FORGERY` | 4 | sim | não | CWE-347 | T1606 | Vários JWTs válidos no formato, mas rejeitados pelo backend: forja ou adulteração de token |
 | `KW-AUTH-TOKEN-MULTI-ORIGIN` | 4 | não | sim | CWE-384 | T1550.001 | Mesmo token aceito de muitas origens: possível sequestro ou compartilhamento de sessão |
 | `KW-AUTH-TOKEN-REPLAY` | 3 | não | não | CWE-294 | T1550.001 | Replay de token rejeitado (revogado ou roubado) |
+| `KW-CRS-ORACLE-BLOCK` | 5 | sim | não | CWE-707 | T1190 | WAF CRS externo (oráculo) marcou a requisição para bloqueio |
 | `KW-L7-BURST` | 3 | não | não | CWE-770 | T1499.002 | Rajada de requisições do mesmo ator (possível flood de camada 7) |
 | `KW-L7-DISTRIBUTED` | 3 | não | sim | CWE-400 | T1498.001 | Rota cara atingida por muitos atores distintos (flood L7 distribuído — mitigação na borda de rede) |
 | `KW-L7-GLOBAL-SURGE` | 3 | não | sim | CWE-400 | T1498 | Surto global de tráfego muito acima da linha de base (avaliar mitigação na borda de rede/CDN) |
@@ -67,7 +68,7 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 | `KW-API-*` | 3 | `src/KestrelWard.Core/Abuse/AbuseSignal.cs` |
 | `KW-AUTH-*` | 17 | `src/KestrelWard.Core/Abuse/AbuseSignal.cs`, `src/KestrelWard.Core/Middleware/CanaryTrapMiddleware.cs` |
 | `KW-CANARY-*` | 3 | `src/KestrelWard.Core/Middleware/CanaryAuthHandler.cs`, `src/KestrelWard.Core/Rules/YamlCanaryRuleProvider.cs` |
-| `KW-CRS-*` | 1 | `src/KestrelWard.Core/Detection/Crs/CrsSecLangImporter.cs` |
+| `KW-CRS-*` | 2 | `src/KestrelWard.Core/Detection/Crs/CrsOracleSignals.cs`, `src/KestrelWard.Core/Detection/Crs/CrsSecLangImporter.cs` |
 | `KW-HEURISTIC-*` | 1 | `src/KestrelWard.Core/Middleware/CanaryTrapMiddleware.cs` |
 | `KW-IP-*` | 1 | `src/KestrelWard.Core/Middleware/CanaryAuthHandler.cs` |
 | `KW-KEY-*` | 2 | `src/KestrelWard.Core/Deception/CanaryCredentialStore.cs`, `src/KestrelWard.Core/Middleware/CanaryAuthHandler.cs` |
@@ -151,6 +152,8 @@ Todos os códigos `KW-*` por família de prefixo (inclui os que não são `Abuse
 
 | Opção | Tipo | Default |
 |-------|------|---------|
+| `BlockMinAnomalyScore` | `int` | — |
+| `BlockOnVerdict` | `bool` | — |
 | `Enabled` | `bool` | — |
 | `Endpoint` | `string` | `"http://127.0.0.1:8099/evaluate"` |
 | `TimeoutMs` | `int` | `50` |

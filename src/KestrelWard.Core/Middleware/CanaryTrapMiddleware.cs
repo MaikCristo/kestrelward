@@ -141,9 +141,12 @@ public sealed class CanaryTrapMiddleware
         // política de upload do app).
         var uploadFindings = await InspectUploadAsync(context, opts, context.RequestAborted);
 
-        // 3d. Etapa 20: oráculo CRS externo (sidecar em Go). Consulta opt-in, FAIL-OPEN e MONITOR-ONLY: o veredito só
-        // enriquece a telemetria OCSF, nunca entra na decisão de bloqueio do Core (ADR 029). null = não consultado.
+        // 3d. Etapa 20: oráculo CRS externo (sidecar em Go). Consulta opt-in e FAIL-OPEN. Por padrão MONITOR-ONLY (o
+        // veredito só enriquece a telemetria OCSF). Com CrsOracle.BlockOnVerdict ligado, o veredito vira um sinal de
+        // abuso que ENTRA na decisão de bloqueio — mas pelo motor de resposta (Enforce/allowlist/tetos), nunca isolado
+        // (ADR 029). null = não consultado.
         var crsOracle = await ConsultCrsOracleAsync(context, opts, requestPath, pathAndQuery, context.RequestAborted);
+        var crsOracleSignals = CrsOracleSignals.FromVerdict(crsOracle, opts.CrsOracle);
 
         // 4. Fluxo normal + telemetria ML/OCSF
         var features = _featureExtractor.Extract(context.Request, sourceIp, isCanaryTriggered: false);
@@ -168,7 +171,7 @@ public sealed class CanaryTrapMiddleware
         // 6. Etapa 9: resposta graduada. Em Enforce, bloqueia a requisição ou o ator contido antes do backend.
         var decision = _responseEngine.Evaluate(new ActiveResponseInput(
             sourceIp, signatures, CanaryTrap: false, ModelAnomaly: modelFlaggedAnomaly, HeuristicAnomaly: isHeuristicAnomaly,
-            Behavior: CombineBehavior(auth.PreSignals, flood.Signals)));
+            Behavior: CombineBehavior(auth.PreSignals, flood.Signals, crsOracleSignals)));
 
         var l7Flood = flood.HasSignals
             ? new OcsfL7Flood(
@@ -262,21 +265,37 @@ public sealed class CanaryTrapMiddleware
         }
     }
 
-    /// <summary>Junta os sinais comportamentais de auth e de flood para a avaliação antes do backend.</summary>
+    /// <summary>Junta os sinais comportamentais de auth, de flood e do oráculo CRS para a avaliação antes do backend.</summary>
     private static IReadOnlyList<AbuseSignal> CombineBehavior(
-        IReadOnlyList<AbuseSignal> auth, IReadOnlyList<AbuseSignal> flood)
+        IReadOnlyList<AbuseSignal> auth, IReadOnlyList<AbuseSignal> flood, IReadOnlyList<AbuseSignal> crsOracle)
     {
-        if (flood.Count == 0)
+        var total = auth.Count + flood.Count + crsOracle.Count;
+        if (total == 0)
+        {
+            return System.Array.Empty<AbuseSignal>();
+        }
+
+        // Atalho sem alocação quando só uma das fontes tem sinais (o caso comum).
+        if (auth.Count == total)
         {
             return auth;
         }
 
-        if (auth.Count == 0)
+        if (flood.Count == total)
         {
             return flood;
         }
 
-        return auth.Concat(flood).ToArray();
+        if (crsOracle.Count == total)
+        {
+            return crsOracle;
+        }
+
+        var combined = new List<AbuseSignal>(total);
+        combined.AddRange(auth);
+        combined.AddRange(flood);
+        combined.AddRange(crsOracle);
+        return combined;
     }
 
     /// <summary>Publica os sinais de flood sem ator atribuível (distribuído, surto global) como alerta de alta fidelidade.</summary>

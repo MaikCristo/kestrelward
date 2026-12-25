@@ -6,6 +6,16 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ## [Não lançado]
 
 ### Adicionado
+- **Oráculo CRS externo — modo de bloqueio opt-in** (Etapa 20, incremento 4 — ADR 029): nova opção
+  `CrsOracle.BlockOnVerdict` (padrão `false` → segue **monitor-only**). Ligada, o veredito do oráculo passa a **entrar na
+  decisão de bloqueio**, mas de forma composta e segura: quando o veredito está disponível, marca `blocked` e atinge
+  `CrsOracle.BlockMinAnomalyScore` (padrão 0 = basta `blocked`; suba para exigir mais confiança, ex.: score do Coraza
+  ≥ 15), o Core emite o sinal de abuso **`KW-CRS-ORACLE-BLOCK`** (severidade 5) e o entrega ao **motor de resposta
+  graduada** (Etapa 9). Assim o bloqueio só se aplica com `Response` em **Enforce**, e respeita allowlist, freio de
+  contenções, tetos e pontuação por ator — nunca é um bloqueio automático e isolado na borda. **Fail-open**: sidecar
+  indisponível não emite sinal, logo nunca bloqueia. API puramente aditiva → verb inalterado. 8 testes novos (6 de
+  política em `CrsOracleSignals.FromVerdict` + 4 de integração ponta a ponta: bloqueia em Enforce, não bloqueia em
+  Monitor, fail-open com bloqueio ligado, score abaixo do limiar não bloqueia). `docs/CRS-ORACLE.md`.
 - **Oráculo CRS externo — sidecar Coraza (CRS completo)** (Etapa 20, incremento 3 — ADR 028/029): o sidecar Go agora
   escolhe o motor em tempo de execução pela variável `CRS_ORACLE_ENGINE`, **sem mudar o contrato HTTP** nem o lado .NET —
   `libinjection` (padrão, leve) ou **`coraza`**, que roda o **OWASP Core Rule Set completo de verdade** (SecLang/

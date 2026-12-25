@@ -4,7 +4,9 @@
   DI) + sidecar Go libinjection, compilados, testados e conteinerizados. Incr. 2: wiring monitor-only no pipeline (bloco
   OCSF `detection.crs_oracle`, fail-open, política de canal "Equilibrada"). Incr. 3: **sidecar Coraza (CRS completo)
   entregue** — motor selecionável por `CRS_ORACLE_ENGINE`, provado ponta a ponta (`.NET → container Coraza`); fecha os
-  dois gaps da ADR 028. Único degrau futuro, opt-in: modo "bloquear pelo veredito do oráculo" (hoje é só monitor-only).
+  dois gaps da ADR 028. Incr. 4: **modo de bloqueio opt-in entregue** — `CrsOracle.BlockOnVerdict` deixa o veredito
+  entrar na decisão de bloqueio pelo motor de resposta (Enforce/allowlist/fail-open respeitados), via sinal
+  `KW-CRS-ORACLE-BLOCK`. Etapa 20 completa; monitor-only segue sendo o padrão.
 - **Contexto que a gera:** [ADR 028](028-paridade-owasp-crs.md) e `docs/CRS-PARITY.md`.
 
 ## Contexto

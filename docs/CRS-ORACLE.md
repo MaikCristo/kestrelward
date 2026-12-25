@@ -14,7 +14,7 @@ Coraza). Decisão e arquitetura em [ADR 029](adr/029-paridade-plena-sidecar-go.m
 | Sidecar Go — libinjection (SQLi/XSS) | **compilado e testado** (Go 1.27.5: `go vet` + `go test` + smoke HTTP ponta a ponta; avalia corpo form-urlencoded por ARG) em `tools/crs-oracle/`; **imagem Docker construída e validada** (distroless static, ~7,4 MB; smoke no container verde) |
 | Wiring no pipeline (consultar por requisição, enriquecer OCSF) | **feito e testado** (Etapa 20, incr. 2 — monitor-only, fail-open; prova ponta a ponta contra o container Go real) |
 | Sidecar Coraza — CRS completo (transformações + `ARGS` + anomaly scoring + libinjection) | **feito e testado** (Etapa 20, incr. 3 — motor selecionável por `CRS_ORACLE_ENGINE=coraza`; `go test` com as regras reais do CRS; imagem distroless ~19,5 MB validada; prova ponta a ponta `.NET → container Coraza`) |
-| Modo "bloquear pelo veredito do oráculo" (opt-in explícito) | degrau futuro — hoje **monitor-only** apenas |
+| Modo "bloquear pelo veredito do oráculo" (opt-in explícito) | **feito e testado** (Etapa 20, incr. 4 — `CrsOracle.BlockOnVerdict`; o veredito vira sinal de abuso no motor de resposta; Enforce/allowlist/fail-open respeitados) |
 
 ## Contrato (HTTP + JSON)
 
@@ -58,8 +58,36 @@ infra/estáticas ruidosas) e grava o veredito no bloco OCSF `detection.crs_oracl
 }
 ```
 
-**Monitor-only**: o campo é só telemetria — o veredito do oráculo **nunca** entra na decisão de bloqueio do Core.
-Ausente quando o oráculo está desligado ou a requisição não foi consultada.
+**Monitor-only por padrão**: o campo é só telemetria — o veredito do oráculo **não** entra na decisão de bloqueio do
+Core, a menos que o modo de bloqueio seja ligado (abaixo). Ausente quando o oráculo está desligado ou a requisição não
+foi consultada.
+
+### Modo de bloqueio opt-in (Etapa 20, incr. 4)
+
+Por padrão o veredito é só telemetria. Com `CrsOracle.BlockOnVerdict = true`, o veredito **entra na decisão de
+bloqueio** — mas de forma segura e composta, **nunca** como um bloqueio automático e isolado na borda:
+
+- Quando o veredito está disponível, marca `blocked` e atinge `BlockMinAnomalyScore` (padrão 0 = basta `blocked`), o
+  Core emite o sinal de abuso **`KW-CRS-ORACLE-BLOCK`** (severidade 5) e o entrega ao **motor de resposta graduada**
+  (Etapa 9), como qualquer outro sinal.
+- Logo, o bloqueio só se aplica com `Response` em **Enforce** (e o Core em Enforce), e **respeita** a allowlist, o freio
+  de contenções, os tetos e a pontuação por ator — um ator reincidente acaba contido, não só a requisição barrada.
+- **Fail-open**: se o sidecar não responde, nenhum sinal é emitido; indisponibilidade **nunca** bloqueia.
+- `BlockMinAnomalyScore` permite exigir mais confiança (ex.: só bloquear quando o score do CRS real do Coraza ≥ 15).
+
+Duas chaves precisam estar alinhadas para bloquear de fato: `CrsOracle.BlockOnVerdict` **e** `Response` em Enforce. É
+a postura conservadora do projeto: detecção e resposta são camadas distintas, e a resposta passa por um ponto de
+decisão único com todas as travas anti-abuso.
+
+```jsonc
+"CrsOracle": {
+  "Enabled": true,
+  "Endpoint": "http://127.0.0.1:8099/evaluate",
+  "TimeoutMs": 50,
+  "BlockOnVerdict": true,      // opt-in: deixa o veredito entrar no bloqueio (padrão false = monitor-only)
+  "BlockMinAnomalyScore": 0    // 0 = basta o veredito marcar blocked; suba para exigir mais confiança
+}
+```
 
 ### O que o Core envia (política "Equilibrada")
 

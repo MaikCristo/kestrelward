@@ -39,6 +39,38 @@ public class CrsOracleTests
         v.Available.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(false, true, true, 15, 0, false)]  // monitor-only (padrão): nunca emite sinal
+    [InlineData(true, true, true, 15, 0, true)]     // bloqueio ligado + disponível + blocked => emite
+    [InlineData(true, false, true, 15, 0, false)]   // indisponível (fail-open) => nunca emite
+    [InlineData(true, true, false, 15, 0, false)]   // CRS não bloquearia => nada
+    [InlineData(true, true, true, 15, 20, false)]   // score 15 < limiar 20 => nada
+    [InlineData(true, true, true, 20, 20, true)]     // score atinge o limiar => emite
+    public void Signals_FromVerdict_RespectsPolicy(
+        bool blockOnVerdict, bool available, bool blocked, int score, int minScore, bool expectSignal)
+    {
+        var verdict = new CrsOracleVerdict(available, blocked, score,
+            new[] { "942100" }, new[] { "msg" });
+        var options = new CrsOracleOptions { BlockOnVerdict = blockOnVerdict, BlockMinAnomalyScore = minScore };
+
+        var signals = CrsOracleSignals.FromVerdict(verdict, options);
+
+        if (expectSignal)
+        {
+            signals.Should().ContainSingle().Which.Id.Should().Be("KW-CRS-ORACLE-BLOCK");
+            signals[0].MayBlock.Should().BeTrue();
+            signals[0].AlertOnly.Should().BeFalse();
+        }
+        else
+        {
+            signals.Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public void Signals_FromVerdict_NullVerdict_IsEmpty() =>
+        CrsOracleSignals.FromVerdict(null, new CrsOracleOptions { BlockOnVerdict = true }).Should().BeEmpty();
+
     [Fact]
     public async Task Http_ParsesVerdict_AndSendsContractFields()
     {
