@@ -11,7 +11,7 @@ Coraza). Decisão e arquitetura em [ADR 029](adr/029-paridade-plena-sidecar-go.m
 | Parte | Estado |
 |---|---|
 | Lado .NET — contrato `ICrsOracle`, cliente HTTP fail-open, registro no DI | **feito e testado** (Etapa 20, incr. 1) |
-| Sidecar Go — libinjection (SQLi/XSS) | **compilado e testado** (Go 1.27.5: `go vet` + `go test` + smoke HTTP ponta a ponta; avalia corpo form-urlencoded por ARG) em `tools/crs-oracle/`; imagem Docker pendente apenas de empacotamento |
+| Sidecar Go — libinjection (SQLi/XSS) | **compilado e testado** (Go 1.27.5: `go vet` + `go test` + smoke HTTP ponta a ponta; avalia corpo form-urlencoded por ARG) em `tools/crs-oracle/`; **imagem Docker construída e validada** (distroless static, ~7,4 MB; smoke no container verde) |
 | Wiring no pipeline (consultar por requisição, enriquecer OCSF, bloquear opt-in) | próximo incremento |
 | Sidecar Coraza (CRS completo: transformações + ARGS + anomaly scoring) | degrau seguinte |
 

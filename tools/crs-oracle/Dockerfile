@@ -1,9 +1,9 @@
 # Sidecar crs-oracle (ADR 029). Build multi-estágio; imagem final mínima (distroless static).
 FROM golang:1.22-alpine AS build
 WORKDIR /src
-COPY go.mod ./
-# Resolve a versão exata e baixa as dependências (gera go.sum).
-RUN go mod tidy
+# Copia o manifesto E o go.sum fixado: build reprodutível e verificado (não regenera com tidy).
+COPY go.mod go.sum ./
+RUN go mod download && go mod verify
 COPY . .
 # Binário estático, sem cgo.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/crs-oracle .

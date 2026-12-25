@@ -6,7 +6,8 @@ versão usa **libinjection** (SQLi/XSS) — o detector que falta ao motor em-pro
 
 > **Verificação:** compilado e testado com **Go 1.27.5** — `go vet`, `go test` (SQLi/XSS, benignos, dedup, contrato)
 > e smoke HTTP ponta a ponta verdes. `go.sum` fixado (libinjection-go v0.2.0). O lado .NET (`HttpCrsOracle`, fail-open,
-> contrato) está testado e gated. O build via Docker fecha o empacotamento (requer o daemon do Docker ativo).
+> contrato) está testado e gated. **Imagem Docker construída e validada** (multi-estágio → distroless static,
+> ~7,4 MB; `go mod download`/`verify` contra o `go.sum` fixado; smoke HTTP ponta a ponta no container verde).
 
 ## Contrato (espelha `KestrelWard.Core.Detection.Crs.ICrsOracle`)
 
