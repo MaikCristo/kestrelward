@@ -125,3 +125,10 @@ offline em CI. Arquivos que o antivírus bloqueia (payloads reais de web-shell) 
 - O importador faz uma verificação de sintaxe com o motor real, mas **semântica** de transformações (`t:...`) do CRS é só
   aproximada pela normalização do inspetor; não é idêntica ao ModSecurity.
 - Regras importadas não têm o exemplo de auto-teste das regras curadas à mão.
+
+## Próxima etapa — paridade plena por serviço satélite em Go
+
+Fechar os dois gaps (libinjection para SQLi/XSS + contexto ModSecurity completo) **sem** reimplementar o ModSecurity em
+C#: um **sidecar em Go** (candidato: **Coraza**, que roda o CRS de verdade) consultado pelo Core, fail-open e monitor-only
+por padrão. O motor leve em-processo continua a primeira linha; o sidecar é o caminho opt-in de paridade plena, e os dois
+compõem. Decisão e integração em [ADR 029](adr/029-paridade-plena-sidecar-go.md).

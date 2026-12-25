@@ -33,6 +33,11 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
   do ModSecurity, dispariam em requisições benignas. A regex é testada contra um corpo de requisições benignas realistas,
   normalizadas como o inspetor faz. Elevou os negativos limpos de 35,9% para **79,6%** em PL1. Gap exposto pela suíte FTW.
 
+### Documentação
+- **ADR 029 — paridade plena por serviço satélite em Go**: decisão de escopo da próxima etapa. Fechar os dois gaps da
+  paridade (libinjection para SQLi/XSS + contexto ModSecurity completo) delegando a um sidecar em Go (candidato: Coraza),
+  consultado pelo Core, fail-open e monitor-only por padrão — sem reimplementar o ModSecurity em C# e sem pesar o Core.
+
 ## [0.16.1] — 2026-12-24 — Etapa 18: correções do cluster real
 
 Primeira validação contra um cluster de verdade (k3s, Falco 0.45, Tetragon 1.8). Substitui a 0.16.0, que não deve ser
